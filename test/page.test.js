@@ -264,6 +264,25 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('says how far it is and how much CO₂ that makes', async () => {
+    const page = await open();
+    const line = () => page.textContent('#amount');
+    assert.equal(await line(), '5,540 km each way, 770 kg of CO₂ in all');
+    await pick(page, 'from', 'Vancouver');
+    await pick(page, 'to', 'Calgary');
+    assert.equal(await line(), '687 km each way, 152 kg of CO₂ in all');
+    await pick(page, 'to', 'Edmonton');
+    assert.equal(await line(), '809 km each way, 163 kg of CO₂ in all');
+    await pick(page, 'from', 'Auckland');
+    assert.equal(await line(), '12,166 km each way, 1.7 tonnes of CO₂ in all');
+    await page.selectOption('#what', 'drive');
+    assert.equal(await line(), '1.7 tonnes of CO₂');
+    await page.selectOption('#what', 'live');
+    await page.selectOption('#land', 'World');
+    assert.equal(await line(), '4.7 tonnes of CO₂');
+    await page.done();
+  });
+
   it('never makes more trees take longer', async () => {
     const page = await open();
     await step(page, 9);
@@ -537,7 +556,10 @@ describe('the page', { concurrency: 4 }, () => {
       await picture();
       return lines.join(' ');
     });
-    assert.match(written, /^Draw a tree to soak up a year of living in the Bahamas (Covers|Paid off)/);
+    assert.match(
+      written,
+      /^Draw a tree to soak up a year of living in the Bahamas \d\.\d tonnes of CO₂ (Covers|Paid off)/,
+    );
     await page.done();
   });
 
@@ -712,6 +734,10 @@ describe('the page', { concurrency: 4 }, () => {
             const { left, right } = part.getBoundingClientRect();
             if (left < 0 || right > innerWidth) found.push(`"${part.textContent}" is cut off`);
           }
+          const line = document.createRange();
+          line.selectNodeContents($('amount'));
+          const { left, right } = line.getBoundingClientRect();
+          if (left < 8 || right > innerWidth - 8) found.push(`"${line}" is cut off`);
           if (document.documentElement.scrollWidth > innerWidth) found.push('it scrolls sideways');
           return found;
         });

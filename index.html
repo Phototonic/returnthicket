@@ -32,19 +32,22 @@
   </svg>
 
   <!-- app.js fills in the countries, and picker.js the two cities -->
-  <h1 id="head">
-    Draw a tree to soak&nbsp;up
-    <select id="what" aria-label="What to soak up">
-      <option value="fly">a return flight</option>
-      <option value="drive">10,000 km of driving</option>
-      <option value="live">a year of living</option>
-    </select>
-    <span id="trip">
-      <span>from <button id="from" type="button" aria-haspopup="dialog"></button></span>
-      <span>to <button id="to" type="button" aria-haspopup="dialog"></button></span>
-    </span>
-    <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
-  </h1>
+  <header id="head">
+    <h1>
+      Draw a tree to soak&nbsp;up
+      <select id="what" aria-label="What to soak up">
+        <option value="fly">a return flight</option>
+        <option value="drive">10,000 km of driving</option>
+        <option value="live">a year of living</option>
+      </select>
+      <span id="trip">
+        <span>from <button id="from" type="button" aria-haspopup="dialog"></button></span>
+        <span>to <button id="to" type="button" aria-haspopup="dialog"></button></span>
+      </span>
+      <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
+    </h1>
+    <p id="amount"></p>
+  </header>
 
   <section id="panel" aria-label="Result">
     <div id="left">

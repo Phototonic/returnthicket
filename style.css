@@ -8,6 +8,7 @@
   --pop: #ff6a45;
   --panel: clamp(186px, 25vh, 216px);
   --serif: 'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
+  --sans: 'Hedvig Letters Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2317302b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
@@ -33,12 +34,7 @@ body {
   overflow: hidden;
   background: var(--ground);
   color: var(--ink);
-  font:
-    16px/1.45 'Hedvig Letters Sans',
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 16px/1.45 var(--sans);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -181,7 +177,7 @@ body {
 
 /* ---------- the sentence ---------- */
 
-h1 {
+#head {
   position: absolute;
   inset: 0 0 auto;
   max-width: 21em;
@@ -192,6 +188,20 @@ h1 {
   text-align: center;
   text-wrap: balance;
   pointer-events: none;
+}
+
+h1 {
+  margin: 0;
+  font: inherit;
+}
+
+/* how far it is and how much CO2, in one small line */
+#amount {
+  margin: 0.6em 0 0;
+  font: clamp(14px, 1.25vw, 17px) / 1.45 var(--sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0.86;
 }
 
 #trip span,
@@ -715,7 +725,7 @@ li b {
     --panel: 236px;
   }
 
-  h1 {
+  #head {
     line-height: 1.28;
   }
 
@@ -761,10 +771,14 @@ li b {
     --panel: 128px;
   }
 
-  h1 {
+  #head {
     max-width: none;
     padding-top: 10px;
     font-size: 20px;
+  }
+
+  #amount {
+    margin-top: 0;
   }
 
   #big {

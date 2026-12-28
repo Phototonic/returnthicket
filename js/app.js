@@ -45,6 +45,15 @@ const dayOfYear = (share) =>
     }),
   );
 
+const weight = (kg) => (Math.round(kg) < 1000 ? `${Math.round(kg)} kg` : `${(kg / 1000).toFixed(1)} tonnes`);
+
+// The small line under the sentence.
+function amount() {
+  const { kg, all } = debt();
+  if (state.what != 'fly') return `${weight(kg)} of CO₂`;
+  return `${Math.round(all / 2).toLocaleString('en-GB')} km each way, ${weight(kg)} of CO₂ in all`;
+}
+
 // The answer, as a headline and the line under it.
 function verdict() {
   const { tree, what } = state;
@@ -441,6 +450,8 @@ function fillSentence() {
   $('the').hidden = !needsThe.test(land);
   // "How it works" gives an example of a country with no imports counted, so make it this one if it can
   if (land in CO2_WITHOUT_IMPORTS) $('example').textContent = needsThe.test(land) ? `the ${land}` : land;
+
+  write('amount', amount());
 }
 
 function ask() {
@@ -542,9 +553,14 @@ async function picture() {
     if (pen.measureText(longer).width > Math.min(width - 44, size * 21)) lines.push(word);
     else lines[lines.length - 1] = longer;
   }
+  const under = $('amount').offsetHeight + 6; // the small line goes below it
   lines.forEach((line, i) => {
-    pen.fillText(line, width / 2, words - (lines.length - 1 - i) * size * 1.26 - size * 0.25);
+    pen.fillText(line, width / 2, words - under - (lines.length - 1 - i) * size * 1.26 - size * 0.25);
   });
+  pen.globalAlpha = 0.86;
+  pen.font = getComputedStyle($('amount')).font;
+  pen.fillText($('amount').textContent, width / 2, words - 6);
+  pen.globalAlpha = 1;
 
   // the answer
   const [big, sub] = verdict();
