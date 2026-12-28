@@ -845,7 +845,7 @@ const COUNTRIES = {
   CC: 'Cocos Islands',
   CD: 'DR Congo',
   CG: 'Congo',
-  CI: 'Cote d’Ivoire',
+  CI: 'Côte d’Ivoire',
   CZ: 'Czechia',
   EH: 'Western Sahara',
   SH: 'Saint Helena and Ascension',

@@ -43,7 +43,7 @@
       <span>from <button id="from" type="button" aria-haspopup="dialog"></button></span>
       <span>to <button id="to" type="button" aria-haspopup="dialog"></button></span>
     </span>
-    <span id="country" hidden>in <select id="land" aria-label="Country"></select></span>
+    <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
   </h1>
 
   <section id="panel" aria-label="Result">
@@ -129,6 +129,7 @@
     <h3>What it has to soak up</h3>
     <p>Flights are one economy seat, there and back, with no stops. The UK government's CO₂ rates for 2026, <a href="https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/">republished here</a>, only come in short, medium and long, so this page fills in the distances between. Short hops are the worst per km, because so much of the flight is take-off and climbing. Contrails and other effects add about 70% more warming. They're left out because no tree can soak up a contrail.</p>
     <p>Driving is <a href="https://bloccarbon.com/factors/average-car">the average British car</a>. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
+    <p>For nearly half the countries, such as <span id="example">Iceland</span>, the source leaves the imports out, so the figure is only the CO₂ released inside the country. That's usually too low. Where both figures exist, counting imports makes about three in four of them higher.</p>
 
     <h3>What it can't tell you</h3>
     <p>Real trees vary wildly and plenty die young, so treat the year as a rough guide. A tree also only holds CO₂ while it's standing. Burn it, or let it rot, and most of it goes back up.</p>

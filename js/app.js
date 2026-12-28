@@ -18,7 +18,7 @@ function today() {
 // What has to be soaked up, in kg of CO2. "all" is the same thing in km or days.
 function debt() {
   if (state.what == 'drive') return { kg: 1659.1, all: 10000 }; // the average British car, 2026
-  if (state.what == 'live') return { kg: CO2_PER_PERSON[$('land').value] * 1000, all: 365 };
+  if (state.what == 'live') return { kg: LIVING[$('land').value] * 1000, all: 365 };
   const km = distance(state.from, state.to);
   const hours = 2 * (km / 850 + 0.5);
   return { kg: Math.max(1, 2 * flightKg(km)), all: 2 * km, hours };
@@ -382,31 +382,41 @@ addEventListener('keydown', (e) => {
 
 /* ---------- the sentence and the slider ---------- */
 
-const needsThe = /^(United|Netherlands|Philippines|Dominican Republic)/;
-const countryName = (k) => (k == 'World' ? 'the world, on average' : needsThe.test(k) ? `the ${k}` : k);
-$('land').append(...Object.keys(CO2_PER_PERSON).map((k) => new Option(countryName(k), k)));
+const LIVING = { ...CO2_PER_PERSON, ...CO2_WITHOUT_IMPORTS };
+const lands = Object.keys(LIVING)
+  .filter((name) => name != 'World')
+  .sort(new Intl.Collator('en').compare);
+$('land').append(new Option('the world, on average', 'World'), ...lands.map((name) => new Option(name)));
 
-// A menu is as wide as its longest option, so make each one only as wide as what's chosen.
-function fitMenus() {
+// "in the Bahamas", but "in Iceland"
+const needsThe =
+  /^United|(Islands|Republic|Netherlands)$|^(Bahamas|Comoros|Gambia|Maldives|Philippines|Seychelles)$/;
+
+// A menu is as wide as its longest option, so make it only as wide as what's chosen.
+function fitMenu(menu) {
+  if (!menu.offsetWidth) return; // it isn't showing
   const ruler = document.createElement('span');
   ruler.className = 'ruler';
-  for (const menu of document.querySelectorAll('select')) {
-    if (!menu.offsetWidth) continue; // it isn't showing
-    menu.before(ruler);
-    ruler.textContent = menu.selectedOptions[0].text;
-    const width = ruler.getBoundingClientRect().width + parseFloat(getComputedStyle(menu).paddingRight);
-    menu.style.width = `${Math.ceil(width + 1)}px`;
-  }
+  ruler.textContent = menu.selectedOptions[0].text;
+  menu.before(ruler);
+  const width = ruler.getBoundingClientRect().width + parseFloat(getComputedStyle(menu).paddingRight);
+  menu.style.width = `${Math.ceil(width + 1)}px`;
   ruler.remove();
+}
+
+function fitMenus() {
+  const lines = document.querySelectorAll('#trip span, #country');
+  for (const line of lines) line.style.fontSize = '';
+  document.querySelectorAll('select').forEach(fitMenu);
 
   // The longest names get smaller letters on a phone, so they still fit on one line. This font
   // draws small letters slightly wider, which is what the 0.98 is for.
   const { width, paddingLeft } = getComputedStyle($('head'));
   const room = parseFloat(width) - 2 * parseFloat(paddingLeft);
-  for (const id of ['from', 'to']) {
-    const line = $(id).parentElement;
-    line.style.fontSize = '';
-    if (line.offsetWidth > room) line.style.fontSize = `${(room / line.offsetWidth) * 0.98}em`;
+  for (const line of lines) {
+    if (line.offsetWidth <= room) continue;
+    line.style.fontSize = `${(room / line.offsetWidth) * 0.98}em`;
+    line.querySelectorAll('select').forEach(fitMenu);
   }
 }
 
@@ -426,6 +436,11 @@ function fillSentence() {
     $(id).textContent = name;
     $(id).setAttribute('aria-label', `Flying ${id} ${name}, ${country.name}`);
   }
+
+  const land = $('land').value;
+  $('the').hidden = !needsThe.test(land);
+  // "How it works" gives an example of a country with no imports counted, so make it this one if it can
+  if (land in CO2_WITHOUT_IMPORTS) $('example').textContent = needsThe.test(land) ? `the ${land}` : land;
 }
 
 function ask() {
@@ -516,7 +531,7 @@ async function picture() {
   const chosen = (id) => $(id).selectedOptions[0].text;
   let sentence = `Draw a tree to soak up ${chosen('what')}`;
   if (state.what == 'fly') sentence += ` from ${state.from.name} to ${state.to.name}`;
-  if (state.what == 'live') sentence += ` in ${chosen('land')}`;
+  if (state.what == 'live') sentence += ` in ${$('the').hidden ? '' : 'the '}${chosen('land')}`;
   const size = clamp(width * 0.032, 21, 38);
   pen.textAlign = 'center';
   pen.fillStyle = state.dark ? '#fdf3e4' : '#17302b';
@@ -674,7 +689,7 @@ function guessHome() {
   Object.assign(state, { from: home, to: home == newYork || isAmerican ? london : newYork });
 
   const same = (name) => plain(name) == plain(home.country.name);
-  $('land').value = Object.keys(CO2_PER_PERSON).find(same) ?? 'World';
+  $('land').value = lands.find(same) ?? 'World';
 }
 
 // Saved as an airport code. Older versions of the page saved the name of the city.
@@ -684,8 +699,11 @@ const savedCity = (saved) =>
 function start() {
   guessHome();
   const memory = recall();
-  for (const id of ['what', 'land'])
-    if ([...$(id).options].some((o) => o.value == memory[id])) $(id).value = memory[id];
+  for (const id of ['what', 'land']) {
+    const saved = plain(`${memory[id]}`); // some countries have had their accents put right since
+    const option = [...$(id).options].find((o) => plain(o.value) == saved);
+    if (option) option.selected = true;
+  }
   const [from, to] = [savedCity(memory.from), savedCity(memory.to)];
   if (from && to && from != to) Object.assign(state, { from, to });
 

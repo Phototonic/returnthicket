@@ -1419,7 +1419,7 @@ PJM 8.53 -83.30 0 Puerto Jiménez
 LIO 9.96 -83.02 21 Puerto Limón
 XQP 9.44 -84.13 25 Quepos | Manuel Antonio
 SJO,SYQ 9.99 -84.21 59 San José
-= CI Cote d’Ivoire | Ivory Coast
+= CI Côte d’Ivoire | Ivory Coast
 ABJ 5.26 -3.93 74 Abidjan
 BYK 7.74 -5.07 49 Bouaké
 HGO 9.39 -5.56 46 Korhogo

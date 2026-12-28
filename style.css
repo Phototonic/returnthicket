@@ -639,6 +639,10 @@ h3 {
   line-height: 1.55;
 }
 
+#sums p + p {
+  margin-top: 10px;
+}
+
 #sums .note {
   margin-top: 10px;
 }

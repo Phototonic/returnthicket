@@ -225,6 +225,45 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('has the right words for every country', async () => {
+    const page = await open();
+    await step(page, 9);
+    await page.selectOption('#what', 'live');
+    const example = () => page.textContent('#example');
+    const choose = async (land) => {
+      await page.selectOption('#land', land);
+      const the = (await page.isVisible('#the')) ? 'the ' : '';
+      return `in ${the}${await page.$eval('#land', (menu) => menu.selectedOptions[0].text)}`;
+    };
+
+    assert.equal(await choose('France'), 'in France');
+    assert.equal(await example(), 'Iceland');
+    assert.equal(await choose('United Kingdom'), 'in the United Kingdom');
+    assert.equal(await choose('World'), 'in the world, on average');
+    assert.equal(await example(), 'Iceland', 'none of these leave out imports');
+    assert.equal(await choose('Iraq'), 'in Iraq');
+    assert.equal(await example(), 'Iraq');
+    assert.equal(await choose('Bahamas'), 'in the Bahamas');
+    assert.equal(await example(), 'the Bahamas');
+
+    // every one of them gives a proper answer
+    const broken = await page.evaluate(() =>
+      [...$('land').options]
+        .map((option) => {
+          option.selected = true;
+          return [option.value, ...verdict()].join(' | ');
+        })
+        .filter((words) => /NaN|undefined|Infinity|\b0 (year|day|hour)/.test(words)),
+    );
+    assert.deepEqual(broken, []);
+
+    // typing in the menu finds a country by the start of its name, even one that needs a "the"
+    await page.focus('#land');
+    await page.keyboard.type('bah');
+    assert.equal(await page.$eval('#land', (menu) => menu.value), 'Bahamas');
+    await page.done();
+  });
+
   it('never makes more trees take longer', async () => {
     const page = await open();
     await step(page, 9);
@@ -483,6 +522,22 @@ describe('the page', { concurrency: 4 }, () => {
       return new Set(new Uint32Array(pen.getImageData(0, 0, image.width, image.height).data.buffer)).size;
     }, file.toString('base64'));
     assert.ok(colours > 2000, `the picture has only ${colours} colours, so something is missing`);
+
+    // the picture writes the sentence out itself, so check that it says the same as the page
+    const written = await page.evaluate(async () => {
+      const lines = [];
+      const { fillText } = CanvasRenderingContext2D.prototype;
+      CanvasRenderingContext2D.prototype.fillText = function (line, ...at) {
+        lines.push(line);
+        fillText.call(this, line, ...at);
+      };
+      $('what').value = 'live';
+      $('land').value = 'Bahamas';
+      ask();
+      await picture();
+      return lines.join(' ');
+    });
+    assert.match(written, /^Draw a tree to soak up a year of living in the Bahamas (Covers|Paid off)/);
     await page.done();
   });
 
@@ -542,9 +597,14 @@ describe('the page', { concurrency: 4 }, () => {
       'New York',
       'Norway',
     ]);
-    // a country without its own figure for a year of living
+    // a country whose figure leaves out imports, and a place with no figure at all
     assert.deepEqual(await guess({ timezoneId: 'Atlantic/Reykjavik', locale: 'is-IS' }), [
       'Reykjavik',
+      'New York',
+      'Iceland',
+    ]);
+    assert.deepEqual(await guess({ timezoneId: 'Europe/Isle_of_Man', locale: 'en-GB' }), [
+      'Isle of Man',
       'New York',
       'World',
     ]);
@@ -614,16 +674,12 @@ describe('the page', { concurrency: 4 }, () => {
       const page = await open({ width, height, colorScheme: width == 390 ? 'dark' : 'light' });
       await step(page, 9);
       await setSlider(page, 14);
-      const land = await page.$eval('#land', (menu) => {
-        const [longest] = [...menu.options].sort((a, b) => b.text.length - a.text.length);
-        return longest.value;
-      });
-      // the two widest names there are
+      // the widest names there are
       await pick(page, 'from', 'Petropavlovsk-Kamchatsky');
       await pick(page, 'to', 'Santa Isabel do Rio Negro');
       for (const what of ['fly', 'drive', 'live']) {
         await page.selectOption('#what', what);
-        if (what == 'live') await page.selectOption('#land', land);
+        if (what == 'live') await page.selectOption('#land', 'Saint Vincent and the Grenadines');
         const problems = await page.evaluate(() => {
           const ids = ['head', 'big', 'sub', 'count', 'many', 'why', 'save', 'go'];
           const boxes = ids.map((id) => [id, $(id).getBoundingClientRect()]);
@@ -641,7 +697,7 @@ describe('the page', { concurrency: 4 }, () => {
               if (!apart) found.push(`${id} touches ${other}`);
             }
           });
-          for (const part of document.querySelectorAll('h1 select, #trip > span')) {
+          for (const part of document.querySelectorAll('h1 select, #trip > span, #country')) {
             const { left, right } = part.getBoundingClientRect();
             if (left < 0 || right > innerWidth) found.push(`"${part.textContent}" is cut off`);
           }

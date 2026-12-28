@@ -34,6 +34,7 @@ A tree does most of its work late. Half grown, it has soaked up only 18% of its 
 - A city with several airports counts as its main one.
 - Flights count CO₂ only. Contrails and other effects add about 70% more warming, but no tree can soak up a contrail.
 - A country's figure for a year of living leaves out international flights and cleared land.
+- For nearly half the countries it leaves out imported goods too, because the source has no figure with those in. That's usually too low. "How it works" names the country you picked if it's one of them.
 - A tree only holds its CO₂ while it's standing. Burn it, or let it rot, and most of it goes back up.
 
 ## Where the figures come from

@@ -10,8 +10,9 @@ const path = require('node:path');
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
 const code = ['data', 'cities', 'places', 'tree'].map((name) => read('js', `${name}.js`)).join('\n');
 const page = new Function(`${code}
-  return { AIRPORTS, CITIES, CO2_PER_PERSON, CO2_PER_KG, COUNTRIES, DOODLES, LATE, bounds, distance,
-    findCities, flightKg, girthPerYear, growShape, isShared, seeded, trunkCm, woodKg };`)();
+  return { AIRPORTS, CITIES, CO2_PER_KG, CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, DOODLES, LATE,
+    bounds, distance, findCities, flightKg, girthPerYear, growShape, isShared, plain, seeded, trunkCm,
+    woodKg };`)();
 
 const flat = () => 0;
 const near = (actual, expected, within) =>
@@ -79,10 +80,6 @@ test('the bars in "How it works" match the sums', () => {
 });
 
 test('the tables make sense', () => {
-  for (const [name, tonnes] of Object.entries(page.CO2_PER_PERSON))
-    assert.ok(tonnes > 0 && tonnes < 60, `${name}: ${tonnes}`);
-  for (const name of ['United Kingdom', 'World']) assert.ok(page.CO2_PER_PERSON[name], `${name} is missing`);
-
   assert.ok(page.CITIES.length > 4000 && page.COUNTRIES.size > 200);
   for (const { cities, name } of page.COUNTRIES.values()) assert.ok(cities.length, `${name} has no cities`);
   const codes = page.CITIES.flatMap((city) => city.codes);
@@ -99,6 +96,34 @@ test('the tables make sense', () => {
       `${country.name} has two of ${name} and you can't tell which is which`,
     );
   }
+});
+
+test('there is a figure for a year of living in nearly every country you can fly from', () => {
+  const { CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, plain } = page;
+  const figures = [...Object.entries(CO2_PER_PERSON), ...Object.entries(CO2_WITHOUT_IMPORTS)];
+  for (const [name, tonnes] of figures) assert.ok(tonnes > 0 && tonnes < 60, `${name}: ${tonnes}`);
+
+  const names = figures.map(([name]) => plain(name));
+  assert.equal(new Set(names).size, names.length, 'a country is in both tables');
+  const without = [...COUNTRIES.values()].filter(({ name }) => !names.includes(plain(name)));
+  assert.deepEqual(
+    without.map(({ name }) => name),
+    [
+      ...['American Samoa', 'Cayman Islands', 'Christmas Island', 'Cocos Islands', 'Falkland Islands'],
+      ...['Gibraltar', 'Guam', 'Guernsey', 'Isle of Man', 'Jersey', 'Monaco', 'Norfolk Island'],
+      ...['Northern Mariana Islands', 'Puerto Rico', 'Saint Barthélemy', 'Saint Martin'],
+      ...['U.S. Virgin Islands', 'Western Sahara'],
+    ],
+    'the source has nothing for these',
+  );
+  // the same spelling in both menus
+  const spelled = new Set([...COUNTRIES.values()].map(({ name }) => name));
+  const odd = figures.map(([name]) => name).filter((name) => !spelled.has(name));
+  assert.deepEqual(odd.sort(), ['Andorra', 'Liechtenstein', 'Palestine', 'World'], 'these have no airport');
+
+  // "How it works" says it's nearly half of them
+  const share = Object.keys(CO2_WITHOUT_IMPORTS).length / (figures.length - 1);
+  assert.ok(share > 0.42 && share < 0.5, `${share}`);
 });
 
 test('finds cities by whatever people call them', () => {
