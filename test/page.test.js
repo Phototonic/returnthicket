@@ -77,9 +77,14 @@ describe('the page', { concurrency: 4 }, () => {
     assert.match(now.big, /^(Paid off in|Covers) /);
     assert.equal(now.go, 'Draw another');
 
+    await setSlider(page, 4);
+    now = await look(page);
     const again = await open({ context: page.context() });
     const later = await look(again);
     assert.deepEqual([later.mode, later.go, later.big], ['grown', 'Draw another', now.big]);
+    assert.equal(later.sub, now.sub);
+    assert.equal(later.live, `${now.big}. ${now.sub}`);
+    assert.match(await again.innerText('#tag'), /^Plant 5\s+for real, US\$5$/);
     await page.done();
     await again.done();
   });

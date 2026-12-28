@@ -224,14 +224,15 @@ function setMode(mode) {
 // How high the ground is, in metres, x metres from the middle.
 const floorAt = (x) => -(groundY(view.width / 2 + x * view.scale) - view.ground) / view.scale;
 
-function grow(strokes, atOnce = still) {
+// "many" is where the slider goes, for a tree that comes back after a reload.
+function grow(strokes, atOnce = still, many = 0) {
   const tree = growShape(strokes, floorAt);
   if (!tree) return;
   dropTree(state.tree);
   dropTree(state.old);
   tree.id = ++state.planted;
   Object.assign(state, { tree: loadTree(tree), old: null, strokes, extra: 0, small: '' });
-  $('many').value = 0;
+  $('many').value = many;
   fillDial();
   if (atOnce) {
     Object.assign(state, { growth: 1, head: 99, paid: Math.min(1, tree.kg / debt().kg), ink: 0, pause: 0 });
@@ -984,12 +985,7 @@ function start() {
       Object.assign(state, { strokes: memory.strokes, ink: 1 });
       setMode('draw');
       paint();
-    } else {
-      grow(memory.strokes, true);
-      $('many').value = memory.many || 0;
-      fillDial();
-      tell();
-    }
+    } else grow(memory.strokes, true, memory.many || 0);
   } else grow(DOODLES[0]);
 
   started = true;
