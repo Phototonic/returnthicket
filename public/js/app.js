@@ -888,9 +888,13 @@ function measure() {
   place();
 }
 
+// Dark if that's what you like, and in your thicket also when it's dark outside.
 const nightMode = matchMedia('(prefers-color-scheme: dark)');
 function setLight() {
-  state.dark = nightMode.matches;
+  const dark = nightMode.matches || (thicket.open && isNight());
+  document.documentElement.style.colorScheme = dark ? 'dark' : '';
+  if (dark === state.dark) return;
+  state.dark = dark;
   state.small = '';
   drawSprites();
   paint();

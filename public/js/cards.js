@@ -101,7 +101,7 @@ function fillPlant() {
   write('how-many-unit', count == 1 ? 'tree' : 'trees');
   $('fewer').classList.toggle('off', count == 1);
   $('greater').classList.toggle('off', count == MOST_TREES);
-  if (thicket.open) write('sooner', difference(count, basket.drawing));
+  if (thicket.open) write('sooner', difference(count, basket.drawing) + moreCompany(count));
 }
 
 const TOO_MANY = `${MOST_TREES} at a time, please. You can do this again.`;
@@ -150,6 +150,12 @@ function difference(count, drawing) {
   if (before == Infinity) return `That would pay off your tab in ${Math.floor(after)}.`;
   if (before - today() < 0.003) return 'Your tab is paid off already. This is just showing off.';
   return `That pays off your tab in ${Math.floor(after)}, ${gained(before, after)} sooner.`;
+}
+
+// And what they'd do for the animals, if that's anything.
+function moreCompany(count) {
+  const [now, then] = [roomFor(allTrees()), roomFor(allTrees() + count)];
+  return now && then > now ? ` There’d be room for ${inWords(then)} visitors at a time.` : '';
 }
 
 $('redraw').onclick = () => {
@@ -220,6 +226,7 @@ $('watch').onclick = () =>
       return;
     }
     goAlong(at);
+    gossip('planted');
     const after = thicket.payday;
     if (after == Infinity || before - today() < 0.003) mention('Planted. Now for the slow bit.');
     else if (before == Infinity) mention(`That does it. Paid off in ${Math.floor(after)}.`);
@@ -377,6 +384,7 @@ $('put-on').onclick = () =>
     fillThicket(answer);
     flight = newId();
     thicket.flown = 0; // it flies past once the card is closed
+    gossip('flown');
     fillTab();
   });
 $('speed-up').onclick = () => {
@@ -397,12 +405,12 @@ $('more').onclick = openMore;
 /* ---------- logging in ---------- */
 
 function logIn(email) {
+  if (email != thicket.email) yard.unsaved = []; // those were somebody else's
   thicket.email = email;
   keepText(LOGIN, email);
 }
 function logOut() {
-  thicket.email = '';
-  keepText(LOGIN, '');
+  logIn('');
   keepOnlyRoutes([]);
   fillThicket({ now: Date.now(), groves: [], tab: [], removed: [] });
 }
@@ -503,7 +511,9 @@ $('burn').onclick = () => {
     return;
   }
   attempt(button, async () => {
-    fillThicket(await store.forget(thicket.email));
+    const answer = await store.forget(thicket.email);
+    Object.assign(yard, { slot: '', coming: [], unsaved: [] }); // whoever was on their way as well
+    fillThicket(answer);
     fillAccount();
   });
 };

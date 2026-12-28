@@ -11,6 +11,13 @@ export const LIMITS = {
   DAYS_KEPT: 30,
 };
 const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_DRAWING, DAYS_KEPT } = LIMITS;
+
+// So do these. Anything else doesn't get into the guest book.
+export const MENU = ['seeds', 'fruit', 'water', 'nothing'];
+export const GUESTS =
+  'pigeon jay goose waxwing crow godwit tern stork turtle snail spider ibis monarch hummingbird swift cat owl bat toad hedgehog moth cuckoo fox penguin'.split(
+    ' ',
+  );
 const DAY = 24 * 60 * 60 * 1000;
 
 // Something the visitor can do something about. The page shows the words as they are.
@@ -31,6 +38,13 @@ const isWhole = (x, most) => Number.isInteger(x) && x >= 1 && x <= most;
 const isId = (id) => isText(id) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(Number.isFinite);
 const isLine = (line) => Array.isArray(line) && line.every(isPoint);
+
+// It's the visitor's own date, which can be a day off from the one here.
+function checkDay(day) {
+  check(isText(day) && /^\d{4}-\d\d-\d\d$/.test(day));
+  const off = Math.abs(Date.parse(`${day}T12:00Z`) - Date.now());
+  check(off < 1.5 * DAY, 'Your device has the wrong date.');
+}
 
 // Stops reading when it gets silly, so nobody can fill up the server's memory.
 async function read(request) {
@@ -90,21 +104,23 @@ async function everything(db, owner) {
       .bind(owner, now - DAYS_KEPT * DAY);
   // The drawings go to the page as they are. Unpacking them here would use up the free computing time.
   const drawing = 'CASE WHEN removed IS NULL THEN drawing END AS drawing';
-  const [groves, tab] = (
+  const [groves, tab, [book]] = (
     await db.batch([
       list(`id, ${drawing}, trees, planted, name, waterings, watered`, 'groves', 'planted'),
       list('id, kind, kg, added', 'tab', 'added'),
+      db.prepare('SELECT menu, seen, guests FROM book WHERE owner = ?1').bind(owner),
     ])
   ).map(({ results }) => results);
+  if (book) book.guests = JSON.parse(book.guests);
   const there = (things) => things.filter(({ removed }) => !removed);
   const removed = [...groves, ...tab].filter(({ removed }) => removed);
-  return { now, groves: there(groves), tab: there(tab), removed };
+  return { now, groves: there(groves), tab: there(tab), removed, book };
 }
 
 const room = (table, most) =>
   `(SELECT count(*) FROM ${table} WHERE owner = ?2 AND removed IS NULL) < ${most}`;
 
-// The five things the page can ask for. Each gets the database, the owner and what the page sent, and
+// The six things the page can ask for. Each gets the database, the owner and what the page sent, and
 // whatever it did, the page gets the whole thicket back.
 const actions = {
   async open() {},
@@ -148,10 +164,7 @@ const actions = {
       changes.push(change('UPDATE groves SET name = ?3 WHERE removed IS NULL', tidied));
     }
     if (water !== undefined) {
-      // it's the visitor's own date, which can be a day off from the one here
-      check(isText(water) && /^\d{4}-\d\d-\d\d$/.test(water));
-      const off = Math.abs(Date.parse(`${water}T12:00Z`) - Date.now());
-      check(off < 1.5 * DAY, 'Your device has the wrong date.');
+      checkDay(water);
       changes.push(
         change('UPDATE groves SET waterings = waterings + 1, watered = ?3 WHERE watered < ?3', water),
       );
@@ -169,10 +182,33 @@ const actions = {
     await db.batch(changes);
   },
 
+  // Somebody looked in on their trees. The page works out which animals are new that day. Whoever is in
+  // the book already keeps the date they first came.
+  async welcome(db, owner, { seen, came, menu = null }) {
+    checkDay(seen);
+    check(menu === null || MENU.includes(menu));
+    check(Array.isArray(came) && came.length <= 5 && came.every((kind) => GUESTS.includes(kind)));
+    const guests = JSON.stringify(Object.fromEntries(came.map((kind) => [kind, Date.now()])));
+    await db
+      .prepare(
+        `INSERT INTO book (owner, menu, seen, guests) SELECT ?1, coalesce(?2, 'seeds'), ?3, ?4
+        WHERE EXISTS (SELECT 1 FROM groves WHERE owner = ?1) ON CONFLICT DO UPDATE
+        SET menu = coalesce(?2, menu), seen = max(seen, ?3), guests = json_patch(?4, guests)`,
+      )
+      .bind(owner, menu, seen, guests)
+      .run();
+  },
+
   async forget(db, owner) {
     const clear = (table) =>
-      db.prepare(`UPDATE ${table} SET removed = ?1 WHERE owner = ?2 AND removed IS NULL`);
-    await db.batch(['groves', 'tab'].map((table) => clear(table).bind(Date.now(), owner)));
+      db
+        .prepare(`UPDATE ${table} SET removed = ?1 WHERE owner = ?2 AND removed IS NULL`)
+        .bind(Date.now(), owner);
+    await db.batch([
+      clear('groves'),
+      clear('tab'),
+      db.prepare('DELETE FROM book WHERE owner = ?1').bind(owner),
+    ]);
   },
 };
 
@@ -217,8 +253,17 @@ export default {
 
   // Once a day, whatever was taken out more than 30 days ago is deleted for good.
   async scheduled(event, { DB }) {
-    const clear = (table) => DB.prepare(`DELETE FROM ${table} WHERE removed < ?1`);
+    const old = (table) => `SELECT owner FROM ${table} WHERE removed < ?1`;
+    const kept = (table) =>
+      `SELECT 1 FROM ${table} WHERE owner = book.owner AND (removed IS NULL OR removed >= ?1)`;
+    const clear = [
+      // the guest book goes along with the last of somebody's trees and flights
+      `DELETE FROM book WHERE owner IN (${old('groves')} UNION ${old('tab')})
+      AND NOT EXISTS (${kept('groves')}) AND NOT EXISTS (${kept('tab')})`,
+      'DELETE FROM groves WHERE removed < ?1',
+      'DELETE FROM tab WHERE removed < ?1',
+    ];
     const before = Date.now() - DAYS_KEPT * DAY;
-    await DB.batch(['groves', 'tab'].map((table) => clear(table).bind(before)));
+    await DB.batch(clear.map((sql) => DB.prepare(sql).bind(before)));
   },
 };

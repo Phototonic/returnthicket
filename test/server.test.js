@@ -162,6 +162,65 @@ test('forgets everything when asked', async (t) => {
   assert.equal(rows('tab').length, 0);
 });
 
+test('remembers which animals have been', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 1, 12) });
+  const { ask, plant, rows } = start();
+  const day = (ahead) => new Date(Date.now() + ahead * DAY).toISOString().slice(0, 10);
+  const welcome = (details) => ask('welcome', { seen: day(0), came: [], ...details });
+  assert.equal((await welcome({ came: ['pigeon'] })).book, undefined, 'nobody comes for an empty hill');
+  await plant();
+  assert.equal((await ask('open')).book, undefined);
+
+  const first = Date.now();
+  let { book } = await welcome({ came: ['pigeon'] });
+  assert.deepEqual(book, { menu: 'seeds', seen: '2027-01-01', guests: { pigeon: first } });
+  t.mock.timers.tick(DAY);
+  ({ book } = await welcome({ came: ['jay', 'pigeon'], menu: 'water' }));
+  assert.deepEqual(book.guests, { pigeon: first, jay: first + DAY }, 'it keeps the first time');
+  assert.deepEqual([book.menu, book.seen], ['water', '2027-01-02']);
+  ({ book } = await welcome({ seen: day(-1) }));
+  assert.deepEqual([book.menu, book.seen], ['water', '2027-01-02'], 'the last visit doesn’t go back');
+  assert.deepEqual((await ask('open')).book, book);
+  assert.deepEqual(book.guests, { pigeon: first, jay: first + DAY });
+
+  const stranger = { email: 'stranger@example.com' };
+  assert.equal((await ask('open', stranger)).book, undefined);
+  await plant(stranger);
+  await welcome({ ...stranger, came: ['cat'] });
+  assert.deepEqual((await ask('open')).book, book, 'everybody has their own');
+  assert.equal(rows('book').length, 2);
+  assert.ok(!/someone|stranger|example/.test(JSON.stringify(rows('book'))));
+});
+
+test('throws the guest book away together with the last of the trees', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 1, 12) });
+  const { ask, plant, owe, nightly, rows } = start();
+  const stranger = { email: 'stranger@example.com' };
+  const [trees, others, flight] = [randomUUID(), randomUUID(), randomUUID()];
+  await plant({ id: trees });
+  await plant({ id: others });
+  await owe({ id: flight });
+  await plant(stranger);
+  for (const who of [{}, stranger]) await ask('welcome', { ...who, seen: '2027-01-01', came: ['pigeon'] });
+  const later = async (days) => {
+    t.mock.timers.tick(days * DAY);
+    await nightly();
+  };
+  await ask('care', { id: trees, remove: true });
+  await later(31);
+  assert.equal(rows('book').length, 2, 'there are still some left');
+  await ask('care', { id: others, remove: true });
+  await ask('care', { id: flight, remove: true });
+  await later(29);
+  assert.equal((await ask('open')).book.menu, 'seeds', 'they can still be put back');
+  await later(2);
+  assert.equal(rows('book').length, 1, 'only the stranger’s');
+  assert.equal(rows('groves').length, 1);
+
+  await ask('forget', stranger);
+  assert.equal(rows('book').length, 0, 'whoever deletes everything doesn’t have to wait');
+});
+
 test('says so when there’s no more room', async () => {
   const { LIMITS } = await import('../server/worker.mjs');
   const { ask, plant, owe } = start();
@@ -209,6 +268,18 @@ test('turns down nonsense', async () => {
     owe({ kind: 'sail' }),
     ask('care', { id: "' OR 1=1 --", remove: true }),
     ask('care', { id: randomUUID(), name: 5 }),
+    ...[
+      { seen: 'today' },
+      { seen: '2001-01-01' },
+      { seen: undefined },
+      { came: undefined },
+      { came: 'pigeon' },
+      { came: ['dragon'] },
+      { came: ['constructor'] },
+      { came: Array(6).fill('jay') },
+      { menu: 'cake' },
+      { menu: 5 },
+    ].map((wrong) => ask('welcome', { seen: new Date().toISOString().slice(0, 10), came: [], ...wrong })),
     send('/api/open', 'hello'),
     send('/api/open', '[]'),
     send('/api/open', 'null'),
@@ -268,4 +339,8 @@ test('has the same limits as the page', async () => {
     const there = page.match(new RegExp(`^const ${name} = (\\d+);`, 'm'))?.[1];
     assert.equal(Number(there), limit, name);
   }
+  const { MENU, GUESTS } = await import('../server/worker.mjs');
+  const animals = new Function(`${read('animals.js')}; return { MENU, VISITORS }`)();
+  assert.deepEqual(MENU, Object.keys(animals.MENU));
+  assert.deepEqual(GUESTS.toSorted(), animals.VISITORS.map(({ kind }) => kind).toSorted());
 });

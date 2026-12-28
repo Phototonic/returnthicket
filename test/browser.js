@@ -25,11 +25,13 @@ before(async () => {
 after(() => browser?.close());
 
 // Opens the page with its clock stopped, so nothing depends on how fast this computer is.
-// Use step() to move time on. Any script error fails the test when it calls page.done().
+// Use step() to move time on. Any script error fails the test when it calls page.done(). The thicket gets
+// dark at night, so "night" says whether it is, or null if that's up to the page's own clock.
 async function open({
   width = 1280,
   height = 800,
   clockRuns = false,
+  night = false,
   prepare,
   context,
   where = address,
@@ -48,6 +50,7 @@ async function open({
   if (!clockRuns) await page.addInitScript(() => (window.requestAnimationFrame = () => 0));
   if (prepare) await page.addInitScript(prepare);
   await page.goto(where);
+  if (night != null) await page.evaluate((night) => void (isNight = () => night), night);
   await page.evaluate(() => document.fonts.ready);
   page.done = async () => {
     assert.deepEqual(errors, []);

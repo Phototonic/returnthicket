@@ -351,6 +351,35 @@ test('random scribbles still grow, on flat ground and on a slope', () => {
   }
 });
 
+test('every animal has a story, a source for it, and somewhere to be', () => {
+  const { LIKES, MENU, VISITORS } = new Function(`${site('js', 'animals.js')}
+    return { LIKES, MENU, VISITORS };`)();
+  assert.equal(VISITORS.length, 24);
+  for (const key of ['kind', 'name', 'how'])
+    assert.equal(new Set(VISITORS.map((one) => one[key])).size, 24, key);
+  for (const food of Object.keys(MENU))
+    assert.ok(VISITORS.filter(({ likes }) => likes == food).length >= 2, `${food} is worth putting out`);
+  const thickets = [1, 2, 3, 9, 10, 24, 25, 40, 500].flatMap((trees) =>
+    [0.3, 2, 5, 20].map((tall) => ({ trees, tall })),
+  );
+  for (const { name, likes, sits, moves, says, nudge, how, far, source, wide, box, art } of VISITORS) {
+    assert.ok(LIKES[likes], `${name} likes ${likes}`);
+    assert.ok(['head', 'sign', 'ground', 'sky', 'flowers', 'moon'].includes(sits), name);
+    assert.ok(['fly', 'float', 'walk', 'hop', 'waddle', 'crawl'].includes(moves), name);
+    assert.ok(name == 'Cat' ? !source : /^https:\/\/[\w./()-]+$/.test(source), `where ${name} is from`);
+    assert.ok(how.length <= 23 && far.length <= 13, `${name} fits in the list`);
+    assert.ok(wide > 0 && /^0 0 \d+ \d+$/.test(box) && art.includes('<path'), `${name} can be drawn`);
+    assert.ok(!/<script|href|url\(/.test(art), name);
+    // whatever they say fits in a bubble on a phone, and has no holes in it
+    const lines = [...says, ...thickets.map((thicket) => nudge?.(thicket)).filter(Boolean)];
+    assert.ok(says.length == 2 || (says.length == 1 && nudge), `${name} has something else to say`);
+    for (const line of lines.flatMap((text) => text.split('\n'))) {
+      assert.ok(line.length > 3 && line.length <= 44, `${name}: ${line}`);
+      assert.ok(!/undefined|NaN|false|'/.test(line), `${name}: ${line}`);
+    }
+  }
+});
+
 test('nothing drawn grows nothing', () => {
   assert.equal(page.growShape([], flat), null);
   assert.equal(page.growShape([[[1, 1]]], flat), null);

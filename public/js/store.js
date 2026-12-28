@@ -14,6 +14,10 @@ const MOST_ON_TAB = 200;
 const DAYS_KEPT = 30; // after something has been taken out
 const DAY = 24 * 60 * 60 * 1000; // in milliseconds
 
+// The guest book: what's on the menu for the animals, the last day you looked in, and when each kind of
+// visitor first came.
+const newBook = () => ({ menu: 'seeds', seen: '', guests: {} });
+
 // The same email has to open the same thicket, however it was typed.
 const tidy = (email) => email.normalize('NFKC').trim().toLowerCase();
 const isEmail = (email) => email.length < 255 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -66,6 +70,7 @@ function askBrowser(what, { email, id, ...details }) {
   // these are copies, so nothing sticks if there turns out to be no room
   const groves = structuredClone(shed[email]?.groves ?? []).filter(kept);
   const tab = structuredClone(shed[email]?.tab ?? []).filter(kept);
+  let book = structuredClone(shed[email]?.book ?? newBook());
   const all = [...groves, ...tab];
   const one = all.find((thing) => thing.id == id);
   const there = (list) => list.filter((thing) => !thing.removed);
@@ -80,11 +85,20 @@ function askBrowser(what, { email, id, ...details }) {
     if (remove != undefined) one.removed = remove ? now : null;
   }
   if (what == 'care' && !one) throw new Trouble('Too late. That was deleted for good.');
-  if (what == 'forget') for (const thing of all) thing.removed ??= now;
+  if (what == 'welcome' && groves.length) {
+    const { seen, menu, came } = details;
+    book.menu = menu ?? book.menu;
+    if (seen > book.seen) book.seen = seen;
+    for (const kind of came) book.guests[kind] ??= now;
+  }
+  if (what == 'forget') {
+    for (const thing of all) thing.removed ??= now;
+    book = newBook();
+  }
   if (there(groves).length > MOST_GROVES) throw new Trouble(NO_ROOM.trees);
   if (there(tab).length > MOST_ON_TAB) throw new Trouble(NO_ROOM.flights);
 
-  if (groves.length || tab.length) shed[email] = structuredClone({ groves, tab });
+  if (groves.length || tab.length) shed[email] = structuredClone({ groves, tab, book });
   else delete shed[email];
   try {
     localStorage.setItem(SHED, JSON.stringify(shed));
@@ -93,10 +107,10 @@ function askBrowser(what, { email, id, ...details }) {
     // otherwise it just isn't allowed, and then it only lasts until the page closes
   }
   const removed = [...groves, ...tab].filter((thing) => thing.removed);
-  return { now, groves: there(groves), tab: there(tab), removed };
+  return { now, groves: there(groves), tab: there(tab), removed, book };
 }
 
-/* ---------- the five things you can ask for ---------- */
+/* ---------- the six things you can ask for ---------- */
 
 // Somebody who scribbles for minutes loses every other point of it, until what's left can be kept.
 function shorten({ strokes, floor }) {
@@ -121,6 +135,8 @@ const store = {
   owe: (email, id, kind, kg) => send('owe', { email, id, kind, kg }),
   // change: { name }, { water: '2027-01-31' }, or { remove: true or false }, which works for the tab too
   care: (email, id, change) => send('care', { email, id, ...change }),
+  // seen: today's date. came: the kinds of visitors who are new today. menu: only if it's changing
+  welcome: (email, { seen, came, menu }) => send('welcome', { email, seen, came, menu }),
   forget: (email) => send('forget', { email }),
 };
 

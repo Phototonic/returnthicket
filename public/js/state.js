@@ -43,7 +43,7 @@ const state = {
 
   // the scene
   time: 0, // seconds
-  dark: false,
+  dark: null, // whether it's dark. setLight() in app.js decides
   season: 1, // 0 spring, 1 summer, 2 autumn, 3 winter, 4 spring again and so on
   settled: 1, // the season it stays in when nothing is growing
   heading: 1, // the season it's on its way to
@@ -67,6 +67,7 @@ const thicket = {
   groves: [],
   tab: [], // what they have to pay off: id, kind, kg, added
   removed: [], // everything taken out in the last 30 days, trees or flights
+  book: { menu: 'seeds', seen: '', guests: {} }, // which animals have been. See newBook() in store.js
   payday: Infinity, // when the tab is paid off, as a year, or Infinity if it never is
   trip: { from: null, to: null }, // the next flight for the tab
   chosen: 0, // the grove in the middle
@@ -89,9 +90,36 @@ const thicket = {
   next: 0, // the next one of those to bring up to date
   dust: null, // some leaves of the tree in the middle, for the CO2 to drift to
   tagged: 0, // how far the tag has faded in
+  sign: null, // where that is, in pixels: left, top, wide
+  settled: false, // whether nothing is moving, so the animals can come out
   flown: null, // seconds since the last flight on the tab took off
   pour: 0, // seconds of watering left
   note: null, // something to say for a moment: { text, left }, where left is in seconds
+};
+
+// The animals that have dropped in on your thicket. visitors.js looks after them.
+const yard = {
+  slot: '', // the day or night it was when somebody was last asked in
+  away: 0, // how many days you'd been gone when you opened your thicket
+  coming: [], // the kinds that are new and still have to get here, in order
+  unsaved: [], // the kinds that are new and still have to be saved by the store
+  here: [], // the ones you can see. join() in visitors.js says what's in there
+  full: [], // everybody who'd be here as well if there were room
+  begun: false, // whether the first lot is in place. Whoever comes after that has to get here first
+  shown: 0, // how far they've faded in
+  wait: 0, // seconds until the next new one comes
+  news: null, // something for one of them to say about what you've just done. See gossip() in visitors.js
+
+  // what one of them thinks
+  talker: null, // who it is
+  left: 0, // for how many seconds more
+  top: 0, // y of the top of the bubble
+  under: false, // whether it hangs below them instead of above
+  last: null, // whose it was a moment ago, or null if it has only just come up
+
+  hat: 0, // how high whoever sits on the person's head is, in pixels
+  ceiling: 0, // how low the ones in the sky can go, in pixels from the top
+  dots: [], // the trail behind whoever is flying: x, y, and how much of its time is left, 1 to 0
 };
 
 // Sizes and positions, all in CSS pixels. layout() in scene.js fills these in.

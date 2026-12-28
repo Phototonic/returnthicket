@@ -30,7 +30,7 @@ function treeFrom(drawing) {
 }
 
 // Takes an answer from store.js. Trees that were here already carry on where they were.
-function fillThicket({ now, groves, tab, removed }) {
+function fillThicket({ now, groves, tab, removed, book }) {
   thicket.ahead = now - Date.now();
   const before = new Map(thicket.groves.map((grove) => [grove.id, grove]));
   const inTheMiddle = chosenGrove()?.id;
@@ -38,7 +38,8 @@ function fillThicket({ now, groves, tab, removed }) {
     const fresh = { tree: treeFrom(kept.drawing), risen: 0, blooms: 0, growth: 0, half: 0, tall: 0, x: 0 };
     return Object.assign(before.get(kept.id) ?? fresh, kept);
   });
-  Object.assign(thicket, { tab, removed });
+  Object.assign(thicket, { tab, removed, book: book ?? newBook() });
+  for (const kind of yard.unsaved) thicket.book.guests[kind] ??= now;
   keepOnlyRoutes([...tab, ...removed].map(({ id }) => id));
   const same = thicket.groves.findIndex(({ id }) => id == inTheMiddle);
   thicket.chosen = same < 0 ? clamp(thicket.chosen, 0, lastGrove()) : same;
@@ -47,6 +48,8 @@ function fillThicket({ now, groves, tab, removed }) {
   if (thicket.open) {
     arrangeThicket();
     fillControls();
+    gather();
+    fillCompany();
   }
 }
 
@@ -153,6 +156,8 @@ function enterThicket(planted) {
     Object.assign(thicket, { shown: slow ? 0 : thicket.many, blow: !still && state.tree ? 0 : 1, metres: 0 });
   }
   for (const grove of groves) Object.assign(grove, { risen: back ? 1 : 0, blooms: 0 });
+  openYard();
+  setLight();
   fillControls();
   tickThicket(0);
   setAddress('#thicket');
@@ -176,6 +181,8 @@ function leaveThicket() {
   document.body.classList.remove('thicket');
   $('you').classList.remove('pour', 'pace');
   ink.style.cursor = '';
+  closeYard();
+  setLight();
   setAddress('');
   state.extra = 0; // the extra trees come up again
   measure();
@@ -366,8 +373,9 @@ async function water() {
   thicket.pour = 2;
   try {
     fillThicket(await store.care(thicket.email, grove.id, { water: localDay() }));
-    if (!waterings)
-      mention(`Watered. ${grove.trees == 1 ? 'It likes' : 'They like'} you now. Here’s a flower.`);
+    if (waterings) return;
+    mention(`Watered. ${grove.trees == 1 ? 'It likes' : 'They like'} you now. Here’s a flower.`);
+    invite({ after: 'flowers' }).catch(quietly);
   } catch (error) {
     if (!(error instanceof Trouble)) throw error;
     Object.assign(grove, { waterings, watered });
@@ -481,7 +489,10 @@ function tickThicket(dt) {
   }
 
   if (thicket.pour > 0) thicket.pour -= dt;
-  placeThicket(dt);
+  const arrived = Math.abs(thicket.at - thicket.chosen) < 0.04 && !rewind;
+  thicket.settled = arrived && Math.abs(thicket.metres / metres - 1) < 0.02;
+  placeThicket(dt, arrived);
+  tickVisitors(dt);
   tellThicket();
 
   const crowded = tall * zoom() > view.ground - view.words - 4;
@@ -489,24 +500,27 @@ function tickThicket(dt) {
 }
 
 // The person, their thought and the tag aren't part of the picture, so they have to be moved with it.
-function placeThicket(dt) {
+function placeThicket(dt, arrived) {
   const grove = chosenGrove();
   const scale = zoom();
   const middle = view.width / 2;
   const half = between(thicket.at, 'half');
-  const arrived = Math.abs(thicket.at - thicket.chosen) < 0.04 && !thicket.rewind;
 
   const x = Math.min(middle + clamp(half * 0.84, 0.86, 4.6) * scale, view.width - 0.32 * scale - 4);
   stand(x, scale);
   $('you').classList.toggle('pace', !still && !arrived && !thicket.rewind);
   $('you').classList.toggle('pour', thicket.pour > 0.3);
 
-  const thirsty = grove && arrived && thicket.look < 0.5 && isThirsty(grove) && grove.risen >= 1;
+  // one thought at a time, or nobody can read any of them
+  const thirsty =
+    grove && arrived && thicket.look < 0.5 && isThirsty(grove) && grove.risen >= 1 && !yard.talker;
   const thought = $('water');
   thought.classList.toggle('off', !thirsty);
-  const over = clamp(x - 34, 10, view.width - thought.offsetWidth - 10);
-  thought.style.setProperty('--head', `${x - over}px`);
-  thought.style.transform = `translate(${over}px,${groundY(x) - 1.72 * scale - thought.offsetHeight - 16}px)`;
+  const across = thought.offsetWidth;
+  const margin = lastGrove() && view.width >= 700 ? 74 : 10; // there's an arrow at the side of a wide page
+  const over = clamp(x - 34, 10, view.width - across - margin);
+  thought.style.setProperty('--head', `${Math.min(x - over, across - 24)}px`);
+  thought.style.transform = `translate(${over}px,${groundY(x) - 1.72 * scale - yard.hat - thought.offsetHeight - 16}px)`;
 
   if (!grove) return;
   const tag = $('tag');
@@ -519,7 +533,9 @@ function placeThicket(dt) {
   if (still) thicket.tagged = 1;
   tag.style.opacity = thicket.tagged;
   tag.style.visibility = thicket.tagged > 0 ? '' : 'hidden';
-  tag.style.transform = `translate(${tagX - wide}px,${groundY(tagX) - 28 - tag.offsetHeight}px)`;
+  const top = groundY(tagX) - 28 - tag.offsetHeight;
+  tag.style.transform = `translate(${tagX - wide}px,${top}px)`;
+  thicket.sign = { left: tagX - wide, top, wide: 2 * wide };
 }
 
 /* ---------- drawing it ---------- */
@@ -627,4 +643,5 @@ function renderThicket() {
     drawRows(gfx.flowers);
   }
   drawSnow(now);
+  drawDots();
 }

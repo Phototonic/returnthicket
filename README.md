@@ -4,7 +4,7 @@ Doodle a tree, see when it pays off your flight.
 
 A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a return flight, 10,000 km of driving or a year of living. Flights can go between any two of about 4,200 cities, including two in the same country.
 
-Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. If you do, you get your own thicket to watch them grow in, with a tab for all your flights. You can also try a year of a famous person's private jets, which takes a tree or two more.
+Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. If you do, you get your own thicket to watch them grow in, with a tab for all your flights and animals that drop in to comment. You can also try a year of a famous person's private jets, which takes a tree or two more.
 
 | You draw this | You get this |
 | --- | --- |
@@ -51,8 +51,24 @@ Once you've planted some, the tag takes you to your own hill, where the trees yo
 - **Your flights go on a tab.** The page says which year the trees will have paid it off, or how many trees you're short. A flag on the slider marks the year.
 - **You can plant more**, and it says how much sooner that pays off the tab.
 - **You can look after them.** Trees can have a name, and you can water them once a day. That does nothing for the CO₂, but you do get flowers. Nothing dies if you forget.
+- **Animals drop in**, because for the first few years there isn't much else to look at.
 
 It's an estimate. The charity can't say which trees are yours or who paid, so the page takes your word for how many you planted. They go in a year old and grow at the same pace as on the drawing page. Each one counts for 56% of a tree from the first day, because 44% didn't make it through their first five years at the sites above.
+
+### Arrivals
+
+![A small tree on a hill in the evening sun. A pigeon stands on the person's head, a jay and a snail on the sign, and a swift flies past with a dotted line behind it. Next to a bowl of seeds, a bar-tailed godwit is thinking: "Alaska to Tasmania. Eleven days, no stops. How was your legroom?"](docs/visitors.jpg)
+
+There are 24 animals to meet, and they all get about without burning any fuel. They sit around, and if you tap them they tell you what they think.
+
+- **Somebody new can turn up once a day and once a night.** The line under the title opens a list of who has been. The others are only an outline and a hint.
+- **You choose what to put out for them**: seeds, fruit, water or nothing. That decides who comes, and so do flowers, the dark and how long you've been away.
+- **One tree is enough to meet them all.** More trees only means more of them at once, from two with a single tree to six with 25, or four on a phone. Some of them do have opinions about how many trees you have.
+- **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.
+
+The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke. In the thicket it gets dark at eight in the evening and light at six in the morning, by your own clock.
+
+To add an animal, put it in `VISITORS` in `public/js/animals.js` and in `GUESTS` in `server/worker.mjs`. The tests check that it's complete.
 
 ### What it keeps
 
@@ -60,9 +76,10 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 
 - A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
 - Your drawings, how many trees there are, what they're called, and when they were planted and watered.
+- Which animals have dropped in and when they first came, what's on the menu for them, and the last day you looked in.
 - How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A return flight".
 
-Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot.
+Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
 
 ## Private jets
 
@@ -112,6 +129,7 @@ The flights and their CO₂ come from [an open record of the world's private jet
 | CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
+| How the animals get about | One link for each, in the file and in the list of arrivals | `public/js/animals.js` |
 | Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `public/js/jets.js` |
 | Prices, 2026 | See above | `public/js/app.js` |
 | How the branches find their way | [Runions et al. 2007](https://doi.org/10.2312/NPH/NPH07/063-070) | `public/js/tree.js` |
@@ -129,12 +147,14 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
 | `public/js/places.js` | Reading that list, and searching it |
 | `public/js/tree.js` | The sums, and growing a tree from a doodle |
+| `public/js/animals.js` | The animals: what they look like, what they say, and where their story is from |
 | `public/js/state.js` | What the page is doing right now |
 | `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
 | `public/js/scene.js` | Colours, and putting the scene together |
 | `public/js/store.js` | Where your thicket is kept: on the server, or in the browser if there isn't one |
 | `public/js/thicket.js` | Your thicket |
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
+| `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
 | `public/js/picker.js` | The card where you pick a city |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |
 | `server/worker.mjs` | The server, which only looks after thickets |
@@ -166,6 +186,7 @@ npm test
 - `test/sums.test.js` checks the sums and grows a lot of odd drawings.
 - `test/page.test.js` opens the page in Chromium and tries every control. Other browsers aren't covered.
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
+- `test/visitors.test.js` meets every animal, on all sorts of screens, and checks that nobody minds being ignored.
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 
-The last two run the real server code on a throwaway database.
+The thicket and server ones run the real server code on a throwaway database.

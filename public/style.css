@@ -266,8 +266,9 @@ body:not(.thicket) #can,
   }
 }
 
-/* what they're thinking */
-#water {
+/* what they're thinking, and what the animals are */
+#water,
+#thought {
   position: absolute;
   top: 0;
   left: 0;
@@ -280,9 +281,9 @@ body:not(.thicket) #can,
   transition: opacity 0.3s;
 }
 
-/* two dots down to their head, which thicket.js measures */
-#water::before,
-#water::after {
+/* two dots down to their head, which thicket.js and visitors.js measure */
+:is(#water, #thought)::before,
+:is(#water, #thought)::after {
   content: '';
   position: absolute;
   top: calc(100% + 1px);
@@ -293,7 +294,7 @@ body:not(.thicket) #can,
   background: inherit;
 }
 
-#water::after {
+:is(#water, #thought)::after {
   top: calc(100% + 10px);
   left: calc(var(--head, 50%) - 4px);
   width: 5px;
@@ -308,8 +309,87 @@ body:not(.thicket) #can,
   border-radius: 22px;
 }
 
+#thought {
+  max-width: calc(100% - 20px);
+  padding: 11px 18px 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+#thought p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+#thought button {
+  min-height: 36px;
+  margin: 2px 0 -7px;
+  padding: 0 8px;
+  text-decoration: underline var(--pop);
+  text-underline-offset: 4px;
+}
+
+/* for whoever is so high up that it has to hang below them */
+#thought.under::before {
+  top: -10px;
+}
+
+#thought.under::after {
+  top: -15px;
+}
+
+/* ---------- the animals ---------- */
+
+#visitors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#visitors button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 0;
+  padding: 0;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/* some of them are small for a finger */
+#visitors button::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (100% - 44px) / 2);
+}
+
+#visitors svg {
+  position: relative;
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+#visitors .floats svg {
+  transform-origin: 50% 50%;
+}
+
+#bowl svg {
+  width: 100%;
+}
+
+.wing {
+  transform-origin: 50% 50%;
+  animation: flap 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes flap {
+  to {
+    transform: scaleX(0.42);
+  }
+}
+
 /* the way to the trees on either side */
-/* one on either side */
 #along {
   position: absolute;
   inset: 36% clamp(8px, 1.6vw, 24px) auto;
@@ -431,12 +511,42 @@ h1 {
 }
 
 /* how far it is and how much CO2, in one small line */
-#amount {
+#small {
   margin: 0.6em 0 0;
   font: clamp(14px, 1.25vw, 17px) / 1.45 var(--sans);
   letter-spacing: 0;
-  white-space: nowrap;
   opacity: 0.86;
+}
+
+#small p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* in your thicket there are two, next to each other if there's room */
+.thicket #small p {
+  display: inline-block;
+}
+
+.thicket #amount:has(+ #company:not([hidden]))::after {
+  content: '.';
+}
+
+#guests {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  pointer-events: auto;
+}
+
+/* easier to hit with a finger */
+#guests::before {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
 }
 
 #trip span,
@@ -1050,6 +1160,118 @@ ul li button {
   padding: 0;
 }
 
+/* ---------- the animals that have been ---------- */
+
+#arrivals {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2317302b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  width: min(460px, calc(100% - 28px));
+}
+
+#arrivals header {
+  padding-left: clamp(20px, 5vw, 32px);
+}
+
+#arrivals > div {
+  padding: 0 clamp(20px, 5vw, 32px) 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#arrivals p {
+  margin: 0;
+}
+
+#arrivals #on-menu {
+  margin-top: 12px;
+  font: 400 21px/1.4 var(--serif);
+}
+
+#menu-news:empty {
+  display: none;
+}
+
+#arrivals .tiny,
+#menu-news {
+  margin-top: 6px;
+}
+
+#been {
+  margin-top: 16px;
+}
+
+#been li {
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+#arrivals i {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(#f5a78d, #fbdcc0);
+}
+
+#arrivals i svg {
+  width: 44px;
+  height: 36px;
+}
+
+#been b {
+  display: block;
+  font: 400 18px/1.25 var(--serif);
+}
+
+#arrivals small {
+  display: block;
+  color: #17302bb8;
+  font: 14px/1.4 var(--sans);
+}
+
+#arrivals a {
+  color: inherit;
+  text-decoration-color: var(--pop);
+  text-underline-offset: 3px;
+}
+
+#been .far {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* only the outline of whoever hasn't been yet */
+#to-come li {
+  display: block;
+  padding: 13px 0 14px;
+}
+
+#to-come span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+#to-come i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px #17302b24;
+}
+
+#to-come svg {
+  filter: brightness(0) opacity(0.2);
+}
+
+#to-come .wing {
+  animation: none;
+}
+
+#to-come + .tiny {
+  padding-top: 14px;
+  border-top: 1px solid #17302b1f;
+}
+
 /* ---------- picking a city ---------- */
 
 #picker {
@@ -1326,6 +1548,20 @@ ol b {
 }
 
 @media (max-width: 385px) {
+  #arrivals {
+    width: calc(100% - 16px);
+  }
+
+  #been li {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  #been i {
+    width: 46px;
+    height: 42px;
+  }
+
   #left button {
     width: 40px;
   }
@@ -1336,6 +1572,27 @@ ol b {
 
   #right .main {
     padding: 0 17px;
+  }
+}
+
+/* there's less sky here, so what the animals think gets wide instead of high */
+@media (max-height: 640px) {
+  #thought {
+    padding: 7px 18px 8px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  #thought p,
+  #thought button {
+    display: inline;
+    white-space: normal;
+  }
+
+  #thought button {
+    min-height: 0;
+    margin: 0;
+    white-space: nowrap;
   }
 }
 
@@ -1351,7 +1608,7 @@ ol b {
     font-size: 20px;
   }
 
-  #amount {
+  #small {
     margin-top: 0;
   }
 
@@ -1461,6 +1718,10 @@ ol b {
 
   #dot::after {
     opacity: 0;
+    animation: none;
+  }
+
+  .wing {
     animation: none;
   }
 }

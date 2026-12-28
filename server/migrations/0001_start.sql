@@ -24,3 +24,11 @@ CREATE TABLE tab (
 ) STRICT;
 CREATE INDEX tab_by_owner ON tab (owner);
 CREATE INDEX tab_by_removed ON tab (removed) WHERE removed IS NOT NULL;
+
+-- Everybody's guest book: which animals have dropped in on their thicket.
+CREATE TABLE book (
+  owner TEXT PRIMARY KEY,
+  menu TEXT NOT NULL, -- what's been put out for them: seeds, fruit, water or nothing
+  seen TEXT NOT NULL, -- the last day the owner looked in, like 2027-01-31
+  guests TEXT NOT NULL -- as JSON: when each kind first came, like {"pigeon":1801386000000}
+) STRICT;

@@ -44,6 +44,11 @@
 
   <!-- "here" is only for the drawing, and "there" is only for your thicket -->
 
+  <!-- visitors.js puts the animals in here -->
+  <div id="visitors" class="there" role="group" aria-label="Visitors">
+    <button id="bowl" type="button" aria-haspopup="dialog"><svg viewBox="0 0 90 44" aria-hidden="true"></svg></button>
+  </div>
+
   <!-- app.js fills in the countries, and picker.js the two cities -->
   <header id="head">
     <h1 class="there" id="when"></h1>
@@ -62,7 +67,10 @@
       <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
       <span id="flyer" hidden>courtesy of <select id="who" aria-label="Whose jets"></select></span>
     </h1>
-    <p id="amount"></p>
+    <div id="small">
+      <p id="amount"></p>
+      <p id="company" class="there" hidden><button id="guests" type="button" aria-haspopup="dialog"></button> so far</p>
+    </div>
   </header>
 
   <section id="panel" aria-label="Result">
@@ -144,6 +152,12 @@
     <b></b>
     <span></span>
   </button>
+
+  <!-- what one of the animals is thinking, in front of everything else -->
+  <div id="thought" class="there off">
+    <p></p>
+    <button type="button"></button>
+  </div>
 
   <!-- answers for screen readers -->
   <p id="live" class="unseen" aria-live="polite"></p>
@@ -256,6 +270,36 @@
   </div>
 </dialog>
 
+<!-- the animals that have dropped in. visitors.js looks after this one -->
+<dialog id="arrivals" aria-labelledby="arrivals-title">
+  <header>
+    <h2 id="arrivals-title">Arrivals</h2>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div tabindex="0">
+    <p id="met"></p>
+    <p id="on-menu">
+      <label for="menu">On the menu:</label>
+      <select id="menu">
+        <option>seeds</option>
+        <option>fruit</option>
+        <option>water</option>
+        <option>nothing</option>
+      </select>
+    </p>
+    <p id="menu-news" aria-live="polite"></p>
+    <p class="oops" role="alert"></p>
+    <p class="tiny"><span id="room"></span> <button id="make-room" type="button">Plant more</button></p>
+    <ul id="been"></ul>
+    <ul id="to-come"></ul>
+    <p class="tiny">The visits are made up. How they get about isn’t, and each link goes to where that’s from.</p>
+  </div>
+</dialog>
+
 <!-- logging in, and what you find under "Account" -->
 <dialog id="door" aria-labelledby="door-title">
   <header>
@@ -287,7 +331,7 @@
     </div>
     <div id="all-gone">
       <h3>Had enough?</h3>
-      <p>This takes out all your trees and clears your tab. You can put them back for 30 days. After that nothing of it is left here.</p>
+      <p>This takes out all your trees, clears your tab and forgets who has dropped in. You can put back the trees and the flights for 30 days. After that nothing of it is left here.</p>
       <p class="plain"><button id="burn" type="button">Delete everything</button></p>
     </div>
   </div>
@@ -328,7 +372,8 @@
     <h3 id="about-thicket">Your thicket</h3>
     <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
     <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. And it ticks evenly all year, although real trees take the winter off. Watering them does nothing for the CO₂. You do get flowers.</p>
-    <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted and when, their name, and how much CO₂ is on your tab. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
+    <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look. It gets dark at eight in the evening.</p>
+    <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted and when, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
 
     <h3>Private jets</h3>
     <p>The flights come from <a href="https://doi.org/10.5281/zenodo.24051265">an open record of the world's private jets</a>, kept by the people behind <a href="https://www.nature.com/articles/s43247-024-01775-z">this study</a>. It works out the CO₂ from how long each jet was in the air. Which jets are whose comes from press reports and aircraft registers, and nobody outside knows who was on board.</p>
@@ -349,12 +394,14 @@
 <script src="js/cities.js"></script>
 <script src="js/places.js"></script>
 <script src="js/tree.js"></script>
+<script src="js/animals.js"></script>
 <script src="js/state.js"></script>
 <script src="js/shaders.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/store.js"></script>
 <script src="js/thicket.js"></script>
 <script src="js/cards.js"></script>
+<script src="js/visitors.js"></script>
 <script src="js/picker.js"></script>
 <script src="js/app.js"></script>
 </body>
