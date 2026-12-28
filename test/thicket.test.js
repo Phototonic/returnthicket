@@ -27,6 +27,7 @@ const peek = (page) =>
     flag: !$('flag').classList.contains('off'),
     thirsty: !$('water').classList.contains('off'),
     name: $('tag').firstElementChild.textContent,
+    sign: $('tag').lastElementChild.textContent,
     card: document.querySelector('dialog[open] h2')?.textContent,
     oops: document.querySelector('dialog[open] .oops:not([hidden] *)')?.textContent,
     groves: thicket.groves.map(({ trees, name, waterings, growth, blooms }) => ({
@@ -190,7 +191,7 @@ for (const [kept, where] of [
       await page.click('#speed-up');
       assert.equal((await peek(page)).card, 'Return the thicket');
       for (let i = 0; i < 4; i++) await page.click('#greater');
-      assert.equal(await page.textContent('#how-many'), '20 trees');
+      assert.equal(await page.inputValue('#how-many'), '20');
       const promise = await page.textContent('#sooner');
       assert.match(promise, /^That pays off your tab in 20\d\d, \d+ years sooner\.$/);
       await page.click('#already');
@@ -320,7 +321,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     assert.equal(await line(), 'You’re 6 trees short of paying it off.');
     assert.ok(!(await peek(page)).flag);
     await page.click('#more');
-    assert.equal(await page.textContent('#how-many'), '7 trees', 'enough of them');
+    assert.equal(await page.inputValue('#how-many'), '6', 'enough of them');
     assert.match(await sooner(), /^That would pay off your tab in 20\d\d\.$/);
     await page.click('#fewer');
     assert.equal(await sooner(), 'You’d still be 1 tree short of paying off your tab.');
@@ -332,13 +333,81 @@ describe('the thicket', { concurrency: 4 }, () => {
     await step(page, 9);
     assert.equal(await line(), 'You’re 2 trees short of paying it off.');
     await page.click('#more');
-    assert.equal(await page.textContent('#how-many'), '2 trees');
+    assert.equal(await page.inputValue('#how-many'), '2');
     await page.click('#already');
     await page.click('#watch');
     await say(page, 'That does it. Paid off in 20');
     await step(page, 5);
     assert.match(await line(), /^Paid off in 20\d\d, give or take\.$/);
     assert.ok((await peek(page)).flag);
+    await page.done();
+  });
+
+  it('shows as many trees as you have, today and later', async () => {
+    const thickets = [
+      [[1], '1 tree'],
+      [[20], '20 trees'],
+      [[1, 100], '1 of 101 trees'],
+    ];
+    const visits = thickets.map(async ([counts, sign]) => {
+      const page = await visit({ groves: counts.map((trees) => ({ trees })) });
+      const all = counts.reduce((a, b) => a + b);
+      for (const years of [0, 10, 30]) {
+        await setYears(page, years);
+        await step(page, 3);
+        const drawn = await page.evaluate(() => {
+          const { groves, copies, shown } = thicket;
+          return groves.length + Math.min(Math.round(shown), copies.far.count + copies.near.count);
+        });
+        assert.equal(drawn, all, `${sign}, in ${years} years`);
+        assert.equal((await peek(page)).sign, sign);
+      }
+      await page.done();
+    });
+    await Promise.all(visits);
+  });
+
+  it('lets you type how many more to plant', async () => {
+    const page = await visit({ groves: [{ years: 1 }], tab: [5000] });
+    const count = () => page.inputValue('#how-many');
+    const button = () => page.textContent('#buy');
+    await page.click('#more');
+    await page.click('#how-many');
+    await page.keyboard.type('1');
+    assert.equal(await count(), '1', 'it replaces the number that was there');
+    assert.equal(await button(), 'Plant a tree');
+    assert.equal(await page.textContent('#price'), 'US$1');
+    assert.match(await page.getAttribute('#buy', 'href'), /:1\?/);
+    assert.equal(await page.textContent('#sooner'), 'You’d still be 5 trees short of paying off your tab.');
+
+    // the buttons go on from there
+    await page.fill('#how-many', '12');
+    await page.click('#greater');
+    assert.equal(await count(), '15');
+    await page.fill('#how-many', '12');
+    await page.click('#fewer');
+    assert.equal(await count(), '10');
+
+    for (const typed of ['', '0', '-3']) {
+      await page.fill('#how-many', typed);
+      assert.equal(await button(), 'Plant 10 trees');
+      await page.press('#how-many', 'Tab');
+      assert.equal(await count(), '10', 'that wasn’t a number of trees');
+    }
+    await page.fill('#how-many', '501');
+    assert.equal(await page.textContent('#sooner'), '500 at a time, please. You can do this again.');
+    assert.equal(await button(), 'Plant 500 trees');
+    await page.press('#how-many', 'Tab');
+    assert.equal(await count(), '500');
+
+    await page.fill('#how-many', '1');
+    await page.click('#already');
+    assert.equal(await page.inputValue('#number'), '1');
+    await page.click('#watch');
+    await say(page, 'Planted. Now for the slow bit.');
+    const now = await peek(page);
+    assert.deepEqual(now.groves.map(({ trees }) => trees), [1, 1]); // prettier-ignore
+    assert.equal(now.sign, '1 of 2 trees');
     await page.done();
   });
 

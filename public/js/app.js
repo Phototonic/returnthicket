@@ -319,6 +319,7 @@ function fillTag() {
     note.textContent = `for real, ${dollars(count * TREE_PRICE)}`;
   }
   name.style.setProperty('--fit', Math.min(1, 9 / name.textContent.length));
+  note.style.setProperty('--fit', 1);
 }
 
 // Finds a branch to tie it to, on the side away from the person: as low as possible, but with room

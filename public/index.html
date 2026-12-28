@@ -184,7 +184,7 @@
     <p class="here">This one took eight seconds. Real ones take decades, and plenty of them die young, so it won’t cancel <span id="trip-name"></span>. It’s still <span id="extra"></span> than there would have been.</p>
     <p class="there steps">
       <button id="fewer" type="button" aria-label="Fewer trees">−</button>
-      <output id="how-many"></output>
+      <label><input id="how-many" type="number" inputmode="numeric" min="1" max="500" enterkeyhint="done" aria-label="How many trees"> <span id="how-many-unit"></span></label>
       <button id="greater" type="button" aria-label="More trees">+</button>
     </p>
     <p id="sooner" class="there" aria-live="polite"></p>

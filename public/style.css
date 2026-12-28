@@ -400,6 +400,11 @@ body:not(.thicket) #can,
   letter-spacing: -0.015em;
 }
 
+#tag span {
+  justify-self: center;
+  font-size: calc(1em * var(--fit, 1));
+}
+
 #tag:hover b {
   text-decoration: underline var(--pop) 2px;
   text-underline-offset: 4px;
@@ -933,9 +938,19 @@ dialog li button {
   justify-content: center;
 }
 
-.steps output {
-  width: 6em;
-  font-variant-numeric: tabular-nums;
+.steps label {
+  display: flex;
+  align-items: center;
+  margin: 0 8px;
+}
+
+.steps input {
+  width: 3em;
+}
+
+/* wide enough for "trees", so that the buttons stay where they are */
+.steps span {
+  width: 2.5em;
 }
 
 .steps button {

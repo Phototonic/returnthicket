@@ -44,7 +44,7 @@ It has four stars out of four from [Charity Navigator](https://www.charitynaviga
 
 ## Your thicket
 
-![Three trees in a row on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says "Barkley, 7 trees". Below it: "682 kg soaked up by then, out of 3.5 tonnes. Paid off in 2055, give or take."](docs/thicket.jpg)
+![Three trees in a row on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says "Barkley, 7 of 15 trees". Below it: "682 kg soaked up by then, out of 3.5 tonnes. Paid off in 2055, give or take."](docs/thicket.jpg)
 
 Once you've planted some, the tag takes you to your own hill, where the trees you drew grow as fast as real ones would. The CO₂ ticks up while you watch, and a slider looks ahead.
 

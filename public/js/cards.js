@@ -83,6 +83,7 @@ const basket = { count: 1, drawing: null, id: '', tripId: '' };
 
 function openPlant(count, drawing) {
   Object.assign(basket, { count, drawing, id: newId(), tripId: newId() });
+  $('how-many').value = count;
   fillPlant();
   turnTag('plant');
 }
@@ -97,18 +98,34 @@ function fillPlant() {
   write('buy', `Plant ${trees}`);
   $('buy').href = plantLink(count);
 
-  write('how-many', plural(count, 'tree'));
-  $('fewer').classList.toggle('off', count == MANY[0]);
-  $('greater').classList.toggle('off', count == MANY.at(-1));
+  write('how-many-unit', count == 1 ? 'tree' : 'trees');
+  $('fewer').classList.toggle('off', count == 1);
+  $('greater').classList.toggle('off', count == MOST_TREES);
   if (thicket.open) write('sooner', difference(count, basket.drawing));
 }
 
-const step = (by) => {
-  basket.count = MANY[clamp(MANY.indexOf(basket.count) + by, 0, MANY.length - 1)];
+const TOO_MANY = `${MOST_TREES} at a time, please. You can do this again.`;
+
+// The buttons go up and down in the same steps as the slider in the other view.
+function step(next = basket.count) {
+  $('how-many').value = basket.count = next;
   fillPlant();
-};
-$('fewer').onclick = () => step(-1);
-$('greater').onclick = () => step(1);
+}
+$('fewer').onclick = () => step(MANY.findLast((count) => count < basket.count));
+$('greater').onclick = () => step(MANY.find((count) => count > basket.count));
+
+// Any other number can be typed. If it's not one you can plant, the last one that was still counts.
+$('how-many').addEventListener('input', () => {
+  const typed = Math.floor($('how-many').value);
+  if (typed < 1) return;
+  basket.count = Math.min(typed, MOST_TREES);
+  fillPlant();
+  if (typed > MOST_TREES) write('sooner', TOO_MANY);
+});
+$('how-many').addEventListener('change', () => ($('how-many').value = basket.count));
+
+// Typing replaces the number that's there, or a 1 after a 5 would be 51 trees.
+for (const id of ['how-many', 'number']) $(id).onclick = () => $(id).select();
 
 // How much sooner, in words. Both are years, like 2041.5.
 function gained(before, after) {
@@ -185,7 +202,7 @@ $('watch').onclick = () =>
   attempt($('watch'), async () => {
     const trees = +$('number').value;
     if (!Number.isInteger(trees) || trees < 1) throw new Trouble('How many was it? At least one, please.');
-    if (trees > MOST_TREES) throw new Trouble(`${MOST_TREES} at a time, please. You can do this again.`);
+    if (trees > MOST_TREES) throw new Trouble(TOO_MANY);
     const email = thicket.email || typedEmail($('new-email'));
     const before = thicket.payday;
     let answer = await store.plant(email, basket.id, basket.drawing, trees);
@@ -276,10 +293,7 @@ $('water-them').onclick = () => {
 };
 $('again').onclick = () => {
   const { trees, drawing } = chosenGrove();
-  openPlant(
-    MANY.findLast((count) => count <= trees),
-    drawing,
-  );
+  openPlant(trees, drawing);
 };
 
 let takenOut = ''; // the id of the last trees to go
@@ -371,12 +385,12 @@ $('speed-up').onclick = () => {
 };
 
 // "Plant more" plants the same tree as the one in the middle. If the tab is a few trees short, it starts
-// with enough of them.
+// with that many.
 function openMore() {
   const grove = chosenGrove();
   if (!grove) return $('redraw').onclick();
   const short = treesShort(thicket.groves, owed(), grove.tree);
-  openPlant(short && short <= 20 ? MANY.find((count) => count >= short) : 5, grove.drawing);
+  openPlant(short && short <= 20 ? short : 5, grove.drawing);
 }
 $('more').onclick = openMore;
 

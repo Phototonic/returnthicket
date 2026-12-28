@@ -51,6 +51,7 @@ function fillThicket({ now, groves, tab, removed }) {
 }
 
 const lastGrove = () => Math.max(0, thicket.groves.length - 1);
+const allTrees = () => thicket.groves.reduce((sum, { trees }) => sum + trees, 0);
 const owed = () => thicket.tab.reduce((sum, { kg }) => sum + kg, 0);
 
 // Works out when the tab will be paid off, which only changes when the trees or the tab do.
@@ -254,7 +255,7 @@ function tellThicket() {
   const { groves, look } = thicket;
   const later = look >= 0.5;
   write('when', later ? `Your thicket in ${Math.floor(today() + look)}` : 'Your thicket, today');
-  const trees = groves.reduce((sum, grove) => sum + grove.trees, 0);
+  const trees = allTrees();
   const planted = groves.length ? dateOf(groves[0].planted) : '';
   const first = groves.length > 1 ? 'the first planted' : 'planted';
   write('amount', trees ? `${plural(trees, 'tree')}, ${first} ${planted}` : 'Plenty of room');
@@ -313,9 +314,14 @@ function fillControls() {
   $('tag').classList.add('stuck');
   const [name, note] = $('tag').children;
   name.textContent = grove.name || (grove.trees == 1 ? 'Name me' : 'Name us');
-  name.style.setProperty('--fit', 1);
-  name.style.setProperty('--fit', Math.min(1, 106 / name.offsetWidth)); // long names get smaller letters
-  note.textContent = plural(grove.trees, 'tree');
+  // the hills are full of all the others, so it says how many of those there are too
+  const all = plural(allTrees(), 'tree');
+  note.textContent = groves.length > 1 ? `${digits(grove.trees)} of ${all}` : all;
+  const room = $('tag').offsetWidth - 18;
+  for (const words of [name, note]) {
+    words.style.setProperty('--fit', 1);
+    words.style.setProperty('--fit', Math.min(1, room / words.offsetWidth)); // long ones get smaller letters
+  }
   $('water').textContent = `Water ${them(grove)}?`;
   canvas.setAttribute(
     'aria-label',
