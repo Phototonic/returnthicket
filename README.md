@@ -4,7 +4,7 @@ Doodle a tree, see when it pays off your flight.
 
 A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a return flight, 10,000 km of driving or a year of living. Flights can go between any two of about 4,200 cities, including two in the same country.
 
-Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. You can also try a year of a famous person's private jets, which takes a tree or two more.
+Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. If you do, you get your own thicket to watch them grow in, with a tab for all your flights. You can also try a year of a famous person's private jets, which takes a tree or two more.
 
 | You draw this | You get this |
 | --- | --- |
@@ -12,9 +12,18 @@ Once the tree has grown, a tag on it offers to plant as many real ones, through 
 
 ## Open it
 
-Open `index.html` in a browser. There's nothing to install or build.
+Open `public/index.html` in a browser. There's nothing to install or build. There's no server either when you open it like that, so your thicket is kept in that browser.
 
-It needs WebGL2, which up-to-date browsers have. The only things it loads from the internet are two Google fonts. Your drawing stays in your browser.
+To run the whole site on your own computer, with the server and a database that only exists there:
+
+```
+npm install
+npm run dev
+```
+
+Then go to http://localhost:5173.
+
+It needs WebGL2, which up-to-date browsers have. The only things it loads from the internet are two Google fonts. Your drawing stays in your browser until you put it in your thicket.
 
 ## How it gets the answer
 
@@ -32,6 +41,28 @@ A tree does most of its work late. Half grown, it has soaked up only 18% of its 
 The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own basket with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid.
 
 It has four stars out of four from [Charity Navigator](https://www.charitynavigator.org/ein/464664562) and [checks on each project for three years](https://onetreeplanted.org/pages/faq), but doesn't publish how many of its trees survive. That's why the card says "plant 10 trees" and never says that the flight is cancelled out. Across [176 planted sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948), 18% of the young trees were dead after a year and 44% after five.
+
+## Your thicket
+
+![Three trees in a row on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says "Barkley, 7 trees". Below it: "682 kg soaked up by then, out of 3.5 tonnes. Paid off in 2055, give or take."](docs/thicket.jpg)
+
+Once you've planted some, the tag takes you to your own hill, where the trees you drew grow as fast as real ones would. The CO₂ ticks up while you watch, and a slider looks ahead.
+
+- **Your flights go on a tab.** The page says which year the trees will have paid it off, or how many trees you're short. A flag on the slider marks the year.
+- **You can plant more**, and it says how much sooner that pays off the tab.
+- **You can look after them.** Trees can have a name, and you can water them once a day. That does nothing for the CO₂, but you do get flowers. Nothing dies if you forget.
+
+It's an estimate. The charity can't say which trees are yours or who paid, so the page takes your word for how many you planted. They go in a year old and grow at the same pace as on the drawing page. Each one counts for 56% of a tree from the first day, because 44% didn't make it through their first five years at the sites above.
+
+### What it keeps
+
+You log in by typing an email. There's no password and nothing gets sent, so **anyone who knows the address can open that thicket**. That's why the server keeps as little as it can:
+
+- A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
+- Your drawings, how many trees there are, what they're called, and when they were planted and watered.
+- How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A return flight".
+
+Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot.
 
 ## Private jets
 
@@ -72,42 +103,59 @@ The flights and their CO₂ come from [an open record of the world's private jet
 
 | What | Source | Used in |
 | --- | --- | --- |
-| Weight and trunk width | [Jucker et al. 2017](https://doi.org/10.1111/gcb.13388) | `js/tree.js` |
-| Roots | [Jiang and Wang 2017](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/) | `js/tree.js` |
-| How fast trunks grow | [Royal Forestry Society](https://rfs.org.uk/learning/tremendous-trees/tree-age/) | `js/tree.js` |
-| Flying, 2026 | UK government rates, [republished here](https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/) | `js/tree.js` |
-| Driving, 2026 | [The average British car](https://bloccarbon.com/factors/average-car) | `js/app.js` |
-| CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `js/data.js` |
-| Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `js/cities.js` |
-| What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `js/cities.js` |
-| Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `js/jets.js` |
-| Prices, 2026 | See above | `js/app.js` |
-| How the branches find their way | [Runions et al. 2007](https://doi.org/10.2312/NPH/NPH07/063-070) | `js/tree.js` |
+| Weight and trunk width | [Jucker et al. 2017](https://doi.org/10.1111/gcb.13388) | `public/js/tree.js` |
+| Roots | [Jiang and Wang 2017](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/) | `public/js/tree.js` |
+| How many planted trees survive | [176 sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948) | `public/js/tree.js` |
+| How fast trunks grow | [Royal Forestry Society](https://rfs.org.uk/learning/tremendous-trees/tree-age/) | `public/js/tree.js` |
+| Flying, 2026 | UK government rates, [republished here](https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/) | `public/js/tree.js` |
+| Driving, 2026 | [The average British car](https://bloccarbon.com/factors/average-car) | `public/js/app.js` |
+| CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
+| Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
+| What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
+| Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `public/js/jets.js` |
+| Prices, 2026 | See above | `public/js/app.js` |
+| How the branches find their way | [Runions et al. 2007](https://doi.org/10.2312/NPH/NPH07/063-070) | `public/js/tree.js` |
 
-The rows with a year in them will go out of date, and so will the private jets. If you change one, change the "How it works" text in `index.html` too.
+The rows with a year in them will go out of date, and so will the private jets. If you change one, change the "How it works" text in `public/index.html` too.
 
 ## What's in each file
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The page and the "How it works" text |
-| `style.css` | How the page looks around the scene |
-| `js/data.js` | CO₂ per person |
-| `js/jets.js` | A year of private jets for eight famous people |
-| `js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
-| `js/places.js` | Reading that list, and searching it |
-| `js/tree.js` | The sums, and growing a tree from a doodle |
-| `js/state.js` | What the page is doing right now |
-| `js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
-| `js/scene.js` | Colours, and putting the scene together |
-| `js/picker.js` | The card where you pick a city |
-| `js/app.js` | The pencil, the buttons, the tag and the words |
-| `tools/cities.js` | Makes `js/cities.js`. How to run it is at the top of the file |
-| `tools/jets.js` | Adds up the flights for `js/jets.js`. How to run it is at the top of the file |
+| `public/index.html` | The page and the "How it works" text |
+| `public/style.css` | How the page looks around the scene |
+| `public/js/data.js` | CO₂ per person |
+| `public/js/jets.js` | A year of private jets for eight famous people |
+| `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
+| `public/js/places.js` | Reading that list, and searching it |
+| `public/js/tree.js` | The sums, and growing a tree from a doodle |
+| `public/js/state.js` | What the page is doing right now |
+| `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
+| `public/js/scene.js` | Colours, and putting the scene together |
+| `public/js/store.js` | Where your thicket is kept: on the server, or in the browser if there isn't one |
+| `public/js/thicket.js` | Your thicket |
+| `public/js/cards.js` | The cards for planting, your tab and logging in |
+| `public/js/picker.js` | The card where you pick a city |
+| `public/js/app.js` | The pencil, the buttons, the tag and the words |
+| `server/worker.mjs` | The server, which only looks after thickets |
+| `server/migrations/` | The tables in its database |
+| `cloudflare.config.ts`, `vite.config.mjs` | How Cloudflare should run it |
+| `tools/cities.js` | Makes `public/js/cities.js`. How to run it is at the top of the file |
+| `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
+
+## Putting it online
+
+It isn't online yet. It's made for [Cloudflare's free plan](https://developers.cloudflare.com/workers/platform/limits/), which hands out the page for nothing and allows 100,000 requests a day to the server. When it's time:
+
+1. `npx cf auth login`
+2. Make a file outside this folder with one line in it: `EMAIL_KEY=` and then a long random password. Emails get scrambled with it, so keep it safe and never change it. With another key, nobody can find their trees anymore.
+3. `npx cf deploy --secrets-file <that file>` puts it online at a test address and makes the database.
+4. `npx cf d1 list` shows the database's ID. `npx cf d1 migrations apply <that ID> --dir server/migrations` makes the tables.
+5. If all is well, add `domains: ['your.domain']` under `name` in `cloudflare.config.ts` and do step 3 again.
 
 ## Tests
 
-They need Node 22 or newer.
+They need Node 22.13 or newer.
 
 ```
 npm install
@@ -115,4 +163,9 @@ npx playwright install chromium
 npm test
 ```
 
-`test/sums.test.js` checks the sums and grows a lot of odd drawings. `test/page.test.js` opens the page in Chromium and tries every control. Other browsers aren't covered.
+- `test/sums.test.js` checks the sums and grows a lot of odd drawings.
+- `test/page.test.js` opens the page in Chromium and tries every control. Other browsers aren't covered.
+- `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
+- `test/server.test.js` sends the server everything it should and shouldn't get.
+
+The last two run the real server code on a throwaway database.

@@ -25,15 +25,29 @@
       <path d="M25 104 23 172h9l3-56 3 56h9l-2-68z" fill="var(--ground)"/>
       <path d="M35 36c-12 0-16 8-17 21l-5 57h44l-5-57c-1-13-5-21-17-21z" fill="#ff6a45"/>
       <path d="M40 36c8 2 11 9 12 21l5 57H46z" fill="#e04a2a"/>
-      <path d="M20 52 8 90l7 4 11-30z" fill="#ff6a45"/>
+      <g id="arm">
+        <g id="can" fill="#f2b33d">
+          <path d="M3 106c0-13 17-13 17 0" fill="none" stroke="#c98a1f" stroke-width="3"/>
+          <path d="M-1 105h23l2 19H-3zM-1 116l-18-17-4 4 21 20z"/>
+          <path d="M14 105h8l2 19H13z" fill="#d99a28"/>
+          <path d="M-28 101l9-9 3 5-7 7z" fill="#c98a1f"/>
+        </g>
+        <path d="M20 52 8 90l7 4 11-30z" fill="#ff6a45"/>
+      </g>
       <path d="M50 52l12 38-7 4-11-30z" fill="#e04a2a"/>
       <circle cx="35" cy="21" r="13.5" fill="var(--ground)"/>
+      <g id="drops" fill="#8fd0dc">
+        <circle r="2.2"/><circle r="1.7"/><circle r="2"/><circle r="1.6"/><circle r="2.2"/><circle r="1.8"/>
+      </g>
     </g>
   </svg>
 
+  <!-- "here" is only for the drawing, and "there" is only for your thicket -->
+
   <!-- app.js fills in the countries, and picker.js the two cities -->
   <header id="head">
-    <h1>
+    <h1 class="there" id="when"></h1>
+    <h1 class="here">
       Draw a tree to soak&nbsp;up
       <select id="what" aria-label="What to soak up">
         <option value="fly">a return flight</option>
@@ -60,27 +74,70 @@
         </svg>
         <span>How it works</span>
       </button>
-      <button id="save" class="quiet" type="button" aria-label="Save a picture">
+      <button id="save" class="quiet here" type="button" aria-label="Save a picture">
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <title>Save a picture</title>
           <path d="M10 2.5v10M6 8.8l4 4 4-4M3.5 17h13"/>
         </svg>
         <span>Save</span>
       </button>
+      <button id="mine" class="quiet here" type="button" aria-label="My thicket">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <title>My thicket</title>
+          <path d="M10 17.5V8.7M10 11.2c0-3.5-2.5-5.4-6.7-5.4 0 3.7 2.5 5.4 6.7 5.4zM10 8.7c0-3.4 2.3-5.4 6.7-5.4 0 3.6-2.5 5.4-6.7 5.4z"/>
+        </svg>
+        <span>My thicket</span>
+      </button>
+      <button id="me" class="quiet there" type="button" aria-label="Account" aria-haspopup="dialog">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <title>Account</title>
+          <path d="M10 9.6a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6zM3.6 17c.5-3 3.1-4.6 6.4-4.6s5.9 1.6 6.4 4.6"/>
+        </svg>
+        <span>Account</span>
+      </button>
+      <button id="back" class="quiet there" type="button" aria-label="Back to drawing">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <title>Back to drawing</title>
+          <path d="M3.4 16.6l.8-3.5 9.5-9.5a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1l-9.5 9.5z"/>
+        </svg>
+        <span>Draw</span>
+      </button>
     </div>
     <div id="mid">
       <p id="big"></p>
       <p id="sub"></p>
-      <div id="dial">
+      <div id="dial" class="dial here">
         <span id="count" aria-hidden="true">1 tree</span>
         <input type="range" id="many" aria-label="How many trees" min="0" max="16" step="1" value="0">
       </div>
+      <div id="ahead" class="dial there">
+        <span id="later" aria-hidden="true">Look ahead</span>
+        <div>
+          <svg id="flag" width="12" height="17" viewBox="0 0 12 17" aria-hidden="true"><path d="M1 17V1l10 4-10 4"/></svg>
+          <input type="range" id="years" aria-label="Look ahead" min="0" max="50" step="1" value="0">
+        </div>
+      </div>
     </div>
     <div id="right">
-      <button id="undo" class="quiet" type="button" hidden>Undo</button>
-      <button id="go" class="main" type="button">Draw your own</button>
+      <button id="undo" class="quiet here" type="button" hidden>Undo</button>
+      <button id="go" class="main here" type="button">Draw your own</button>
+      <button id="fly" class="quiet there" type="button" aria-haspopup="dialog">Add a flight</button>
+      <button id="more" class="main there" type="button" aria-haspopup="dialog">Plant more</button>
     </div>
   </section>
+
+  <!-- along the row, when trees were planted more than once -->
+  <div id="along" class="there">
+    <button id="older" type="button" aria-label="Older trees">
+      <svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M9 1 1 9l8 8"/></svg>
+    </button>
+    <button id="newer" type="button" aria-label="Newer trees">
+      <svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="true"><path d="M1 1l8 8-8 8"/></svg>
+    </button>
+  </div>
+
+  <!-- what the person with the watering can is thinking, once a day -->
+  <button id="water" class="there" type="button">Water them?</button>
 
   <!-- a nursery tag, which drops from a branch once the tree has grown -->
   <button id="tag" class="off" type="button" aria-haspopup="dialog">
@@ -113,19 +170,59 @@
   <p id="found" aria-live="polite"></p>
 </dialog>
 
-<!-- the same tag, close up -->
+<!-- cards.js looks after all the cards from here on. This one is the same tag, close up. It has a few
+     faces, and shows one at a time -->
 <dialog id="order" aria-labelledby="order-title">
   <button class="shut" type="button" aria-label="Close">
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
       <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
   </button>
-  <h2 id="order-title"></h2>
+  <h2 id="order-title" tabindex="-1"></h2>
   <p id="price"></p>
   <div id="plant">
-    <p>This one took eight seconds. Real ones take decades, and plenty of them die young, so it won’t cancel <span id="trip-name"></span>. It’s still <span id="more"></span> than there would have been.</p>
+    <p class="here">This one took eight seconds. Real ones take decades, and plenty of them die young, so it won’t cancel <span id="trip-name"></span>. It’s still <span id="extra"></span> than there would have been.</p>
+    <p class="there steps">
+      <button id="fewer" type="button" aria-label="Fewer trees">−</button>
+      <output id="how-many"></output>
+      <button id="greater" type="button" aria-label="More trees">+</button>
+    </p>
+    <p id="sooner" class="there" aria-live="polite"></p>
     <a id="buy" class="main" target="_blank" rel="noopener"></a>
+    <p class="plain">
+      <button id="redraw" class="there" type="button">Draw a new one first</button>
+      <button id="already" type="button">I’ve already planted some</button>
+    </p>
     <p class="tiny">You pay One Tree Planted, a US charity, on its own site. This page takes no cut.</p>
+  </div>
+  <div id="done">
+    <p>The charity can’t tell this page who paid, so it takes your word for it.</p>
+    <p id="claim">I planted <input id="number" type="number" inputmode="numeric" min="1" max="500" aria-label="How many trees"> <span id="unit"></span></p>
+    <p id="sign-up" class="field">
+      <label for="new-email">Your email, so you can find them again</label>
+      <input id="new-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    </p>
+    <p class="here"><label><input id="on-tab" type="checkbox"> <span id="on-tab-name"></span></label></p>
+    <p class="oops" role="alert"></p>
+    <button id="watch" class="main" type="button">Watch them grow</button>
+    <p class="plain"><button id="not-now" type="button">Not this time</button></p>
+    <p id="no-password" class="tiny">There’s no password and nothing gets sent to you. That does mean anyone who types your email can open your thicket.</p>
+    <p id="into" class="tiny">They’ll go under <span id="whose-now"></span>. <button id="not-me" type="button">Not you?</button></p>
+  </div>
+  <div id="care">
+    <p><input id="name" type="text" maxlength="18" aria-label="What they’re called" autocomplete="off" spellcheck="false" enterkeyhint="done"></p>
+    <p id="facts"></p>
+    <p class="oops" role="alert"></p>
+    <button id="water-them" class="main" type="button">Water them</button>
+    <p class="plain">
+      <button id="again" type="button">Plant more like this</button>
+      <button id="take-out" type="button">Take them out</button>
+    </p>
+  </div>
+  <div id="out">
+    <p>You have 30 days to change your mind. After that they’re deleted. You’ll find them under “Account”.</p>
+    <p class="oops" role="alert"></p>
+    <button id="put-back" class="main" type="button">Put them back</button>
   </div>
   <div id="bill">
     <p>That’s <span id="tonnes"></span> tonnes from <span id="fleet"></span>, at US$25 a tonne for decent tree-planting credits. Having machines pull it back out of the air would be more like <span id="machines"></span>.</p>
@@ -133,6 +230,66 @@
     <p id="fair"></p>
     <button id="yours" class="main" type="button">Now try your own flight</button>
     <p class="tiny">Nobody outside knows who was on board. “How it works” says where the figures come from.</p>
+  </div>
+</dialog>
+
+<!-- the flights your trees are paying off -->
+<dialog id="tab" aria-labelledby="tab-title">
+  <header>
+    <h2 id="tab-title">Your tab</h2>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div>
+    <p id="next-flight">Add a return flight from <button id="tab-from" type="button" aria-haspopup="dialog"></button> to <button id="tab-to" type="button" aria-haspopup="dialog"></button></p>
+    <p class="oops" role="alert"></p>
+    <button id="put-on" class="main" type="button"></button>
+    <div id="so-far">
+      <p aria-live="polite"><b id="owed"></b> <span id="owed-line"></span></p>
+      <p class="plain"><button id="speed-up" type="button"></button></p>
+      <ul id="flights"></ul>
+    </div>
+    <p class="tiny">Where you flew stays in this browser. Your thicket only keeps how much CO₂ it was, because anyone who types your email can open it.</p>
+  </div>
+</dialog>
+
+<!-- logging in, and what you find under "Account" -->
+<dialog id="door" aria-labelledby="door-title">
+  <header>
+    <h2 id="door-title">Your thicket</h2>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div id="login">
+    <p>Type the email you gave when you planted your trees. There’s no password, and nothing gets sent to you.</p>
+    <p class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go" autofocus>
+    </p>
+    <p class="oops" role="alert"></p>
+    <button id="enter" class="main" type="button">Show me my trees</button>
+    <p class="tiny">No trees yet? Grow one, then tap the tag on it.</p>
+  </div>
+  <div id="account">
+    <p>You’re logged in as <b id="whose"></b>. There’s no password, so anyone who types that email can see your thicket, and change it too.</p>
+    <p class="plain"><button id="log-out" type="button">Log out</button></p>
+    <p class="oops" role="alert"></p>
+    <div id="lost">
+      <h3>Taken out</h3>
+      <ul id="gone"></ul>
+      <p class="tiny">Each of them gets deleted after 30 days.</p>
+    </div>
+    <div id="all-gone">
+      <h3>Had enough?</h3>
+      <p>This takes out all your trees and clears your tab. You can put them back for 30 days. After that nothing of it is left here.</p>
+      <p class="plain"><button id="burn" type="button">Delete everything</button></p>
+    </div>
   </div>
 </dialog>
 
@@ -168,6 +325,11 @@
     <h3>Planting real ones</h3>
     <p>The tag on your tree opens a basket at <a href="https://onetreeplanted.org/">One Tree Planted</a>, a US charity that plants a tree for every dollar. It <a href="https://onetreeplanted.org/pages/faq">keeps an eye on each site for three years</a> but doesn't publish how many trees survive. Plenty won't. Across <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948">176 planted sites in tropical Asia</a>, 18% of the young trees were dead after a year and 44% after five. So plant some because more trees are a good thing, not because it makes the flight go away.</p>
 
+    <h3 id="about-thicket">Your thicket</h3>
+    <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
+    <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. And it ticks evenly all year, although real trees take the winter off. Watering them does nothing for the CO₂. You do get flowers.</p>
+    <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted and when, their name, and how much CO₂ is on your tab. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
+
     <h3>Private jets</h3>
     <p>The flights come from <a href="https://doi.org/10.5281/zenodo.24051265">an open record of the world's private jets</a>, kept by the people behind <a href="https://www.nature.com/articles/s43247-024-01775-z">this study</a>. It works out the CO₂ from how long each jet was in the air. Which jets are whose comes from press reports and aircraft registers, and nobody outside knows who was on board.</p>
     <p>Trackers miss some flights, so the real totals are probably higher. Each figure is from the latest year with a decent record. Taylor Swift's is an old one because those jets have been dropping off the record for months at a time since. The biggest jets, like Donald Trump's and Drake's, aren't in it at all.</p>
@@ -190,6 +352,9 @@
 <script src="js/state.js"></script>
 <script src="js/shaders.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/store.js"></script>
+<script src="js/thicket.js"></script>
+<script src="js/cards.js"></script>
 <script src="js/picker.js"></script>
 <script src="js/app.js"></script>
 </body>

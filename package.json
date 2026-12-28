@@ -3,9 +3,13 @@
   "private": true,
   "description": "Doodle a tree, see when it pays off your flight.",
   "scripts": {
-    "test": "node --test"
+    "dev": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir server/migrations && cf dev",
+    "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "@cloudflare/vite-plugin": "2.2.3",
+    "cf": "1.4.0",
+    "playwright": "1.63.0",
+    "vite": "8.4.6"
   }
 }

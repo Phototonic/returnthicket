@@ -49,6 +49,12 @@ body {
   pointer-events: none !important;
 }
 
+/* the page has two views, and most things belong to one of them */
+body:not(.thicket) .there,
+.thicket .here {
+  display: none !important;
+}
+
 .unseen {
   position: absolute;
   width: 1px;
@@ -96,6 +102,10 @@ body {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M2 26l2-7L20 3c1-1 2.5-1 3.5 0L25 4.5c1 1 1 2.5 0 3.5L9 24z' fill='%23fdf3e4' stroke='%2317302b' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M2 26l1.2-4 2.8 2.8z' fill='%2317302b'/%3E%3C/svg%3E")
       2 26,
     crosshair;
+}
+
+.thicket #ink {
+  cursor: default;
 }
 
 #sun {
@@ -154,7 +164,7 @@ body {
   pointer-events: none;
 }
 
-#you g {
+#you > g {
   transform-origin: 35px 172px;
 }
 
@@ -162,8 +172,12 @@ body {
   transition: transform 1s cubic-bezier(0.4, 0.2, 0.5, 1);
 }
 
-#you.walk g {
+#you.walk > g {
   animation: walk 0.25s linear 4;
+}
+
+#you.pace > g {
+  animation: walk 0.25s linear infinite;
 }
 
 @keyframes walk {
@@ -173,6 +187,169 @@ body {
   75% {
     transform: rotate(-5deg) translateY(-5px);
   }
+}
+
+/* the watering can, which only comes out in your thicket */
+body:not(.thicket) #can,
+#you:not(.pour) #drops {
+  display: none;
+}
+
+#arm {
+  transform-origin: 20px 54px;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+#can {
+  transform-origin: 10px 98px;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+.pour #arm {
+  transform: rotate(48deg);
+}
+
+/* turned back as far as the arm goes up, and then tipped */
+.pour #can {
+  transform: rotate(-76deg);
+}
+
+#drops circle {
+  opacity: 0;
+  animation: drip 0.55s linear infinite;
+}
+
+#drops circle:nth-child(2n) {
+  --aside: 5px;
+}
+
+#drops circle:nth-child(3n) {
+  --aside: -4px;
+}
+
+#drops circle:nth-child(1) {
+  animation-delay: 0.34s;
+}
+
+#drops circle:nth-child(2) {
+  animation-delay: 0.43s;
+}
+
+#drops circle:nth-child(3) {
+  animation-delay: 0.52s;
+}
+
+#drops circle:nth-child(4) {
+  animation-delay: 0.61s;
+}
+
+#drops circle:nth-child(5) {
+  animation-delay: 0.7s;
+}
+
+#drops circle:nth-child(6) {
+  animation-delay: 0.79s;
+}
+
+@keyframes drip {
+  0% {
+    opacity: 1;
+    transform: translate(calc(-46px + var(--aside, 0px)), 99px);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(calc(-53px + var(--aside, 0px) * 1.6), 120px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(calc(-58px + var(--aside, 0px) * 2), 168px);
+  }
+}
+
+/* what they're thinking */
+#water {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: #17302b;
+  white-space: nowrap;
+  filter: drop-shadow(0 3px 5px #0c1a1833);
+  transition: opacity 0.3s;
+}
+
+/* two dots down to their head, which thicket.js measures */
+#water::before,
+#water::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 1px);
+  left: calc(var(--head, 50%) - 2px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+#water::after {
+  top: calc(100% + 10px);
+  left: calc(var(--head, 50%) - 4px);
+  width: 5px;
+  height: 5px;
+}
+
+#water:hover {
+  background: #fff;
+}
+
+#water:focus-visible {
+  border-radius: 22px;
+}
+
+/* the way to the trees on either side */
+/* one on either side */
+#along {
+  position: absolute;
+  inset: 36% clamp(8px, 1.6vw, 24px) auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#along button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: light-dark(#fdf3e4b3, #0c1a18a6);
+  pointer-events: auto;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+
+#along button:hover {
+  background: light-dark(#fdf3e4, #0c1a18);
+}
+
+#along button:focus-visible {
+  border-radius: 50%;
+}
+
+#along button:disabled {
+  visibility: hidden;
+}
+
+#along svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---------- the tag on the tree ---------- */
@@ -218,6 +395,7 @@ body {
 }
 
 #tag b {
+  justify-self: center;
   font: 400 calc(25px * var(--fit, 1)) / 29px var(--serif);
   letter-spacing: -0.015em;
 }
@@ -269,9 +447,10 @@ h1 {
   white-space: nowrap;
 }
 
-/* the two cities are buttons that look like menus, because they open a card */
+/* the cities are buttons that look like menus, because they open a card */
 select,
-#trip button {
+#trip button,
+#next-flight button {
   height: 1.24em;
   min-height: 0;
   margin: 0;
@@ -316,6 +495,12 @@ option {
   pointer-events: auto;
 }
 
+/* two buttons on the right */
+.thicket #panel {
+  --side: minmax(232px, 1fr);
+  grid-template-columns: var(--side) minmax(0, clamp(20rem, 50vw, 30rem)) var(--side);
+}
+
 #left {
   display: flex;
   margin-left: -10px;
@@ -350,7 +535,12 @@ option {
   text-wrap: balance;
 }
 
-#dial {
+/* the big line has letters here that hang down, like "milligrams" */
+.thicket #sub {
+  margin-top: 6px;
+}
+
+.dial {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -358,16 +548,36 @@ option {
   transition: opacity 0.5s;
 }
 
-#count {
+.dial span {
   order: 2;
   margin-top: -8px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* ---------- the slider ---------- */
+/* the year the tab is paid off. The middle of the handle never gets closer than 12px to either end */
+.dial div {
+  position: relative;
+  width: min(100%, 340px);
+}
 
-#many {
+#flag {
+  position: absolute;
+  bottom: 22px;
+  left: calc(11px + var(--at, 0) * (100% - 24px));
+  overflow: visible;
+  fill: var(--pop);
+  stroke: var(--pop);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: left 0.6s;
+}
+
+/* ---------- the sliders ---------- */
+
+[type='range'] {
+  position: relative;
   display: block;
   width: min(100%, 340px);
   height: 44px;
@@ -380,7 +590,7 @@ option {
 }
 
 /* these can't share a rule: a browser drops the whole rule if it doesn't know one of them */
-#many::-webkit-slider-runnable-track {
+[type='range']::-webkit-slider-runnable-track {
   height: 2px;
   border-radius: 1px;
   background:
@@ -388,17 +598,17 @@ option {
     #fdf3e44d;
 }
 
-#many::-moz-range-track {
+[type='range']::-moz-range-track {
   height: 2px;
   background: #fdf3e44d;
 }
 
-#many::-moz-range-progress {
+[type='range']::-moz-range-progress {
   height: 2px;
   background: var(--paper);
 }
 
-#many::-webkit-slider-thumb {
+[type='range']::-webkit-slider-thumb {
   width: 24px;
   height: 24px;
   margin-top: -11px;
@@ -409,7 +619,7 @@ option {
   transition: transform 0.15s;
 }
 
-#many::-moz-range-thumb {
+[type='range']::-moz-range-thumb {
   width: 24px;
   height: 24px;
   border: 0;
@@ -417,7 +627,7 @@ option {
   background: var(--pop);
 }
 
-#many:active::-webkit-slider-thumb {
+[type='range']:active::-webkit-slider-thumb {
   transform: scale(1.2);
 }
 
@@ -492,7 +702,7 @@ button {
   stroke-linejoin: round;
 }
 
-/* ---------- the two cards ---------- */
+/* ---------- the cards ---------- */
 
 dialog {
   width: min(560px, calc(100% - 28px));
@@ -546,6 +756,98 @@ h2 {
   letter-spacing: -0.015em;
 }
 
+/* it only gets the focus so that screen readers read it out */
+h2:focus {
+  outline: none;
+}
+
+h3 {
+  margin: 20px 0 2px;
+  font: 400 20px/1.3 var(--serif);
+}
+
+dialog .main {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 24px;
+  background: #17302b;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+dialog .main:hover {
+  background: #24483f;
+}
+
+dialog .main:disabled {
+  background: #17302b14;
+  color: #17302bb8;
+  cursor: default;
+}
+
+[data-busy] {
+  opacity: 0.6;
+}
+
+dialog .tiny {
+  color: #17302bb8;
+  font-size: 14px;
+  text-wrap: pretty;
+}
+
+/* buttons that look like words */
+.plain button,
+.tiny button,
+dialog li button {
+  text-decoration: underline var(--pop);
+  text-underline-offset: 4px;
+}
+
+.tiny button {
+  min-height: 0;
+  padding: 0;
+}
+
+.oops {
+  color: #a8320f;
+}
+
+.oops:empty {
+  display: none;
+}
+
+[type='email'],
+[type='number'],
+#name {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #17302b3d;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+[type='email']:focus,
+[type='number']:focus,
+#name:focus {
+  border-color: currentColor;
+  outline: none;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0 4px 0 0;
+  accent-color: #17302b;
+  vertical-align: -3px;
+}
+
 /* ---------- the tag, close up ---------- */
 
 /* only some browsers can cut corners off, and the rest keep them round */
@@ -588,33 +890,149 @@ h2 {
 }
 
 /* on a small screen the words scroll and the title stays */
-#order div {
+#order > div {
   min-height: 0;
   padding: 0 32px 28px;
   overflow-y: auto;
 }
 
 #order .main {
-  display: inline-block;
   margin-top: 22px;
-  padding: 12px 22px;
-  border-radius: 24px;
-  background: #17302b;
-  color: var(--paper);
-  text-decoration: none;
 }
 
-#order .main:hover {
-  background: #24483f;
+#order .plain {
+  margin-top: 6px;
 }
 
-#order .tiny {
-  color: #17302bb8;
-  font-size: 14px;
+#order [type='email'] {
+  text-align: center;
 }
 
-#price {
+#price,
+#claim,
+.steps {
   font: 400 21px/1.3 var(--serif);
+}
+
+[type='number'] {
+  width: 3.6em;
+  margin: 0 2px;
+  padding: 0;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.steps output {
+  width: 6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps button {
+  width: 44px;
+  padding: 0;
+  border: 1px solid #17302b3d;
+  border-radius: 50%;
+}
+
+.steps button:hover {
+  background: #17302b12;
+}
+
+.steps button:focus-visible {
+  border-radius: 50%;
+}
+
+/* it's what the tag says, so it looks like it */
+#name {
+  width: 100%;
+  font: 400 21px/1.3 var(--serif);
+  text-align: center;
+}
+
+::placeholder {
+  color: #17302ba6;
+}
+
+/* ---------- your tab, and your account ---------- */
+
+#tab,
+#door {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2317302b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  width: min(460px, calc(100% - 28px));
+}
+
+#tab > div,
+#door > div {
+  padding: 0 clamp(22px, 5vw, 40px) 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:is(#tab, #door) p {
+  margin: 0;
+}
+
+:is(#tab, #door) :is(.main, .field, .oops, .tiny) {
+  margin-top: 16px;
+}
+
+#tab .plain button,
+#door .plain button {
+  padding: 0;
+}
+
+#next-flight {
+  font: 400 21px/1.5 var(--serif);
+  text-wrap: pretty;
+}
+
+#so-far {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #17302b1f;
+}
+
+#owed {
+  display: block;
+  font: 400 24px/1.3 var(--serif);
+}
+
+#whose {
+  overflow-wrap: anywhere;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid #17302b1f;
+}
+
+ul li b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+ul li button {
+  padding: 0;
 }
 
 /* ---------- picking a city ---------- */
@@ -668,10 +1086,6 @@ h2 {
   background: none;
   color: inherit;
   font: inherit;
-}
-
-#search::placeholder {
-  color: #17302ba6;
 }
 
 #search:focus {
@@ -765,11 +1179,6 @@ h2 {
   overscroll-behavior: contain;
 }
 
-h3 {
-  margin: 20px 0 2px;
-  font: 400 20px/1.3 var(--serif);
-}
-
 #sums p {
   margin: 0;
   line-height: 1.55;
@@ -785,8 +1194,6 @@ h3 {
 
 #sums .tiny {
   margin-top: 14px;
-  color: #17302bb8;
-  font-size: 14px;
 }
 
 #sums a {
@@ -803,21 +1210,21 @@ ol {
   list-style: none;
 }
 
-li {
+ol li {
   display: grid;
   grid-template-columns: 7em minmax(0, 1fr) 2.8em;
   gap: 12px;
   align-items: center;
 }
 
-li i {
+ol i {
   width: var(--share);
   height: 10px;
   border-radius: 0 4px 4px 0;
   background: #3c7d4e;
 }
 
-li b {
+ol b {
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -825,7 +1232,7 @@ li b {
 
 /* ---------- smaller screens ---------- */
 
-@media (max-width: 959px) {
+@media (max-width: 1119px) {
   #left {
     margin-left: -12px;
   }
@@ -855,7 +1262,8 @@ li b {
     line-height: 1.28;
   }
 
-  #panel {
+  #panel,
+  .thicket #panel {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: 0;
@@ -870,6 +1278,17 @@ li b {
 
   #left {
     order: 2;
+  }
+
+  /* side by side, level with the sun, or they'd be behind the thought */
+  #along {
+    top: calc(var(--sun) - 22px);
+    justify-content: end;
+  }
+
+  #along button:disabled {
+    visibility: visible;
+    opacity: 0.4;
   }
 
   #right {
@@ -888,6 +1307,20 @@ li b {
 
   #cities > div {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 385px) {
+  #left button {
+    width: 40px;
+  }
+
+  #right button {
+    padding: 0 7px;
+  }
+
+  #right .main {
+    padding: 0 17px;
   }
 }
 
@@ -938,7 +1371,7 @@ li b {
     top: 34px;
   }
 
-  #order div {
+  #order > div {
     padding-bottom: 18px;
   }
 
@@ -946,14 +1379,14 @@ li b {
     margin-top: 16px;
   }
 
-  #dial {
+  .dial {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 16px;
     align-items: center;
     margin: 0;
   }
 
-  #count {
+  .dial span {
     order: 0;
     margin: 0;
   }

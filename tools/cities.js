@@ -1,6 +1,6 @@
 'use strict';
 
-// Makes js/cities.js, the list of every city you can fly from. The page doesn't use this file.
+// Makes public/js/cities.js, the list of every city you can fly from. The page doesn't use this file.
 // To bring the list up to date, put these in a folder and run: node tools/cities.js <folder>
 //
 //   airports.csv, countries.csv and regions.csv
@@ -1201,7 +1201,7 @@ for (const { code, name } of nations) {
   }
 }
 
-const file = path.join(__dirname, '..', 'js', 'cities.js');
+const file = path.join(__dirname, '..', 'public', 'js', 'cities.js');
 fs.writeFileSync(
   file,
   `'use strict';

@@ -8,7 +8,9 @@ const search = $('search');
 const cityList = $('cities');
 nation.append(...[...COUNTRIES.values()].map(({ name, code }) => new Option(name, code)));
 
-let end = 'from'; // which end of the flight is being picked, from or to
+let trip = state; // the flight it's for, which has a from and a to
+let end = 'from'; // and the end of it that's being picked
+let picked; // what to do afterwards
 const otherEnd = () => (end == 'from' ? 'to' : 'from');
 
 /* ---------- filling in the list ---------- */
@@ -18,7 +20,7 @@ function cityOption({ city, note }) {
   option.id = `city-${city.code}`;
   option.textContent = city.name;
   option.setAttribute('role', 'option');
-  option.setAttribute('aria-selected', city == state[end]);
+  option.setAttribute('aria-selected', city == trip[end]);
   if (note) {
     const small = document.createElement('small');
     small.textContent = note;
@@ -51,7 +53,7 @@ function showCountry() {
   fitMenus();
 
   // one tap to the country at the other end, for flights that never leave it
-  const there = state[otherEnd()].country;
+  const there = trip[otherEnd()].country;
   $('near').hidden = there == country;
   $('near').lastElementChild.textContent = there.name;
 
@@ -91,10 +93,10 @@ function pointAt(option) {
 function choose(option) {
   const city = AIRPORTS.get(option.id.slice('city-'.length));
   picker.close();
-  if (city == state[end]) return;
-  if (city == state[otherEnd()]) state[otherEnd()] = state[end]; // that's the way back, so swap them
-  state[end] = city;
-  ask();
+  if (city == trip[end]) return;
+  if (city == trip[otherEnd()]) trip[otherEnd()] = trip[end]; // that's the way back, so swap them
+  trip[end] = city;
+  picked();
 }
 
 // The option above, below or beside the one the arrow keys are on.
@@ -142,21 +144,21 @@ nation.addEventListener('change', () => goTo(COUNTRIES.get(nation.value)));
 const settle = () => (matchMedia('(pointer: fine)').matches ? search : cityList).focus();
 
 $('near').lastElementChild.onclick = () => {
-  goTo(state[otherEnd()].country);
+  goTo(trip[otherEnd()].country);
   settle();
 };
 
 /* ---------- opening it ---------- */
 
-function openPicker(which) {
-  end = which;
+function openPicker(which, flight, then) {
+  [end, trip, picked] = [which, flight, then];
   $('picker-title').textContent = end == 'from' ? 'Where from?' : 'Where to?';
   picker.showModal();
-  goTo(state[end].country);
+  goTo(trip[end].country);
   settle();
 }
-$('from').onclick = () => openPicker('from');
-$('to').onclick = () => openPicker('to');
+$('from').onclick = () => openPicker('from', state, ask);
+$('to').onclick = () => openPicker('to', state, ask);
 
 // A phone's keyboard covers the bottom of the page, so the card shrinks to what's left above it.
 window.visualViewport?.addEventListener('resize', () => {

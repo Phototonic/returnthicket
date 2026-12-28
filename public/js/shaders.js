@@ -4,6 +4,10 @@
 // Positions are in CSS pixels with y pointing down, like the rest of the page.
 // Colours come out already multiplied by their alpha.
 
+// How many times you can add trees to a thicket. Every time gets its own small picture and its own place
+// at the front, and the graphics card has to fit them all in. The server has the same limit.
+const MOST_GROVES = 48;
+
 const SHADERS = (() => {
   const NOISE = `
     float hash(vec2 p) {
@@ -158,16 +162,17 @@ const SHADERS = (() => {
     ],
 
     // Blades of grass along the ground. blade: x from 0 to 1, height, lean, width.
+    // uShift moves it all sideways, in page widths, for when you walk along your thicket.
     grass: [
       `layout(location=1) in vec4 blade;
       ${LAND}${CLIP}
-      uniform float uTime, uWind, uTall;
+      uniform float uTime, uWind, uTall, uShift;
       out vec2 edge;
       void main() {
         int k = gl_VertexID;
         float up = k == 4 ? 1. : k > 1 ? .55 : 0.;
         float side = k == 4 ? 0. : float(k % 2) * 2. - 1.;
-        float x = blade.x * uRes.x, tall = blade.y * uTall;
+        float x = fract(blade.x + uShift) * uRes.x, tall = blade.y * uTall;
         float bend = (blade.z + sin(uTime * 1.2 + x * .018) * .13 * uWind) * tall;
         edge = vec2(side * (blade.w + 1.), blade.w * (1. - up * .75));
         gl_Position = clip(vec2(x + bend * up * up + edge.x, groundLine(x) + 4. - tall * up));
@@ -180,6 +185,45 @@ const SHADERS = (() => {
         float a = clamp((edge.y - abs(edge.x)) * uDpr + .5, 0., 1.);
         if (a <= 0.) discard;
         o = vec4(uColour, 1.) * a;
+      }`,
+    ],
+
+    // Flowers at the foot of a tree. bloom: metres from the trunk, height in metres, number, random.
+    flower: [
+      `layout(location=0) in vec2 corner;
+      layout(location=1) in vec4 bloom;
+      ${LAND}${CLIP}
+      uniform float uFoot, uScale, uShow, uTime, uWind;
+      uniform vec3 uPetals[4];
+      out vec2 v, size;
+      out vec3 petals;
+      out float turn;
+      void main() {
+        float g = clamp(uShow - bloom.z, 0., 1.);
+        if (g <= 0.) { gl_Position = ${NOWHERE}; return; }
+        g *= 1. + .5 * sin(g * 3.1416); // it pops up a little too far, then settles
+        float x = uFoot + bloom.x * uScale, tall = bloom.y * uScale * g + 3.;
+        float R = max(bloom.y * uScale * .3, 1.7) * g;
+        float lean = (bloom.w - .5) * .5 + sin(uTime * 1.3 + bloom.w * 40.) * .07 * uWind;
+        v = vec2(corner.x * (R + 1.5), mix(0., tall + R + 1.5, corner.y * .5 + .5));
+        size = vec2(tall, R);
+        petals = uPetals[int(fract(bloom.w * 7.3) * 4.)];
+        turn = bloom.w * 6.;
+        gl_Position = clip(vec2(x + v.x + lean * v.y, groundLine(x) + 4. - v.y));
+      }`,
+      `in vec2 v, size;
+      in vec3 petals;
+      in float turn;
+      out vec4 o;
+      uniform vec3 uColour, uHeart;
+      uniform float uDpr;
+      void main() {
+        vec2 q = v - vec2(0., size.x);
+        float d = length(q), edge = size.y * (.62 + .38 * abs(cos(atan(q.y, q.x) * 2.5 + turn)));
+        float stem = clamp((max(size.y * .1, .5) - abs(v.x)) * uDpr + .5, 0., 1.) * step(v.y, size.x);
+        float flower = clamp((edge - d) * uDpr + .5, 0., 1.), heart = clamp((size.y * .3 - d) * uDpr + .5, 0., 1.);
+        o = mix(mix(vec4(uColour, 1.) * stem, vec4(petals, 1.), flower), vec4(uHeart, 1.), heart);
+        if (o.a <= 0.) discard;
       }`,
     ],
 
@@ -303,28 +347,30 @@ const SHADERS = (() => {
       }`,
     ],
 
-    // The extra trees are all the same small picture. spot: x, y, size, haze. extra: number, random.
-    // uBox is the picture's edges in metres: left, right, bottom, top.
+    // The extra trees, which are only small pictures. spot: x, y, size, haze. extra: number, random, and
+    // which picture it is. uBox has the edges of every picture in metres: left, right, bottom, top.
+    // uPart is where it is on the sheet: left, bottom, right, top.
     copy: [
       `layout(location=0) in vec2 corner;
       layout(location=1) in vec4 spot;
-      layout(location=2) in vec2 extra;
+      layout(location=2) in vec3 extra;
       uniform vec2 uRes;
       ${CLIP}
-      uniform vec4 uBox;
+      uniform vec4 uBox[${MOST_GROVES}], uPart[${MOST_GROVES}];
       uniform float uScale, uShow, uTime, uWind;
-      uniform vec2 uUsed;
       out vec2 v, t;
       void main() {
         float g = clamp(uShow - extra.x, 0., 1.);
         g = g * g * (3. - 2. * g);
         if (g <= 0.) { gl_Position = ${NOWHERE}; return; }
+        int which = int(extra.z + .5);
+        vec4 box = uBox[which], part = uPart[which];
         vec2 q = corner * .5 + .5;
-        float X = mix(uBox.x, uBox.y, q.x), Y = mix(uBox.z, uBox.w, q.y);
+        float X = mix(box.x, box.y, q.x), Y = mix(box.z, box.w, q.y);
         float flip = extra.y < .5 ? -1. : 1., s = spot.z * (.8 + .36 * fract(extra.y * 7.)) * g * uScale;
-        X += sin(uTime * .8 + spot.x * .02) * .012 * uWind * Y * Y / uBox.w;
+        X += sin(uTime * .8 + spot.x * .02) * .012 * uWind * Y * Y / box.w;
         gl_Position = clip(vec2(spot.x + X * flip * s, spot.y - Y * s));
-        v = q * uUsed;
+        v = mix(part.xy, part.zw, q);
         t = vec2(spot.w, extra.y);
       }`,
       `in vec2 v, t;
@@ -342,16 +388,18 @@ const SHADERS = (() => {
     copyShadow: [
       `layout(location=0) in vec2 corner;
       layout(location=1) in vec4 spot;
-      layout(location=2) in vec2 extra;
+      layout(location=2) in vec3 extra;
       uniform vec2 uRes;
       ${CLIP}
-      uniform float uShow, uWide;
+      uniform vec4 uBox[${MOST_GROVES}];
+      uniform float uShow, uScale;
       out vec2 v;
       out float a;
       void main() {
         float g = clamp(uShow - extra.x, 0., 1.);
         if (g <= 0.) { gl_Position = ${NOWHERE}; return; }
-        float r = uWide * spot.z * (.8 + .36 * fract(extra.y * 7.)) * g;
+        vec4 box = uBox[int(extra.z + .5)];
+        float r = (box.y - box.x) * .5 * uScale * spot.z * (.8 + .36 * fract(extra.y * 7.)) * g;
         v = corner;
         a = g * (1. - spot.w * .8);
         gl_Position = clip(spot.xy + vec2(r * .55, -r * .02) + corner * vec2(r, r * .115));
@@ -372,14 +420,13 @@ const SHADERS = (() => {
       `layout(location=0) in vec2 corner;
       uniform vec2 uRes;
       ${CLIP}
-      uniform vec4 uBox, uAt;
-      uniform vec2 uUsed;
+      uniform vec4 uBox, uPart, uAt;
       out vec2 v;
       void main() {
         vec2 q = corner * .5 + .5;
         float X = mix(uBox.x, uBox.y, q.x), Y = mix(uBox.z, uBox.w, q.y);
         gl_Position = clip(vec2(uAt.x + (X + Y * .62) * uAt.z, uAt.y - Y * uAt.w * uAt.z));
-        v = q * uUsed;
+        v = mix(uPart.xy, uPart.zw, q);
       }`,
       `in vec2 v;
       out vec4 o;

@@ -1,0 +1,27 @@
+import { bindings, defineConfig, triggers } from 'cf/config';
+import * as entrypoint from './server/worker.mjs' with { type: 'cf-worker' };
+
+// "npm run dev" uses a database that only exists on your own computer, and this is what it goes by.
+const LOCAL = '00000000-0000-4000-8000-000000000000';
+
+export default defineConfig(({ mode }) => {
+  const local = mode == 'development';
+  return {
+    worker: {
+      name: 'return-thicket',
+      entrypoint,
+      compatibilityDate: '2026-12-28',
+      env: {
+        DB: bindings.d1({ name: 'return-thicket', id: local ? LOCAL : undefined }),
+        // What emails get scrambled with. The real one is only ever in Cloudflare's settings.
+        EMAIL_KEY: local ? bindings.text('not a secret') : bindings.secret(),
+        LIMIT: bindings.rateLimit({ namespace: '7001', simple: { limit: 60, period: 60 } }),
+      },
+      // Everything else is just files, which Cloudflare hands out for free.
+      assets: { runWorkerFirst: ['/api/*'] },
+      triggers: [triggers.scheduled({ schedule: '23 4 * * *' })],
+      // Only what goes wrong is logged, and nothing about who was visiting.
+      observability: { logs: { enabled: true, invocationLogs: false } },
+    },
+  };
+});

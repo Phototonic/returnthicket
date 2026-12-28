@@ -1,0 +1,622 @@
+'use strict';
+
+// Visits the thicket like somebody who has just planted some trees.
+
+const { after, before, describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { look, open, pick, step } = require('./browser.js');
+const { serve } = require('./local.js');
+
+const YEAR = 365.25 * 24 * 60 * 60 * 1000;
+const doodles = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'tree.js'), 'utf8');
+const DOODLES = new Function(`${doodles}; return DOODLES`)();
+
+// everything there is to see
+const peek = (page) =>
+  page.evaluate(() => ({
+    there: document.body.classList.contains('thicket'),
+    hash: location.hash,
+    when: $('when').textContent,
+    amount: $('amount').textContent,
+    big: $('big').textContent,
+    sub: $('sub').textContent.split('\n'),
+    live: $('live').textContent,
+    later: $('later').textContent,
+    flag: !$('flag').classList.contains('off'),
+    thirsty: !$('water').classList.contains('off'),
+    name: $('tag').firstElementChild.textContent,
+    card: document.querySelector('dialog[open] h2')?.textContent,
+    oops: document.querySelector('dialog[open] .oops:not([hidden] *)')?.textContent,
+    groves: thicket.groves.map(({ trees, name, waterings, growth, blooms }) => ({
+      ...{ trees, name, waterings, growth, blooms },
+    })),
+    chosen: thicket.chosen,
+    look: thicket.look,
+    payday: thicket.payday,
+  }));
+
+const arrive = (page) =>
+  page.waitForFunction(() => document.body.classList.contains('thicket'), null, { polling: 50 });
+const say = (page, words) =>
+  page.waitForFunction((words) => document.body.innerText.includes(words), words, { polling: 50 });
+
+// Grows the first tree and says some like it have been planted.
+async function plant(page, { trees = 5, email, tab = true } = {}) {
+  await step(page, 9);
+  await page.click('#tag');
+  await page.click('#already');
+  await page.fill('#number', `${trees}`);
+  if (email) await page.fill('#new-email', email);
+  await page.setChecked('#on-tab', tab);
+  await page.click('#watch');
+  await arrive(page);
+}
+
+// Opens a thicket that has been growing for a while. Every grove can have its own years.
+async function visit({ groves, tab = [], ...options }) {
+  const nothing = { trees: 1, name: '', waterings: 0, watered: '', removed: null };
+  const kept = {
+    groves: groves.map(({ years = 0, doodle = 0, ...rest }, i) => ({
+      ...nothing,
+      id: `grove ${i}`,
+      drawing: { strokes: DOODLES[doodle], floor: 0 },
+      planted: Date.now() - years * YEAR,
+      ...rest,
+    })),
+    tab: tab.map((kg, i) => ({ id: `flight ${i}`, kind: 'fly', kg, added: Date.now(), removed: null })),
+  };
+  const shed = JSON.stringify({ 'someone@example.com': kept });
+  const page = await open({
+    prepare: `if (!localStorage.getItem('return-thicket-email')) {
+      localStorage.setItem('return-thicket-email', 'someone@example.com');
+      localStorage.setItem('return-thicket-trees', ${JSON.stringify(shed)});
+    }`,
+    ...options,
+  });
+  await page.click('#mine');
+  await arrive(page);
+  await step(page, 4);
+  return page;
+}
+
+const setYears = (page, value) =>
+  page.$eval(
+    '#years',
+    (slider, value) => {
+      slider.value = value;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    value,
+  );
+
+const flights = (page) => page.$$eval('#flights li', (rows) => rows.map((row) => row.firstChild.textContent));
+
+let server;
+before(async () => (server = await serve()));
+after(() => server?.close());
+
+for (const [kept, where] of [
+  ['in the browser', () => undefined],
+  ['on the server', () => server.address],
+])
+  describe(`a thicket kept ${kept}`, { concurrency: 3 }, () => {
+    const start = (options) => open({ where: where(), ...options });
+
+    it('shows the trees you planted, and is still there tomorrow', async () => {
+      const page = await start();
+      await plant(page, { trees: 20, email: 'one@example.com' });
+      await step(page, 0.5);
+      let now = await peek(page);
+      assert.ok(now.look > 5, 'it starts with the trees fully grown');
+      assert.equal(now.hash, '#thicket');
+      await step(page, 6);
+      now = await peek(page);
+      assert.equal(now.look, 0, 'and goes back to today');
+      assert.equal(now.when, 'Your thicket, today');
+      assert.equal(now.amount, '20 trees, planted today');
+      assert.match(now.big, /^[\d.]+ milligrams$/);
+      assert.match(now.sub[0], /^soaked up, out of 770 kg\.$/);
+      assert.match(now.sub[1], /^Paid off in 20\d\d, give or take\.$/);
+      assert.equal(now.name, 'Name us');
+
+      const later = await open({ context: page.context(), where: page.url() });
+      await arrive(later);
+      await step(later, 4);
+      now = await peek(later);
+      assert.deepEqual(now.groves.map(({ trees }) => trees), [20]); // prettier-ignore
+      assert.match(now.sub[0], /out of 770 kg/);
+      await later.done();
+    });
+
+    it('lets you name, water, take out and put back', async () => {
+      const page = await start();
+      await plant(page, { email: 'two@example.com', tab: false });
+      await step(page, 7);
+      assert.ok((await peek(page)).thirsty);
+      await page.click('#water');
+      await say(page, 'They like you now');
+      await step(page, 2);
+      let now = await peek(page);
+      assert.equal(now.groves[0].waterings, 1);
+      assert.ok(now.groves[0].blooms > 0.9, 'there’s a flower');
+      assert.ok(!now.thirsty);
+
+      await page.click('#tag');
+      await page.fill('#name', '  The   Baggage ');
+      assert.ok(await page.isDisabled('#water-them'));
+      await page.press('#name', 'Enter');
+      now = await peek(page);
+      assert.equal(now.card, undefined);
+      assert.equal(now.name, 'The Baggage');
+
+      await page.click('#tag');
+      assert.equal(await page.inputValue('#name'), 'The Baggage');
+      await page.click('#take-out');
+      await page.waitForSelector('#put-back');
+      await step(page, 0.2);
+      now = await peek(page);
+      assert.equal(now.card, 'They’re out');
+      assert.equal(now.groves.length, 0);
+      assert.equal(now.big, 'An empty hill');
+      await page.click('#put-back');
+      await page.waitForFunction(() => !$('order').open, null, { polling: 50 });
+      await step(page, 3);
+      now = await peek(page);
+      assert.deepEqual([now.groves[0].name, now.groves[0].waterings], ['The Baggage', 1]);
+      await page.done();
+    });
+
+    it('keeps a tab, and says what more trees would do for it', async () => {
+      const page = await start();
+      await plant(page, { trees: 3, email: 'three@example.com' });
+      await step(page, 7);
+      const before = (await peek(page)).payday;
+      await page.click('#fly');
+      assert.deepEqual(await flights(page), ['London to New York']);
+      await pick(page, 'tab-from', 'Vancouver');
+      await pick(page, 'tab-to', 'Calgary');
+      const button = await page.textContent('#put-on');
+      assert.match(button, /^Put \d+ kg on the tab$/);
+      await page.click('#put-on');
+      await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
+      assert.deepEqual(await flights(page), ['Vancouver to Calgary', 'London to New York']);
+      let now = await peek(page);
+      assert.ok(now.payday > before, 'it takes longer now');
+
+      await page.click('#speed-up');
+      assert.equal((await peek(page)).card, 'Return the thicket');
+      for (let i = 0; i < 4; i++) await page.click('#greater');
+      assert.equal(await page.textContent('#how-many'), '20 trees');
+      const promise = await page.textContent('#sooner');
+      assert.match(promise, /^That pays off your tab in 20\d\d, \d+ years sooner\.$/);
+      await page.click('#already');
+      assert.ok(!(await page.isVisible('#new-email')), 'it knows who you are');
+      assert.ok(!(await page.isVisible('#on-tab')));
+      await page.click('#watch');
+      await say(page, 'off your tab');
+      now = await peek(page);
+      assert.deepEqual(now.groves.map(({ trees }) => trees), [3, 20]); // prettier-ignore
+      assert.equal(now.chosen, 1);
+      assert.equal(`${Math.floor(now.payday)}`, promise.match(/20\d\d/)[0], 'it keeps its promise');
+
+      await page.click('#fly');
+      await page.click('#flights li:first-child button');
+      await page.waitForFunction(() => $('flights').children.length == 1, null, { polling: 50 });
+      assert.deepEqual(await flights(page), ['London to New York']);
+      await page.done();
+    });
+
+    it('lets you out and back in with nothing but your email', async () => {
+      const page = await start();
+      await plant(page, { email: 'four@example.com' });
+      await step(page, 7);
+      await page.click('#me');
+      assert.match(await page.textContent('#account'), /logged in as four@example\.com/);
+      await page.click('#log-out');
+      await step(page, 1);
+      assert.ok(!(await peek(page)).there);
+      assert.equal((await peek(page)).hash, '');
+      assert.equal((await look(page)).mode, 'grown', 'the drawing is still there');
+
+      await page.click('#mine');
+      assert.equal((await peek(page)).card, 'Your thicket');
+      await page.fill('#email', 'four@');
+      await page.press('#email', 'Enter');
+      assert.match((await peek(page)).oops, /doesn’t look like an email/);
+      await page.fill('#email', 'nobody@example.com');
+      await page.click('#enter');
+      await say(page, 'no trees under that email');
+      await page.fill('#email', ' Four@Example.com ');
+      await page.press('#email', 'Enter');
+      await arrive(page);
+      await step(page, 4);
+      const now = await peek(page);
+      assert.equal(now.groves.length, 1);
+      assert.match(now.sub[0], /out of 770 kg/, 'the tab is there too');
+      await page.click('#fly');
+      assert.deepEqual(await flights(page), ['A return flight'], 'but not where you went');
+      await page.done();
+    });
+
+    it('deletes the lot, and lets you change your mind', async () => {
+      const page = await start();
+      await plant(page, { trees: 7, email: 'five@example.com' });
+      await step(page, 7);
+      await page.click('#me');
+      await page.click('#burn');
+      assert.equal(await page.textContent('#burn'), 'Sure? Press it again');
+      assert.equal((await peek(page)).groves.length, 1, 'nothing has happened yet');
+      await page.click('#burn');
+      await page.waitForSelector('#gone li');
+      const gone = await page.$$eval('#gone li', (rows) => rows.map((row) => row.innerText));
+      assert.equal(gone.length, 2);
+      assert.ok(gone.some((row) => row.startsWith('7 trees')));
+      assert.ok(gone.some((row) => row.startsWith('London to New York')));
+      assert.ok(!(await page.isVisible('#burn')));
+      assert.equal((await peek(page)).groves.length, 0);
+      await page.click('#gone button[aria-label="Put back 7 trees"]');
+      await page.waitForFunction(() => thicket.groves.length == 1, null, { polling: 50 });
+      assert.equal(await page.$$eval('#gone li', (rows) => rows.length), 1);
+      await page.done();
+    });
+  });
+
+describe('the thicket', { concurrency: 4 }, () => {
+  it('counts up while you watch, and looks ahead', async () => {
+    const page = await visit({
+      groves: [
+        { years: 4.2, name: 'Greta' },
+        { years: 2.5, trees: 20, doodle: 1 },
+      ],
+      tab: [1240, 163],
+    });
+    const before = await peek(page);
+    assert.equal(before.when, 'Your thicket, today');
+    assert.match(before.amount, /^21 trees, the first planted on \d+ \w+ 20\d\d$/);
+    assert.match(before.big, /^\d+\.\d+ kg$/);
+    assert.match(before.sub[0], /^soaked up, out of 1\.4 tonnes\.$/);
+    assert.ok(before.flag);
+    await page.waitForTimeout(400);
+    await step(page, 0.1);
+    const after = await peek(page);
+    assert.ok(parseFloat(after.big) > parseFloat(before.big), `${after.big} after ${before.big}`);
+
+    const paidOff = before.payday - new Date().getFullYear();
+    let last = before;
+    for (const years of [5, Math.ceil(paidOff) + 1, 30]) {
+      await setYears(page, years);
+      await step(page, 3);
+      const now = await peek(page);
+      assert.equal(now.look, years);
+      assert.match(now.when, /^Your thicket in 20\d\d$/);
+      assert.equal(now.later, `In ${years} years`);
+      assert.match(now.sub[0], /^soaked up by then, out of 1\.4 tonnes\.$/);
+      const wait = /^Paid off in 20\d\d, give or take\.$/;
+      const done = /^Paid off, with [\d.]+ (kg|tonnes) to spare\.$/;
+      assert.match(now.sub[1], years < paidOff ? wait : done);
+      assert.ok(now.live.startsWith(now.when), 'it’s read out');
+      now.groves.forEach(({ growth }, i) => assert.ok(growth > last.groves[i].growth, 'they grow'));
+      last = now;
+    }
+    await setYears(page, await page.getAttribute('#years', 'max'));
+    await step(page, 3);
+    const grown = await peek(page);
+    assert.equal(grown.later, 'All fully grown');
+    for (const { growth } of grown.groves) assert.ok(growth > 0.99);
+    await setYears(page, 0);
+    await step(page, 3);
+    assert.equal((await peek(page)).when, 'Your thicket, today');
+    await page.done();
+  });
+
+  it('says how many trees are missing, until there are enough', async () => {
+    const page = await visit({ groves: [{ years: 1 }], tab: [5000] });
+    const line = async () => (await peek(page)).sub[1];
+    const sooner = () => page.textContent('#sooner');
+    assert.equal(await line(), 'You’re 6 trees short of paying it off.');
+    assert.ok(!(await peek(page)).flag);
+    await page.click('#more');
+    assert.equal(await page.textContent('#how-many'), '7 trees', 'enough of them');
+    assert.match(await sooner(), /^That would pay off your tab in 20\d\d\.$/);
+    await page.click('#fewer');
+    assert.equal(await sooner(), 'You’d still be 1 tree short of paying off your tab.');
+    await page.click('#fewer');
+    assert.equal(await sooner(), 'You’d still be 2 trees short of paying off your tab.');
+    await page.click('#already');
+    await page.click('#watch');
+    await page.waitForFunction(() => thicket.groves.length == 2, null, { polling: 50 });
+    await step(page, 9);
+    assert.equal(await line(), 'You’re 2 trees short of paying it off.');
+    await page.click('#more');
+    assert.equal(await page.textContent('#how-many'), '2 trees');
+    await page.click('#already');
+    await page.click('#watch');
+    await say(page, 'That does it. Paid off in 20');
+    await step(page, 5);
+    assert.match(await line(), /^Paid off in 20\d\d, give or take\.$/);
+    assert.ok((await peek(page)).flag);
+    await page.done();
+  });
+
+  it('has an address of its own, so the back button works', async () => {
+    const page = await open();
+    await step(page, 9);
+    await page.evaluate(() => (location.hash = '#thicket'));
+    await page.waitForSelector('#login');
+    await page.evaluate(() => visitThicket()); // it's open already
+    await page.keyboard.press('Escape'); // nobody was logged in
+    await page.waitForFunction(() => location.hash == '', null, { polling: 50 });
+    await plant(page, { email: 'someone@example.com' });
+    await step(page, 6);
+    await page.goBack();
+    await page.waitForFunction(() => !document.body.classList.contains('thicket'), null, { polling: 50 });
+    await step(page, 0.5);
+    assert.equal((await look(page)).mode, 'grown');
+    await page.goForward();
+    await arrive(page);
+    await step(page, 3);
+    assert.equal((await peek(page)).groves.length, 1);
+    await page.click('#back');
+    const now = await peek(page);
+    assert.deepEqual([now.there, now.hash], [false, '']);
+    await page.done();
+  });
+
+  it('lets you walk along the row with a finger, the arrows or a tap', async () => {
+    const page = await visit({
+      groves: [
+        { years: 9, name: 'first' },
+        { years: 8, name: 'second', doodle: 1 },
+        { years: 7, name: 'third', doodle: 2 },
+      ],
+    });
+    const middle = async () => {
+      await step(page, 2);
+      return (await peek(page)).name;
+    };
+    const arrows = () => page.$$eval('#along button', (all) => all.map((one) => !one.disabled));
+    assert.equal(await middle(), 'first');
+    assert.deepEqual(await arrows(), [false, true]);
+    await page.click('#newer');
+    assert.equal(await middle(), 'second');
+    assert.deepEqual(await arrows(), [true, true]);
+    await page.mouse.move(700, 300);
+    await page.mouse.down();
+    await page.mouse.move(560, 300, { steps: 6 });
+    await page.mouse.up();
+    assert.equal(await middle(), 'third');
+    await page.mouse.move(500, 300);
+    await page.mouse.down();
+    await page.mouse.move(520, 300, { steps: 3 });
+    await page.mouse.up();
+    assert.equal(await middle(), 'third', 'that wasn’t far enough');
+
+    const tapTree = async (i) => {
+      const at = await page.evaluate((i) => {
+        const grove = thicket.groves[i];
+        return [trunkOf(grove), view.ground - (grove.tall * zoom()) / 2];
+      }, i);
+      await page.mouse.click(...at);
+    };
+    await tapTree(1);
+    assert.equal(await middle(), 'second');
+    assert.equal((await peek(page)).card, undefined);
+    await tapTree(1);
+    assert.equal((await peek(page)).card, 'One tree');
+    await page.done();
+  });
+
+  it('works with only a keyboard, and without movement for people who ask for that', async () => {
+    const page = await open({ reducedMotion: 'reduce' });
+    await step(page, 0.1);
+    await page.focus('#tag');
+    await page.keyboard.press('Enter');
+    await page.focus('#already');
+    await page.keyboard.press('Enter');
+    await page.focus('#new-email');
+    await page.keyboard.type('someone@example.com');
+    await page.keyboard.press('Enter');
+    await arrive(page);
+    await step(page, 0.1);
+    let now = await peek(page);
+    assert.equal(now.look, 0, 'it’s today straight away');
+    assert.equal(now.groves.length, 1);
+
+    const reached = new Set();
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press('Tab');
+      reached.add(await page.evaluate(() => document.activeElement.id));
+    }
+    for (const id of ['sun', 'why', 'me', 'back', 'years', 'fly', 'more', 'water', 'tag'])
+      assert.ok(reached.has(id), `the Tab key never gets to #${id}`);
+    for (const id of ['undo', 'go', 'save', 'mine', 'many', 'what', 'older', 'newer'])
+      assert.ok(!reached.has(id), `#${id} shouldn’t be there`);
+
+    await page.focus('#years');
+    await page.keyboard.press('End');
+    await step(page, 0.1);
+    now = await peek(page);
+    assert.equal(now.later, 'All fully grown');
+    assert.ok(now.groves[0].growth > 0.99, 'at once');
+    await page.keyboard.press('Home');
+    await step(page, 0.1);
+    await page.focus('#water');
+    await page.keyboard.press('Enter');
+    await say(page, 'It likes you now');
+    await step(page, 0.1);
+    assert.equal((await peek(page)).groves[0].blooms, 1);
+
+    // one card on top of another: Escape only closes the top one
+    const focused = () => page.evaluate(() => document.activeElement.id);
+    await page.focus('#fly');
+    await page.keyboard.press('Enter');
+    await page.focus('#tab-to');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Reykjavik');
+    await page.keyboard.press('Enter');
+    assert.equal(await focused(), 'tab-to');
+    assert.match(await page.textContent('#tab-to'), /^Reykjav/);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    assert.equal((await peek(page)).card, 'Your tab');
+    await page.keyboard.press('Escape');
+    assert.equal((await peek(page)).card, undefined);
+    assert.equal(await focused(), 'fly');
+    await page.done();
+  });
+
+  it('says so when something goes wrong, and never plants twice', async () => {
+    const page = await open({ where: server.address });
+    let answer = (route) => route.abort();
+    await page.route('**/api/**', (route) => answer(route));
+    await step(page, 9);
+    await page.click('#tag');
+    await page.click('#already');
+    await page.fill('#number', '0');
+    await page.fill('#new-email', 'someone');
+    const problem = async () => {
+      await page.click('#watch');
+      await page.waitForFunction(() => !$('watch').dataset.busy, null, { polling: 50 });
+      return (await peek(page)).oops;
+    };
+    assert.match(await problem(), /At least one/);
+    await page.fill('#number', '501');
+    assert.match(await problem(), /500 at a time/);
+    await page.fill('#number', '4');
+    assert.match(await problem(), /doesn’t look like an email/);
+    await page.fill('#new-email', 'six@example.com');
+    assert.match(await problem(), /Check your connection/);
+    answer = (route) => route.fulfill({ status: 502, body: '<html>nope' });
+    assert.match(await problem(), /Something broke on our side/);
+    // this one does get planted, but the answer goes missing
+    answer = async (route) => {
+      await route.fetch();
+      await route.abort();
+    };
+    assert.match(await problem(), /Check your connection/);
+    answer = (route) => route.continue();
+    await page.click('#watch');
+    await arrive(page);
+    await step(page, 6);
+    const now = await peek(page);
+    assert.deepEqual(now.groves.map(({ trees }) => trees), [4]); // prettier-ignore
+    assert.match(now.sub[0], /out of 770 kg/);
+
+    // whatever didn't get kept goes back to how it was
+    answer = (route) => route.abort();
+    await page.click('#water');
+    await say(page, 'Check your connection');
+    await step(page, 1);
+    assert.ok((await peek(page)).thirsty, 'you can try again');
+    await page.click('#tag');
+    await page.fill('#name', 'Greta');
+    await page.press('#name', 'Enter');
+    await page.waitForFunction(() => $('tag').textContent.includes('Name us'), null, { polling: 50 });
+    await page.done();
+  });
+
+  it('works for as long as it’s open when the browser keeps nothing', async () => {
+    const page = await open({
+      prepare: () =>
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw Error('blocked');
+          },
+        }),
+    });
+    await plant(page, { trees: 2, email: 'someone@example.com' });
+    await step(page, 6);
+    await page.click('#back');
+    await step(page, 0.5);
+    await page.click('#mine');
+    await arrive(page);
+    assert.deepEqual((await peek(page)).groves.map(({ trees }) => trees), [2]); // prettier-ignore
+    await page.done();
+  });
+
+  for (const [width, height] of [
+    [1440, 900],
+    [820, 1180],
+    [390, 844],
+    [390, 664], // the same phone with the browser's own bars showing
+    [360, 640],
+    [844, 390],
+  ])
+    it(`fits a screen of ${width} by ${height}`, async () => {
+      const page = await visit({
+        groves: [
+          { trees: 1, years: 3, name: 'Wwwwwwwwwwwwwwwwww', doodle: 1 },
+          { trees: 500, years: 2, doodle: 2 },
+          { trees: 20, years: 0.02 },
+        ],
+        tab: [128000, 4300, 163],
+        width,
+        height,
+        colorScheme: width == 390 ? 'dark' : 'light',
+      });
+      const check = async (what) => {
+        const problems = await page.evaluate(() => {
+          const texts = ['when', 'amount', 'big', 'sub'];
+          const others = ['later', 'years', 'why', 'me', 'back', 'fly', 'more'];
+          const sometimes = ['tag', 'water', 'older', 'newer'].filter((id) =>
+            $(id).checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+          );
+          const boxes = [...texts, ...others, ...sometimes].map((id) => {
+            const words = document.createRange();
+            words.selectNodeContents($(id));
+            return [id, (texts.includes(id) ? words : $(id)).getBoundingClientRect()];
+          });
+          const found = [];
+          boxes.forEach(([id, a], i) => {
+            if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight)
+              found.push(`${id} is off the page`);
+            for (const [other, b] of boxes.slice(i + 1)) {
+              if (id == 'later' && other == 'years') continue; // the touch area is meant to overlap its label
+              const apart =
+                a.right <= b.left + 1 ||
+                b.right <= a.left + 1 ||
+                a.bottom <= b.top + 1 ||
+                b.bottom <= a.top + 1;
+              if (!apart) found.push(`${id} touches ${other}`);
+            }
+          });
+          if ($('tag').scrollWidth > $('tag').clientWidth) found.push('the name sticks out of the tag');
+          if (document.documentElement.scrollWidth > innerWidth) found.push('it scrolls sideways');
+          return found;
+        });
+        assert.deepEqual(problems, [], `${what} at ${width} by ${height}`);
+      };
+      for (const at of ['first', 'second', 'third']) {
+        await check(`the ${at} one`);
+        if (at != 'third') await page.click('#newer');
+        await step(page, 2);
+      }
+      await setYears(page, 25);
+      await step(page, 3);
+      await check('in 25 years');
+      await setYears(page, 0);
+      await step(page, 3);
+      for (const [button, card] of [
+        ['#fly', '#tab'],
+        ['#more', '#order'],
+        ['#tag', '#order'],
+        ['#me', '#door'],
+        ['#why', '#sums'],
+      ]) {
+        await page.click(button);
+        const box = await page.$eval(card, (box) => ({
+          ...box.getBoundingClientRect().toJSON(),
+          sideways: box.scrollWidth > box.clientWidth,
+        }));
+        assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height, card);
+        assert.ok(!box.sideways, `${card} doesn’t scroll sideways`);
+        const cross = await page.$eval(`${card} .shut`, (cross) => cross.getBoundingClientRect().toJSON());
+        assert.ok(cross.top >= 0 && cross.right <= width, 'the close button is on the page');
+        await page.keyboard.press('Escape');
+      }
+      await page.done();
+    });
+});

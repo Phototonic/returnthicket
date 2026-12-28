@@ -8,11 +8,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
-const code = ['data', 'jets', 'cities', 'places', 'tree'].map((name) => read('js', `${name}.js`)).join('\n');
+const site = (...file) => read('public', ...file);
+const code = ['data', 'jets', 'cities', 'places', 'tree'].map((name) => site('js', `${name}.js`)).join('\n');
 const page = new Function(`${code}
   return { AIRPORTS, CITIES, CO2_PER_KG, CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, DOODLES, LATE,
-    JET_SET, bounds, distance, findCities, flightKg, girthPerYear, growShape, isShared, plain, seeded,
-    trunkCm, woodKg };`)();
+    JET_SET, SURVIVORS, bounds, distance, findCities, flightKg, girthPerYear, growShape, isShared, lived,
+    plain, seeded, soaked, soakedUp, treesShort, trunkCm, woodKg, yearsToSoak };`)();
 
 const flat = () => 0;
 const near = (actual, expected, within) =>
@@ -85,13 +86,71 @@ test('flights use the UK rates, and a longer one never comes out cleaner', () =>
 });
 
 test('the bars in "How it works" match the sums', () => {
-  const bars = [...read('index.html').matchAll(/--share: ([\d.]+)%"><\/i><b>(\d+)%<\/b>/g)];
+  const bars = [...site('index.html').matchAll(/--share: ([\d.]+)%"><\/i><b>(\d+)%<\/b>/g)];
   assert.equal(bars.length, 4);
   bars.forEach(([, drawn, written], i) => {
     const share = 100 * ((i + 1) / 4) ** page.LATE;
     near(+drawn, share, 0.3);
     near(+written, share, 0.5);
   });
+});
+
+test('planted trees soak up more every year until they’re grown, and never more than their share', () => {
+  const twig = page.growShape([[[0, 0], [0.1, 1.2], [0, 2.2]]], flat); // prettier-ignore
+  assert.ok(twig.years < 1, 'smaller than the seedlings are');
+  for (const tree of [...page.DOODLES.map((doodle) => page.growShape(doodle, flat)), twig]) {
+    assert.equal(page.soaked(tree, 0), 0);
+    assert.equal(page.soaked(tree, -1), 0, 'the clocks of two devices can disagree');
+    let last = 0;
+    let gain = 0;
+    const wait = tree.years * (1 - page.lived(tree, 0)); // until it's grown
+    for (const share of [0.2, 0.4, 0.6, 0.8]) {
+      const now = page.soaked(tree, wait * share);
+      assert.ok(now - last > gain, 'every bit of growing does more than the one before');
+      gain = now - last;
+      last = now;
+    }
+    const all = page.soaked(tree, tree.years);
+    assert.equal(all, page.soaked(tree, 500), 'then it stops');
+    assert.ok(all > last && all < tree.kg * page.SURVIVORS);
+  }
+  // worked out separately: a one year old seedling of a tree that takes 45 years, ten years on
+  near(page.soaked({ years: 45, kg: 1000 }, 10), 16.777, 0.001);
+});
+
+test('finds the year it’s all paid off', () => {
+  const [one, two] = page.DOODLES.map((doodle) => page.growShape(doodle, flat));
+  const lots = [
+    { tree: one, trees: 3, age: 4 },
+    { tree: two, trees: 20, age: 0 },
+  ];
+  const all = 3 * page.soaked(one, 100) + 20 * page.soaked(two, 100);
+  near(page.soakedUp(lots, 0), 3 * page.soaked(one, 4), 1e-9);
+  near(page.soakedUp(lots, 100), all, 1e-6);
+  for (const kg of [100, 1240, all * 0.5, all * 0.999]) {
+    const years = page.yearsToSoak(lots, kg);
+    near(page.soakedUp(lots, years), kg, kg * 1e-6);
+    const more = [...lots, { tree: one, trees: 1, age: 0 }];
+    assert.ok(page.yearsToSoak(more, kg) < years, 'another tree always helps');
+    assert.ok(page.yearsToSoak(lots, kg * 1.01) > years || kg > all * 0.99, 'another flight never does');
+  }
+  assert.ok(page.yearsToSoak(lots, page.soakedUp(lots, 0) / 2) < 1e-6, 'done already');
+  assert.equal(page.yearsToSoak(lots, all * 1.01), Infinity);
+  assert.equal(page.yearsToSoak([], 1), Infinity);
+});
+
+test('knows how many trees are missing', () => {
+  const [one, two] = page.DOODLES.map((doodle) => page.growShape(doodle, flat));
+  const lots = [{ tree: one, trees: 3, age: 4 }];
+  assert.equal(page.treesShort(lots, 1000, two), 0);
+  assert.equal(page.treesShort([], 1, two), 1);
+  for (const kg of [5000, 128000]) {
+    const short = page.treesShort(lots, kg, two);
+    const plant = (trees) => [...lots, { tree: two, trees, age: 0 }];
+    assert.ok(page.yearsToSoak(plant(short), kg) < Infinity, 'that’s enough');
+    assert.equal(page.yearsToSoak(plant(short - 1), kg), Infinity, 'and one fewer isn’t');
+    assert.equal(page.treesShort(plant(short - 1), kg, two), 1);
+  }
 });
 
 test('the private jets make sense', () => {
@@ -119,11 +178,11 @@ test('the private jets make sense', () => {
 });
 
 test('the prices are the same everywhere they’re written', () => {
-  const price = (name) => +read('js', 'app.js').match(new RegExp(`${name} = (\\d+);`))[1];
+  const price = (name) => +site('js', 'app.js').match(new RegExp(`${name} = (\\d+);`))[1];
   const tonne = `US$${price('TONNE_PRICE')} a tonne`;
   const machine = `US$${price('MACHINE_PRICE').toLocaleString('en-GB')} a tonne`;
-  assert.equal(read('index.html').split(tonne).length, 3, 'on the card and in "How it works"');
-  assert.ok(read('index.html').includes(machine) && read('README.md').includes(machine));
+  assert.equal(site('index.html').split(tonne).length, 3, 'on the card and in "How it works"');
+  assert.ok(site('index.html').includes(machine) && read('README.md').includes(machine));
   assert.ok(read('README.md').includes(tonne));
   assert.equal(price('TREE_PRICE'), 1); // "a dollar each"
 });

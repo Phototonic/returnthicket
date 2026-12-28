@@ -56,6 +56,44 @@ const state = {
   smallAt: 0, // and when
 };
 
+// The other view: the trees you've really planted, as they are now. thicket.js looks after it.
+const thicket = {
+  open: false,
+  email: '', // who's logged in
+  ahead: 0, // how far the server's clock is ahead of this one, in milliseconds
+
+  // One for every time trees were added, oldest first. Each has what store.js keeps: id, drawing, trees,
+  // planted, name, waterings, watered. On top of that come its tree, and how big that is right now.
+  groves: [],
+  tab: [], // what they have to pay off: id, kind, kg, added
+  removed: [], // everything taken out in the last 30 days, trees or flights
+  payday: Infinity, // when the tab is paid off, as a year, or Infinity if it never is
+  trip: { from: null, to: null }, // the next flight for the tab
+  chosen: 0, // the grove in the middle
+  at: 0, // the same, but on its way there, so 1.5 is halfway from the second to the third
+  held: null, // the finger or mouse that's pulling the trees along
+
+  // time
+  look: 0, // how many years ahead it's showing
+  goal: 0, // and how many the slider is asking for
+  rewind: null, // running back from a full-grown tree to today: how far through, and from how many years
+  blow: 1, // while the tree from the other view blows away, 0 to 1
+
+  // the scene
+  metres: 16.3, // how much fits between the ground and the words
+  shift: 0, // how far the grass has moved sideways, in page widths
+  many: 0, // how many extra trees there are, besides the one at the front of each grove
+  shown: 0, // and how many of them are up
+  copies: null, // where they go
+  sheet: null, // a small picture of every grove
+  next: 0, // the next one of those to bring up to date
+  dust: null, // some leaves of the tree in the middle, for the CO2 to drift to
+  tagged: 0, // how far the tag has faded in
+  flown: null, // seconds since the last flight on the tab took off
+  pour: 0, // seconds of watering left
+  note: null, // something to say for a moment: { text, left }, where left is in seconds
+};
+
 // Sizes and positions, all in CSS pixels. layout() in scene.js fills these in.
 const view = {
   width: 0,
@@ -71,5 +109,7 @@ const view = {
   // the vapour, haze or smoke. x is where it starts and ends, and y is the same plus how far it bows
   // upwards and how wide it is. "wait" is how far across the first jet is when this one sets off
   trails: [{ x: [0, 1], y: [0, 0, 0, 0], wait: 0 }],
-  copies: null, // where the extra trees go
+  flight: null, // the one for a plane, whatever the question is
+  spots: [], // where the extra trees go: x, y, size, haze, number, random
+  copies: null, // the same, ready to draw
 };

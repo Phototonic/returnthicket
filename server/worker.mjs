@@ -1,0 +1,224 @@
+// The small server that keeps everybody's trees. It runs on Cloudflare, and public/js/store.js is what
+// talks to it. There are no passwords: whoever knows the email gets the thicket, and the page says so.
+
+// These match the page, and there's a test for that.
+export const LIMITS = {
+  MOST_GROVES: 48,
+  MOST_TREES: 500,
+  MOST_ON_TAB: 200,
+  LONGEST_NAME: 18,
+  LONGEST_DRAWING: 60000, // as text
+  DAYS_KEPT: 30,
+};
+const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_DRAWING, DAYS_KEPT } = LIMITS;
+const DAY = 24 * 60 * 60 * 1000;
+
+// Something the visitor can do something about. The page shows the words as they are.
+class Trouble extends Error {
+  constructor(words, status = 400) {
+    super(words);
+    this.status = status;
+  }
+}
+
+/* ---------- checking what comes in ---------- */
+
+const check = (ok, words = 'The server didn’t understand that. Reload the page and try again.') => {
+  if (!ok) throw new Trouble(words);
+};
+const isText = (x) => typeof x == 'string';
+const isWhole = (x, most) => Number.isInteger(x) && x >= 1 && x <= most;
+const isId = (id) => isText(id) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(Number.isFinite);
+const isLine = (line) => Array.isArray(line) && line.every(isPoint);
+
+// Stops reading when it gets silly, so nobody can fill up the server's memory.
+async function read(request) {
+  const decoder = new TextDecoder();
+  let text = '';
+  for await (const chunk of request.body ?? []) {
+    text += decoder.decode(chunk, { stream: true });
+    if (text.length > 2 * LONGEST_DRAWING) throw new Trouble('That’s too much to keep.', 413);
+  }
+  let details;
+  try {
+    details = JSON.parse(text);
+  } catch {
+    // then it isn't anything
+  }
+  check(details && typeof details == 'object');
+  return details;
+}
+
+function tidy(email) {
+  check(isText(email));
+  const tidied = email.normalize('NFKC').trim().toLowerCase();
+  const isOne = tidied.length < 255 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tidied);
+  check(isOne, 'That doesn’t look like an email.');
+  return tidied;
+}
+
+// The email itself is never stored. The same one always gives the same code, but without the key nobody
+// can get from the code to the email, or try out a list of emails to see which of them fit.
+async function scramble(email, key) {
+  if (!key) throw Error('EMAIL_KEY is missing');
+  const bytes = (text) => new TextEncoder().encode(text);
+  const how = { name: 'HMAC', hash: 'SHA-256' };
+  const secret = await crypto.subtle.importKey('raw', bytes(key), how, false, ['sign']);
+  const code = new Uint8Array(await crypto.subtle.sign('HMAC', secret, bytes(email)));
+  return Array.from(code, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// Stops people from trying out thousands of emails.
+async function slowDown(request, env) {
+  const key = request.headers.get('CF-Connecting-IP');
+  if (!env.LIMIT || !key) return;
+  const { success } = await env.LIMIT.limit({ key });
+  if (!success) throw new Trouble('Easy there. Try again in a minute.', 429);
+}
+
+/* ---------- the database ---------- */
+
+async function everything(db, owner) {
+  const now = Date.now();
+  const list = (columns, table, order) =>
+    db
+      .prepare(
+        `SELECT ${columns}, removed FROM ${table}
+        WHERE owner = ?1 AND (removed IS NULL OR removed > ?2) ORDER BY ${order}, rowid`,
+      )
+      .bind(owner, now - DAYS_KEPT * DAY);
+  // The drawings go to the page as they are. Unpacking them here would use up the free computing time.
+  const drawing = 'CASE WHEN removed IS NULL THEN drawing END AS drawing';
+  const [groves, tab] = (
+    await db.batch([
+      list(`id, ${drawing}, trees, planted, name, waterings, watered`, 'groves', 'planted'),
+      list('id, kind, kg, added', 'tab', 'added'),
+    ])
+  ).map(({ results }) => results);
+  const there = (things) => things.filter(({ removed }) => !removed);
+  const removed = [...groves, ...tab].filter(({ removed }) => removed);
+  return { now, groves: there(groves), tab: there(tab), removed };
+}
+
+const room = (table, most) =>
+  `(SELECT count(*) FROM ${table} WHERE owner = ?2 AND removed IS NULL) < ${most}`;
+
+// The five things the page can ask for. Each gets the database, the owner and what the page sent, and
+// whatever it did, the page gets the whole thicket back.
+const actions = {
+  async open() {},
+
+  // The page makes up the ids. Sending the same one twice does nothing the second time, so a shaky
+  // connection can't plant everything twice.
+  async plant(db, owner, { id, drawing, trees }) {
+    check(isId(id) && isWhole(trees, MOST_TREES));
+    const { strokes, floor } = drawing ?? {};
+    check(Array.isArray(strokes) && strokes.length && strokes.every(isLine) && Number.isFinite(floor));
+    const text = JSON.stringify({ strokes, floor });
+    check(text.length <= LONGEST_DRAWING, 'That drawing is too much to keep. Try one with fewer lines.');
+    await db
+      .prepare(
+        `INSERT INTO groves (id, owner, drawing, trees, planted) SELECT ?1, ?2, ?3, ?4, ?5
+        WHERE ${room('groves', MOST_GROVES)} ON CONFLICT DO NOTHING`,
+      )
+      .bind(id, owner, text, trees, Date.now())
+      .run();
+  },
+
+  async owe(db, owner, { id, kind, kg }) {
+    check(isId(id) && ['fly', 'drive', 'live'].includes(kind) && isWhole(kg, 1000000));
+    await db
+      .prepare(
+        `INSERT INTO tab (id, owner, kind, kg, added) SELECT ?1, ?2, ?3, ?4, ?5
+        WHERE ${room('tab', MOST_ON_TAB)} ON CONFLICT DO NOTHING`,
+      )
+      .bind(id, owner, kind, kg, Date.now())
+      .run();
+  },
+
+  async care(db, owner, { id, name, water, remove }) {
+    check(isId(id));
+    const change = (sql, ...values) =>
+      db.prepare(`${sql} AND id = ?1 AND owner = ?2`).bind(id, owner, ...values);
+    const changes = [];
+    if (name !== undefined) {
+      check(isText(name) && name.length <= LONGEST_NAME);
+      const tidied = name.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+      changes.push(change('UPDATE groves SET name = ?3 WHERE removed IS NULL', tidied));
+    }
+    if (water !== undefined) {
+      // it's the visitor's own date, which can be a day off from the one here
+      check(isText(water) && /^\d{4}-\d\d-\d\d$/.test(water));
+      const off = Math.abs(Date.parse(`${water}T12:00Z`) - Date.now());
+      check(off < 1.5 * DAY, 'Your device has the wrong date.');
+      changes.push(
+        change('UPDATE groves SET waterings = waterings + 1, watered = ?3 WHERE watered < ?3', water),
+      );
+    }
+    // these don't say which of the two it is, so they try both
+    if (remove === true)
+      for (const table of ['groves', 'tab'])
+        changes.push(change(`UPDATE ${table} SET removed = ?3 WHERE removed IS NULL`, Date.now()));
+    if (remove === false)
+      changes.push(
+        change(`UPDATE groves SET removed = NULL WHERE ${room('groves', MOST_GROVES)}`),
+        change(`UPDATE tab SET removed = NULL WHERE ${room('tab', MOST_ON_TAB)}`),
+      );
+    check(changes.length);
+    await db.batch(changes);
+  },
+
+  async forget(db, owner) {
+    const clear = (table) =>
+      db.prepare(`UPDATE ${table} SET removed = ?1 WHERE owner = ?2 AND removed IS NULL`);
+    await db.batch(['groves', 'tab'].map((table) => clear(table).bind(Date.now(), owner)));
+  },
+};
+
+// If something that was just added isn't there, that's because it didn't fit.
+function checkFit({ groves, tab, removed }, what, { id, remove }) {
+  if (what != 'plant' && what != 'owe' && remove !== false) return;
+  const isIt = (thing) => thing.id == id;
+  if (groves.some(isIt) || tab.some(isIt)) return;
+  const old = removed.find(isIt);
+  if (remove === false && !old) throw new Trouble('Too late. That was deleted for good.', 410);
+  const words =
+    what == 'plant' || old?.trees
+      ? `That’s ${MOST_GROVES} lots of trees, and this thicket has no room for more. Good problem to have.`
+      : `That’s ${MOST_ON_TAB} things on one tab. Consider a holiday at home.`;
+  throw new Trouble(words, 409);
+}
+
+/* ---------- the server ---------- */
+
+const reply = (body, status = 200) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export default {
+  async fetch(request, env) {
+    const what = new URL(request.url).pathname.match(/^\/api\/(\w+)$/)?.[1];
+    if (request.method != 'POST' || !Object.hasOwn(actions, what ?? ''))
+      return new Response('Nothing here.', { status: 404 });
+    try {
+      await slowDown(request, env);
+      const details = await read(request);
+      const owner = await scramble(tidy(details.email), env.EMAIL_KEY);
+      await actions[what](env.DB, owner, details);
+      const thicket = await everything(env.DB, owner);
+      checkFit(thicket, what, details);
+      return reply(thicket);
+    } catch (error) {
+      if (error instanceof Trouble) return reply({ error: error.message }, error.status);
+      console.error(JSON.stringify({ what, message: error.message, stack: error.stack }));
+      return reply({ error: 'Something broke on our side. Try again in a minute.' }, 500);
+    }
+  },
+
+  // Once a day, whatever was taken out more than 30 days ago is deleted for good.
+  async scheduled(event, { DB }) {
+    const clear = (table) => DB.prepare(`DELETE FROM ${table} WHERE removed < ?1`);
+    const before = Date.now() - DAYS_KEPT * DAY;
+    await DB.batch(['groves', 'tab'].map((table) => clear(table).bind(before)));
+  },
+};

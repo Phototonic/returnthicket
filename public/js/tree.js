@@ -35,6 +35,46 @@ function weigh(height, crown) {
   };
 }
 
+// The rest of this part is for real trees, which start out as seedlings. "age" is years since planting.
+
+// How much of its growing life is behind a tree. The charity doesn't say how old its seedlings are, so
+// this takes them to be a year old when they go in. A twig that small goes in half grown.
+const lived = (tree, age) => Math.min(1, (Math.min(1, tree.years / 2) + Math.max(0, age)) / tree.years);
+
+// The share of planted trees that make it through their first five years, on average across 176 sites in
+// tropical Asia, https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948.
+const SURVIVORS = 0.56;
+
+// What one planted tree has soaked up since it went in, in kg of CO2. Nobody knows yet which ones will
+// die, so it's an average: a tree counts for 56% of a tree from the first day.
+const soaked = (tree, age) => tree.kg * (lived(tree, age) ** LATE - lived(tree, 0) ** LATE) * SURVIVORS;
+
+// What a few lots of trees will have soaked up, that many years from now. A lot is { tree, trees, age }.
+const soakedUp = (lots, years) =>
+  lots.reduce((sum, { tree, trees, age }) => sum + trees * soaked(tree, age + years), 0);
+
+// By this many years from now they're all fully grown.
+const untilGrown = (lots) => Math.max(0, ...lots.map(({ tree }) => tree.years));
+
+// How many more of a tree it would take to ever soak up that many kg. None if the ones there will manage.
+function treesShort(lots, kg, tree) {
+  const missing = kg - soakedUp(lots, untilGrown(lots));
+  return Math.max(0, Math.ceil(missing / soaked(tree, tree.years)));
+}
+
+// Years from now until they've soaked up that many kg. Infinity if they never will.
+function yearsToSoak(lots, kg) {
+  let early = 0;
+  let late = untilGrown(lots);
+  if (soakedUp(lots, late) < kg) return Infinity;
+  for (let i = 0; i < 40; i++) {
+    const middle = (early + late) / 2;
+    if (soakedUp(lots, middle) < kg) early = middle;
+    else late = middle;
+  }
+  return late;
+}
+
 const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // Between two cities, in km, the way a plane would like to go.

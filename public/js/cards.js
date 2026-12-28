@@ -1,0 +1,495 @@
+'use strict';
+
+// The cards: planting real trees, looking after them, your tab, and logging in.
+
+const order = $('order');
+const tabCard = $('tab');
+const door = $('door');
+
+// Does something that might go wrong. If it does, the card says so. Pressing the button again while
+// it's still busy does nothing.
+async function attempt(button, work) {
+  if (button.dataset.busy) return;
+  const oops = button.closest('dialog > div').querySelector('.oops');
+  oops.textContent = '';
+  button.dataset.busy = true;
+  try {
+    await work();
+  } catch (error) {
+    if (!(error instanceof Trouble)) throw error;
+    oops.textContent = error.message;
+  } finally {
+    delete button.dataset.busy;
+  }
+}
+
+function typedEmail(field) {
+  const email = tidy(field.value);
+  if (isEmail(email)) return email;
+  field.focus();
+  throw new Trouble('That doesn’t look like an email.');
+}
+
+const onEnter = (field, button) =>
+  $(field).addEventListener('keydown', (e) => {
+    if (e.key != 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    $(button).click();
+  });
+
+/* ---------- the tag, close up ---------- */
+
+// It's one card with a few faces, and shows one at a time.
+function turnTag(face) {
+  for (const id of ['plant', 'done', 'care', 'out', 'bill']) $(id).hidden = id != face;
+  $('price').hidden = face == 'done' || face == 'out';
+  for (const oops of order.querySelectorAll('.oops')) oops.textContent = '';
+  if (order.open) $('order-title').focus();
+  else order.showModal();
+}
+
+$('tag').onclick = () => {
+  if (thicket.open) openCare();
+  else if (state.what == 'jets') openBill();
+  else openPlant(howMany(), { strokes: state.strokes, floor: state.tree.y });
+};
+
+/* ---------- the bill for the jets ---------- */
+
+function openBill() {
+  const { name, year, jets: fleet, tonnes, note } = flyer();
+  write('order-title', `The bill for ${name}`);
+  write('price', `About ${money(tonnes * TONNE_PRICE)}`);
+  write('tonnes', digits(tonnes));
+  write('fleet', `${fleet.length == 1 ? 'one jet' : 'two jets'} in ${year}`);
+  write('machines', money(tonnes * MACHINE_PRICE));
+  write('people', say(tonnes / LIVING.World));
+  $('fair').textContent = note ?? '';
+  $('fair').hidden = !note;
+  turnTag('bill');
+}
+
+$('yours').onclick = () => {
+  order.close();
+  $('what').value = 'fly';
+  ask();
+};
+
+/* ---------- planting ---------- */
+
+// What's about to be planted. It gets its ids early, so that pressing a button twice doesn't plant
+// everything twice.
+const basket = { count: 1, drawing: null, id: '', tripId: '' };
+
+function openPlant(count, drawing) {
+  Object.assign(basket, { count, drawing, id: newId(), tripId: newId() });
+  fillPlant();
+  turnTag('plant');
+}
+
+function fillPlant() {
+  const { count } = basket;
+  const trees = count == 1 ? 'a tree' : `${count} trees`;
+  write('order-title', thicket.open ? 'Return the thicket' : `Plant ${trees} for real`);
+  write('price', count == 1 ? dollars(TREE_PRICE) : `${dollars(count * TREE_PRICE)}, a dollar each`);
+  write('trip-name', { fly: 'the flight', drive: 'the driving', live: 'the year', jets: '' }[state.what]);
+  write('extra', count == 1 ? 'one more tree' : `${count} more trees`);
+  write('buy', `Plant ${trees}`);
+  $('buy').href = plantLink(count);
+
+  write('how-many', plural(count, 'tree'));
+  $('fewer').classList.toggle('off', count == MANY[0]);
+  $('greater').classList.toggle('off', count == MANY.at(-1));
+  if (thicket.open) write('sooner', difference(count, basket.drawing));
+}
+
+const step = (by) => {
+  basket.count = MANY[clamp(MANY.indexOf(basket.count) + by, 0, MANY.length - 1)];
+  fillPlant();
+};
+$('fewer').onclick = () => step(-1);
+$('greater').onclick = () => step(1);
+
+// How much sooner, in words. Both are years, like 2041.5.
+function gained(before, after) {
+  const years = before - after;
+  if (years >= 1) return plural(Math.round(years), 'year');
+  return years * 12 >= 1 ? plural(Math.round(years * 12), 'month') : 'a few days';
+}
+
+// What that many more trees would do for the tab.
+function difference(count, drawing) {
+  const tree = treeFrom(drawing);
+  const all = owed();
+  const they = count == 1 ? 'it' : 'they';
+  if (!all) return `In the long run ${they}’d soak up about ${weight(count * tree.kg * SURVIVORS)}.`;
+  const lots = [...thicket.groves, { tree, trees: count, age: 0 }];
+  const before = thicket.payday;
+  const after = today() + yearsToSoak(lots, all);
+  if (after == Infinity) {
+    const short = treesShort(lots, all, tree);
+    return `You’d still be ${plural(short, 'tree')} short of paying off your tab.`;
+  }
+  if (before == Infinity) return `That would pay off your tab in ${Math.floor(after)}.`;
+  if (before - today() < 0.003) return 'Your tab is paid off already. This is just showing off.';
+  return `That pays off your tab in ${Math.floor(after)}, ${gained(before, after)} sooner.`;
+}
+
+$('redraw').onclick = () => {
+  order.close();
+  leaveThicket();
+  clearSky();
+  setMode('empty');
+};
+
+/* ---------- once they're planted ---------- */
+
+// "the flight" and so on, as it goes on the tab
+const tripName = () => {
+  if (state.what == 'fly') return `${state.from.name} to ${state.to.name}`;
+  if (state.what == 'drive') return '10,000 km of driving';
+  const land = $('land').value;
+  return land == 'World' ? 'A year of living' : `A year of living in ${$('the').hidden ? '' : 'the '}${land}`;
+};
+
+function openDone(title) {
+  write('order-title', title);
+  $('number').value = basket.count;
+  fillDone();
+  const name = { fly: 'the flight', drive: 'the driving', live: 'the year of living', jets: '' }[state.what];
+  write('on-tab-name', `Put ${name} on my tab too`);
+  $('on-tab').checked = !Object.values(routes).includes(tripName());
+  turnTag('done');
+}
+
+function fillDone() {
+  const one = $('number').value == 1;
+  write('unit', one ? 'tree' : 'trees');
+  write('watch', `Watch ${one ? 'it' : 'them'} grow`);
+  $('into').hidden = !thicket.email || thicket.open;
+  write('whose-now', thicket.email);
+  $('sign-up').hidden = !!thicket.email;
+  $('no-password').hidden = !!thicket.email;
+}
+$('number').addEventListener('input', fillDone);
+$('buy').onclick = () => openDone(basket.count == 1 ? 'Did you plant it?' : 'Did you plant them?');
+$('already').onclick = () => openDone('Nice. How many?');
+$('not-now').onclick = () => order.close();
+$('not-me').onclick = () => {
+  logOut();
+  fillDone();
+  $('new-email').focus();
+};
+
+$('watch').onclick = () =>
+  attempt($('watch'), async () => {
+    const trees = +$('number').value;
+    if (!Number.isInteger(trees) || trees < 1) throw new Trouble('How many was it? At least one, please.');
+    if (trees > MOST_TREES) throw new Trouble(`${MOST_TREES} at a time, please. You can do this again.`);
+    const email = thicket.email || typedEmail($('new-email'));
+    const before = thicket.payday;
+    let answer = await store.plant(email, basket.id, basket.drawing, trees);
+    if (!thicket.open && $('on-tab').checked) {
+      answer = await store.owe(email, basket.tripId, state.what, Math.round(debt().kg));
+      keepRoute(basket.tripId, tripName());
+    }
+    logIn(email);
+    fillThicket(answer);
+    order.close();
+    const at = thicket.groves.findIndex(({ id }) => id == basket.id);
+    if (!thicket.open) {
+      thicket.chosen = at;
+      enterThicket(true);
+      return;
+    }
+    goAlong(at);
+    const after = thicket.payday;
+    if (after == Infinity || before - today() < 0.003) mention('Planted. Now for the slow bit.');
+    else if (before == Infinity) mention(`That does it. Paid off in ${Math.floor(after)}.`);
+    else mention(`Planted. That’s ${gained(before, after)} off your tab.`);
+  });
+onEnter('number', 'watch');
+onEnter('new-email', 'watch');
+
+/* ---------- looking after them ---------- */
+
+function openCare() {
+  if (!chosenGrove()) return;
+  fillCare();
+  turnTag('care');
+}
+
+function fillCare() {
+  const grove = chosenGrove();
+  const { trees, name, tree, age, planted } = grove;
+  const one = trees == 1;
+  write('order-title', one ? 'One tree' : `${digits(trees)} trees`);
+  write('price', `planted ${dateOf(planted)}`);
+  $('name').value = name;
+  $('name').placeholder = one ? 'Give it a name' : 'Give them a name';
+  const soFar = heft(trees * soaked(tree, age));
+  const tall = plural(Math.round(tree.height), 'metre');
+  const done = Math.floor(today() + tree.years - 1 - age);
+  write(
+    'facts',
+    one
+      ? `It’s soaked up ${soFar} so far. If it makes it, it should be about ${tall} tall by ${done}.`
+      : `They’ve soaked up ${soFar} so far. The ones that make it should be about ${tall} tall by ${done}.`,
+  );
+  const thirsty = isThirsty(grove);
+  write('water-them', thirsty ? `Water ${them(grove)}` : 'Watered today');
+  $('water-them').disabled = !thirsty;
+  write('take-out', `Take ${them(grove)} out`);
+}
+
+const tidyName = (name) => name.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+
+// The tag has the new name straight away, and goes back to the old one if it couldn't be kept.
+async function rename() {
+  const grove = chosenGrove();
+  const name = tidyName($('name').value);
+  if (!grove || $('care').hidden || name == grove.name) return;
+  const before = grove.name;
+  grove.name = name;
+  fillControls();
+  try {
+    fillThicket(await store.care(thicket.email, grove.id, { name }));
+  } catch (error) {
+    if (!(error instanceof Trouble)) throw error;
+    grove.name = before;
+    fillControls();
+    if (order.open) $('care').querySelector('.oops').textContent = error.message;
+    else mention(error.message);
+  }
+}
+$('name').addEventListener('change', rename);
+order.addEventListener('close', rename);
+$('name').addEventListener('keydown', (e) => {
+  if (e.key != 'Enter' || e.isComposing) return;
+  e.preventDefault(); // or it would press the tag as well, now that the card is gone
+  order.close();
+});
+
+$('water-them').onclick = () => {
+  order.close();
+  water();
+};
+$('again').onclick = () => {
+  const { trees, drawing } = chosenGrove();
+  openPlant(
+    MANY.findLast((count) => count <= trees),
+    drawing,
+  );
+};
+
+let takenOut = ''; // the id of the last trees to go
+$('take-out').onclick = () =>
+  attempt($('take-out'), async () => {
+    const { id, trees } = chosenGrove();
+    const answer = await store.care(thicket.email, id, { remove: true });
+    takenOut = id;
+    write('order-title', trees == 1 ? 'It’s out' : 'They’re out');
+    write('put-back', trees == 1 ? 'Put it back' : 'Put them back');
+    turnTag('out'); // before the middle one is another one
+    fillThicket(answer);
+  });
+$('put-back').onclick = () =>
+  attempt($('put-back'), async () => {
+    fillThicket(await store.care(thicket.email, takenOut, { remove: false }));
+    order.close();
+    goAlong(thicket.groves.findIndex(({ id }) => id == takenOut));
+  });
+
+/* ---------- the tab ---------- */
+
+let flight = newId(); // the id the next one will go by
+
+function openTab() {
+  const { trip } = thicket;
+  trip.from ??= state.from;
+  trip.to ??= state.to;
+  fillTab();
+  tabCard.showModal();
+}
+
+function fillTab() {
+  const { trip, tab, groves, payday } = thicket;
+  for (const end of ['from', 'to']) {
+    const { name, country } = trip[end];
+    $(`tab-${end}`).textContent = name;
+    $(`tab-${end}`).setAttribute('aria-label', `Flying ${end} ${name}, ${country.name}`);
+  }
+  write('put-on', `Put ${weight(flightDebt(trip).kg)} on the tab`);
+
+  const all = owed();
+  $('so-far').hidden = !tab.length;
+  write('owed', `${weight(all)} in all`);
+  let line = 'And no trees to pay for it.';
+  if (groves.length) line = tabLine(soakedUp(groves, 0));
+  write('owed-line', line);
+  const wait = groves.length ? payday - today() : Infinity;
+  $('speed-up').textContent =
+    wait == Infinity ? 'Plant more' : wait < 0.003 ? 'Plant more anyway' : 'Speed it up';
+
+  $('flights').replaceChildren(
+    ...tab.toReversed().map((thing) => {
+      const name = nameOnTab(thing);
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Take off';
+      button.setAttribute('aria-label', `Take ${name} off the tab`);
+      button.onclick = () =>
+        attempt(button, async () => {
+          fillThicket(await store.care(thicket.email, thing.id, { remove: true }));
+          fillTab();
+          $('put-on').focus();
+        });
+      row.append(name, Object.assign(document.createElement('b'), { textContent: weight(thing.kg) }), button);
+      return row;
+    }),
+  );
+}
+
+$('fly').onclick = openTab;
+$('tab-from').onclick = () => openPicker('from', thicket.trip, fillTab);
+$('tab-to').onclick = () => openPicker('to', thicket.trip, fillTab);
+$('put-on').onclick = () =>
+  attempt($('put-on'), async () => {
+    const { from, to } = thicket.trip;
+    const kg = Math.round(flightDebt({ from, to }).kg);
+    const answer = await store.owe(thicket.email, flight, 'fly', kg);
+    keepRoute(flight, `${from.name} to ${to.name}`);
+    fillThicket(answer);
+    flight = newId();
+    thicket.flown = 0; // it flies past once the card is closed
+    fillTab();
+  });
+$('speed-up').onclick = () => {
+  tabCard.close();
+  openMore();
+};
+
+// "Plant more" plants the same tree as the one in the middle. If the tab is a few trees short, it starts
+// with enough of them.
+function openMore() {
+  const grove = chosenGrove();
+  if (!grove) return $('redraw').onclick();
+  const short = treesShort(thicket.groves, owed(), grove.tree);
+  openPlant(short && short <= 20 ? MANY.find((count) => count >= short) : 5, grove.drawing);
+}
+$('more').onclick = openMore;
+
+/* ---------- logging in ---------- */
+
+function logIn(email) {
+  thicket.email = email;
+  keepText(LOGIN, email);
+}
+function logOut() {
+  thicket.email = '';
+  keepText(LOGIN, '');
+  keepOnlyRoutes([]);
+  fillThicket({ now: Date.now(), groves: [], tab: [], removed: [] });
+}
+
+function openDoor(face, trouble = '') {
+  $('login').hidden = face != 'login';
+  $('account').hidden = face != 'account';
+  write('door-title', face == 'login' ? 'Your thicket' : 'Account');
+  if (face == 'account') fillAccount();
+  else $('email').value ||= thicket.email;
+  for (const oops of door.querySelectorAll('.oops')) oops.textContent = trouble;
+  if (!door.open) door.showModal();
+}
+
+// Gets your trees and goes there. If nobody's logged in it asks who you are first.
+async function visitThicket() {
+  if (!thicket.email) {
+    openDoor('login');
+    return;
+  }
+  try {
+    const answer = await store.open(thicket.email);
+    fillThicket(answer);
+    if (!thicket.open) enterThicket(false);
+  } catch (error) {
+    if (!(error instanceof Trouble)) throw error;
+    openDoor('login', error.message);
+  }
+}
+$('mine').onclick = visitThicket;
+$('back').onclick = leaveThicket;
+$('me').onclick = () => openDoor('account');
+
+$('enter').onclick = () =>
+  attempt($('enter'), async () => {
+    const email = typedEmail($('email'));
+    const answer = await store.open(email);
+    if (!answer.groves.length && !answer.tab.length && !answer.removed.length)
+      throw new Trouble('There are no trees under that email. Check the spelling, or plant some first.');
+    logIn(email);
+    fillThicket(answer);
+    door.close();
+    enterThicket(false);
+  });
+onEnter('email', 'enter');
+door.addEventListener('close', () => {
+  if (!thicket.open) setAddress(''); // they didn't get in
+});
+
+/* ---------- your account ---------- */
+
+function fillAccount() {
+  const { removed, groves, tab, email } = thicket;
+  write('whose', email);
+  $('lost').hidden = !removed.length;
+  $('all-gone').hidden = !groves.length && !tab.length;
+  write('burn', 'Delete everything');
+  delete $('burn').dataset.sure;
+
+  const latestFirst = [...removed].sort((a, b) => b.removed - a.removed);
+  $('gone').replaceChildren(
+    ...latestFirst.map((thing) => {
+      const { id, trees, name, kg } = thing;
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      const what = trees ? [name, plural(trees, 'tree')].filter(Boolean).join(', ') : nameOnTab(thing);
+      button.type = 'button';
+      button.textContent = 'Put back';
+      button.setAttribute('aria-label', `Put back ${what}`);
+      button.onclick = () =>
+        attempt(button, async () => {
+          fillThicket(await store.care(thicket.email, id, { remove: false }));
+          fillAccount();
+          door.querySelector('.shut').focus();
+        });
+      row.append(
+        what,
+        Object.assign(document.createElement('b'), { textContent: kg ? weight(kg) : '' }),
+        button,
+      );
+      return row;
+    }),
+  );
+}
+
+$('log-out').onclick = () => {
+  door.close();
+  leaveThicket();
+  logOut();
+};
+
+// It takes two presses.
+$('burn').onclick = () => {
+  const button = $('burn');
+  if (!button.dataset.sure) {
+    button.dataset.sure = true;
+    button.textContent = 'Sure? Press it again';
+    return;
+  }
+  attempt(button, async () => {
+    fillThicket(await store.forget(thicket.email));
+    fillAccount();
+  });
+};

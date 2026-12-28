@@ -1,0 +1,130 @@
+'use strict';
+
+// What the tests of the page have in common: opening it in a real browser, and using it like a visitor.
+// Needs Playwright once: npm install, then npx playwright install chromium
+
+const { after, before } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+const address = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).href;
+let browser;
+
+before(async () => {
+  // draws without a graphics card, so it gives the same result on any computer
+  const args = [
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+  ];
+  browser = await chromium.launch({ args });
+});
+after(() => browser?.close());
+
+// Opens the page with its clock stopped, so nothing depends on how fast this computer is.
+// Use step() to move time on. Any script error fails the test when it calls page.done().
+async function open({
+  width = 1280,
+  height = 800,
+  clockRuns = false,
+  prepare,
+  context,
+  where = address,
+  ...options
+} = {}) {
+  context ??= await browser.newContext({
+    viewport: { width, height },
+    locale: 'en-GB',
+    timezoneId: 'Europe/London',
+    ...options,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  if (!clockRuns) await page.addInitScript(() => (window.requestAnimationFrame = () => 0));
+  if (prepare) await page.addInitScript(prepare);
+  await page.goto(where);
+  await page.evaluate(() => document.fonts.ready);
+  page.done = async () => {
+    assert.deepEqual(errors, []);
+    await context.close();
+  };
+  return page;
+}
+
+const step = (page, seconds) =>
+  page.evaluate((seconds) => {
+    for (let t = 0; t < seconds; t += 1 / 20) tick(1 / 20);
+    render();
+  }, seconds);
+
+const look = (page) =>
+  page.evaluate(() => ({
+    big: $('big').textContent,
+    sub: $('sub').textContent,
+    go: $('go').textContent,
+    live: $('live').textContent,
+    undo: !$('undo').hidden,
+    dial: !$('dial').classList.contains('off'),
+    mode: state.mode,
+    lines: state.strokes.length,
+    height: state.tree?.height,
+    settled: state.settled,
+    heading: state.heading,
+  }));
+
+const flight = (page) => page.evaluate(() => [state.from.name, state.to.name]);
+
+// picks a city by typing it into the card
+async function pick(page, end, city) {
+  await page.click(`#${end}`);
+  await page.fill('#search', city);
+  await page.press('#search', 'Enter');
+}
+
+const setSlider = (page, value) =>
+  page.$eval(
+    '#many',
+    (slider, value) => {
+      slider.value = value;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    value,
+  );
+
+async function draw(page, lines) {
+  for (const [first, ...rest] of lines) {
+    await page.mouse.move(...first);
+    await page.mouse.down();
+    for (const point of rest) await page.mouse.move(...point, { steps: 2 });
+    await page.mouse.up();
+  }
+}
+
+const loop = (x, y, rx, ry) =>
+  Array.from({ length: 33 }, (_, i) => {
+    const t = (i / 32) * 2 * Math.PI;
+    return [x + rx * Math.cos(t), y - ry * Math.sin(t)];
+  });
+
+// two wobbly trunk lines and a crown, in page pixels
+const doodle = [
+  [
+    [627, 573],
+    [632, 497],
+    [624, 419],
+  ],
+  [
+    [658, 575],
+    [650, 497],
+    [656, 414],
+  ],
+  loop(640, 305, 146, 114),
+];
+
+module.exports = { doodle, draw, flight, look, loop, open, pick, setSlider, step };

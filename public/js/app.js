@@ -22,13 +22,16 @@ function today() {
 }
 
 // What has to be soaked up, in kg of CO2. "all" is the same thing in km or days.
+const DRIVING = { kg: 1659.1, all: 10000 }; // the average British car, 2026
+function flightDebt({ from, to }) {
+  const km = distance(from, to);
+  return { kg: Math.max(1, 2 * flightKg(km)), all: 2 * km, hours: 2 * (km / 850 + 0.5) };
+}
 function debt() {
-  if (state.what == 'drive') return { kg: 1659.1, all: 10000 }; // the average British car, 2026
+  if (state.what == 'drive') return DRIVING;
   if (state.what == 'live') return { kg: LIVING[$('land').value] * 1000, all: 365 };
   if (state.what == 'jets') return { kg: flyer().tonnes * 1000 };
-  const km = distance(state.from, state.to);
-  const hours = 2 * (km / 850 + 0.5);
-  return { kg: Math.max(1, 2 * flightKg(km)), all: 2 * km, hours };
+  return flightDebt(state);
 }
 
 // Years until it's all paid off. If the trees fall short they're replaced by new ones, over and over.
@@ -259,11 +262,18 @@ function drawForMe() {
   setMode('hand');
 }
 
-// Stands the person next to the tree. They're 1.72 m tall, and the picture of them is 172 units.
+// Stands the person somewhere. They're 1.72 m tall, and the picture of them is 172 units.
+function stand(x, scale) {
+  const size = (1.72 * scale) / 172;
+  state.personX = x;
+  $('you').style.transform = `translate(${x - 35 * size}px,${groundY(x) - 171 * size + 3}px) scale(${size})`;
+}
+
+// Finds them a place next to the tree.
 function place(walk) {
+  if (thicket.open) return; // they have more to do there
   const { width, scale } = view;
   const { tree } = state;
-  const size = (1.72 * scale) / 172;
   let x = width / 2 + 1.6 * scale;
   if (tree) {
     const trunk = width / 2 + tree.x * scale;
@@ -274,18 +284,17 @@ function place(walk) {
   }
   const you = $('you');
   you.classList.remove('walk');
-  if (walk && !still && state.time && Math.abs(x - state.personX) > 40 * size) {
+  if (walk && !still && state.time && Math.abs(x - state.personX) > 0.7 * scale) {
     void you.getBoundingClientRect(); // makes the browser restart the walk
     you.classList.add('walk');
   }
-  state.personX = x;
+  stand(x, scale);
   tieTag();
-  you.style.transform = `translate(${x - 35 * size}px,${groundY(x) - 171 * size + 3}px) scale(${size})`;
 }
 
 /* ---------- the tag ---------- */
 
-// In US dollars. The page says these out loud as well, on the tag's card and in "How it works".
+// In US dollars. The page says these out loud as well, on the cards and in "How it works".
 const TREE_PRICE = 1; // what the charity asks for a real tree
 const TONNE_PRICE = 25; // about what well-rated tree-planting credits cost in 2026
 const MACHINE_PRICE = 1000; // about what it costs to have machines pull a tonne back out of the air
@@ -381,43 +390,6 @@ function swingTag(dt) {
   style.transform = `translate(${x - tag.half}px,${y + string - 14}px) rotate(${tag.angle}rad)`;
 }
 
-function fillOrder() {
-  const jets = state.what == 'jets';
-  $('plant').hidden = jets;
-  $('bill').hidden = !jets;
-  if (jets) {
-    const { name, year, jets: fleet, tonnes, note } = flyer();
-    write('order-title', `The bill for ${name}`);
-    write('price', `About ${money(tonnes * TONNE_PRICE)}`);
-    write('tonnes', digits(tonnes));
-    write('fleet', `${fleet.length == 1 ? 'one jet' : 'two jets'} in ${year}`);
-    write('machines', money(tonnes * MACHINE_PRICE));
-    write('people', say(tonnes / LIVING.World));
-    $('fair').textContent = note ?? '';
-    $('fair').hidden = !note;
-    return;
-  }
-  const count = howMany();
-  const trees = count == 1 ? 'a tree' : `${count} trees`;
-  write('order-title', `Plant ${trees} for real`);
-  write('price', count == 1 ? dollars(TREE_PRICE) : `${dollars(count * TREE_PRICE)}, a dollar each`);
-  write('trip-name', { fly: 'the flight', drive: 'the driving', live: 'the year' }[state.what]);
-  write('more', count == 1 ? 'one more tree' : `${count} more trees`);
-  write('buy', `Plant ${trees}`);
-  $('buy').href = plantLink(count);
-}
-
-$('tag').onclick = () => {
-  fillOrder();
-  $('order').showModal();
-};
-
-$('yours').onclick = () => {
-  $('order').close();
-  $('what').value = 'fly';
-  ask();
-};
-
 /* ---------- the pencil ---------- */
 
 const pen = ink.getContext('2d');
@@ -447,7 +419,7 @@ function paint() {
   const { hand } = state;
   pen.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   pen.clearRect(0, 0, view.width, view.height);
-  if (state.ink <= 0 && !current && !hand) return;
+  if (thicket.open || (state.ink <= 0 && !current && !hand)) return;
 
   let strokes = state.strokes;
   if (hand) {
@@ -488,14 +460,22 @@ const overSun = (e) => {
 };
 
 ink.addEventListener('pointerdown', (e) => {
+  if (thicket.open) {
+    pull.down(e);
+    return;
+  }
   if (current || e.button) return;
   ink.setPointerCapture(e.pointerId);
   current = { id: e.pointerId, points: [inMetres(e)], x: e.clientX, y: e.clientY, moved: false };
 });
 
 ink.addEventListener('pointermove', (e) => {
+  if (!current) state.turnTo = e.pointerType == 'mouse' ? (e.clientX / view.width - 0.5) * -0.22 : 0;
+  if (thicket.open) {
+    pull.move(e);
+    return;
+  }
   if (!current) {
-    state.turnTo = e.pointerType == 'mouse' ? (e.clientX / view.width - 0.5) * -0.22 : 0;
     ink.style.cursor = overSun(e) ? 'pointer' : '';
     return;
   }
@@ -520,6 +500,7 @@ ink.addEventListener('pointermove', (e) => {
 });
 
 const lift = (e) => {
+  if (thicket.open) pull.up(e);
   if (!current || e.pointerId !== current.id) return;
   const { moved, points } = current;
   current = null;
@@ -565,7 +546,12 @@ $('go').onclick = () => {
 $('undo').onclick = undo;
 $('sun').onclick = nextSeason;
 
-$('why').onclick = () => $('sums').showModal();
+$('why').onclick = () => {
+  $('sums').showModal();
+  // the thicket has a part of its own
+  if (thicket.open) $('about-thicket').scrollIntoView();
+  else $('about-thicket').parentElement.scrollTop = 0;
+};
 for (const box of document.querySelectorAll('dialog')) {
   box.querySelector('.shut').onclick = () => box.close();
   box.onclick = (e) => {
@@ -576,6 +562,11 @@ for (const box of document.querySelectorAll('dialog')) {
 addEventListener('keydown', (e) => {
   const { tagName } = e.target;
   if (document.querySelector('dialog[open]') || tagName == 'SELECT' || tagName == 'INPUT') return;
+  if (thicket.open) {
+    if (e.key == 'ArrowLeft') goAlong(thicket.chosen - 1);
+    if (e.key == 'ArrowRight') goAlong(thicket.chosen + 1);
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key == 'z') {
     e.preventDefault();
     undo();
@@ -677,7 +668,7 @@ $('many').addEventListener('change', () => {
 
 /* ---------- remembering your tree ---------- */
 
-// It stays in this browser. Nothing is sent anywhere.
+// This stays in the browser. A drawing only goes to the server once you've planted it (see store.js).
 const MEMORY = 'return-thicket-1';
 let started = false;
 
@@ -728,6 +719,7 @@ async function picture() {
 
   // the person
   const you = $('you').cloneNode(true);
+  you.querySelectorAll('#can, #drops').forEach((thing) => thing.remove()); // style.css hides them here
   you.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   you.setAttribute('width', 70);
   you.setAttribute('height', 172);
@@ -796,9 +788,8 @@ $('save').onclick = async () => {
 // Moves a value towards a target, quickly at first and then slower.
 const towards = (value, target, speed, dt) => value + (target - value) * (1 - Math.exp(-dt * speed));
 
-function tick(dt) {
-  state.time += dt;
-
+// What's going on in the view with the drawing.
+function tickAnswer(dt) {
   const { hand } = state;
   if (hand) {
     hand.time += dt;
@@ -855,6 +846,16 @@ function tick(dt) {
 
   swingTag(dt);
 
+  const top = tree ? tree.height * Math.max(state.growth, 1e-4) ** 0.62 * view.scale : 0;
+  const crowded = tree && top > view.ground - view.words - 4;
+  state.mist = towards(state.mist, crowded ? 1 : 0, 5, dt);
+}
+
+function tick(dt) {
+  state.time += dt;
+  if (thicket.open) tickThicket(dt);
+  else tickAnswer(dt);
+
   // two quick years go by while the tree grows, and end in the season they began
   if (state.settled !== state.heading && state.mode != 'grow')
     state.settled = Math.min(state.heading, state.settled + dt * 0.46);
@@ -862,9 +863,6 @@ function tick(dt) {
   state.season = state.settled + years;
 
   state.turn = towards(state.turn, state.turnTo, 2, dt);
-  const top = tree ? tree.height * Math.max(state.growth, 1e-4) ** 0.62 * view.scale : 0;
-  const crowded = tree && top > view.ground - view.words - 4;
-  state.mist = towards(state.mist, crowded ? 1 : 0, 5, dt);
 }
 
 let last = 0;
@@ -884,6 +882,7 @@ function measure() {
   fitMenus();
   layout();
   state.small = '';
+  if (thicket.open) arrangeThicket();
   paint();
   place();
 }
@@ -944,7 +943,7 @@ function start() {
     $('head').inert = true;
     write('big', 'No WebGL here');
     write('sub', 'This page needs a browser with graphics switched on.');
-    for (const id of ['ink', 'sun', 'you', 'dial', 'save', 'right']) $(id).setAttribute('hidden', '');
+    for (const id of ['ink', 'sun', 'you', 'dial', 'save', 'mine', 'right']) $(id).setAttribute('hidden', '');
     return;
   }
   makeGL();
@@ -973,6 +972,9 @@ function start() {
   new ResizeObserver(measure).observe(stage);
   document.fonts.ready.then(measure);
   requestAnimationFrame(frame);
+
+  thicket.email = recallText(LOGIN);
+  if (location.hash == '#thicket') visitThicket();
 }
 
 start();

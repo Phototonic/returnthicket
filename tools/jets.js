@@ -1,11 +1,11 @@
 'use strict';
 
-// Adds up a year of flights for everyone in js/jets.js, and prints the figures that belong in there.
+// Adds up a year of flights for everyone in public/js/jets.js, and prints the figures that belong in there.
 //
 // 1. Download the zip from https://doi.org/10.5281/zenodo.24051265 (2.6 GB) and unzip it.
 // 2. node tools/jets.js the/unzipped/folder
 //
-// It only prints. Someone has to read the results before they go in js/jets.js, because jets get sold
+// It only prints. Someone has to read the results before they go in public/js/jets.js, because jets get sold
 // and people start hiding them. Both show up in the months.
 
 const fs = require('node:fs');
@@ -13,7 +13,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 
 const folder = process.argv[2];
-const page = fs.readFileSync(path.join(__dirname, '..', 'js', 'jets.js'), 'utf8');
+const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'jets.js'), 'utf8');
 const JET_SET = new Function(`${page}\nreturn JET_SET;`)();
 
 (async () => {

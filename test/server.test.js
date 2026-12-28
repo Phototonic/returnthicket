@@ -1,0 +1,271 @@
+'use strict';
+
+// Checks the server that keeps the trees. No browser needed, and no Cloudflare either.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { database, settings, worker } = require('./local.js');
+
+const DAY = 24 * 60 * 60 * 1000;
+const drawing = { strokes: [[[0, 0.1], [0.05, 6]], [[-2, 6], [0, 11], [2, 6]]], floor: 0.1 }; // prettier-ignore
+const email = 'someone@example.com';
+
+// A server of its own for every test.
+function start(extra) {
+  const env = { ...settings(database()), ...extra };
+  const send = async (what, details, options) => {
+    const body = typeof details == 'string' ? details : JSON.stringify(details);
+    const headers = { 'CF-Connecting-IP': '192.0.2.1' };
+    const request = new Request(`https://example.com${what}`, { method: 'POST', headers, body, ...options });
+    const answer = await (await worker).fetch(request, env);
+    const text = await answer.text();
+    return { status: answer.status, ...(text.startsWith('{') ? JSON.parse(text) : { text }) };
+  };
+  const ask = (what, details) => send(`/api/${what}`, { email, ...details });
+  const plant = (details) => ask('plant', { id: randomUUID(), drawing, trees: 5, ...details });
+  const owe = (details) => ask('owe', { id: randomUUID(), kind: 'fly', kg: 770, ...details });
+  const nightly = async () => (await worker).scheduled({}, env);
+  const rows = (table) => env.DB.db.prepare(`SELECT * FROM ${table}`).all();
+  return { env, send, ask, plant, owe, nightly, rows };
+}
+
+test('plants trees, and finds them again however the email is typed', async () => {
+  const { ask, plant } = start();
+  assert.deepEqual(await ask('open').then(({ now, ...rest }) => rest), {
+    status: 200,
+    groves: [],
+    tab: [],
+    removed: [],
+  });
+  const id = randomUUID();
+  const before = Date.now();
+  const planted = await plant({ id, trees: 20 });
+  assert.equal(planted.status, 200);
+  const [grove] = planted.groves;
+  assert.ok(grove.planted >= before && grove.planted <= Date.now());
+  assert.deepEqual(JSON.parse(grove.drawing), drawing);
+  assert.deepEqual(
+    { ...grove, drawing: null, planted: null },
+    { id, drawing: null, trees: 20, planted: null, name: '', waterings: 0, watered: '', removed: null },
+  );
+  for (const typed of ['Someone@Example.com', '  someone@example.com ', 'ｓomeone@example.com'])
+    assert.equal((await ask('open', { email: typed })).groves[0].id, id);
+  assert.equal((await ask('open', { email: 'somebody@example.com' })).groves.length, 0);
+});
+
+test('never keeps the email, or where anybody flew', async () => {
+  const one = start();
+  await one.plant();
+  await one.owe({ name: 'London to New York' });
+  const kept = JSON.stringify([one.rows('groves'), one.rows('tab')]);
+  assert.ok(!/someone|example|London|New York/i.test(kept));
+  assert.match(one.rows('tab')[0].owner, /^[0-9a-f]{64}$/);
+  // with another key the same email turns into something else
+  const other = start({ EMAIL_KEY: 'another one' });
+  await other.plant();
+  assert.notEqual(other.rows('groves')[0].owner, one.rows('groves')[0].owner);
+});
+
+test('doesn’t plant twice when something is sent twice', async () => {
+  const { plant, owe } = start();
+  const id = randomUUID();
+  await plant({ id });
+  assert.equal((await plant({ id })).groves.length, 1);
+  const flight = randomUUID();
+  await owe({ id: flight });
+  assert.equal((await owe({ id: flight })).tab.length, 1);
+});
+
+test('names trees and waters them once a day', async () => {
+  const { ask, plant } = start();
+  const id = randomUUID();
+  await plant({ id });
+  const care = (change) => ask('care', { id, ...change });
+  assert.equal((await care({ name: '  The \n Baggage ' })).groves[0].name, 'The Baggage');
+  const day = (ahead) => new Date(Date.now() + ahead * DAY).toISOString().slice(0, 10);
+  assert.equal((await care({ water: day(0) })).groves[0].waterings, 1);
+  assert.equal((await care({ water: day(0) })).groves[0].waterings, 1);
+  const [grove] = (await care({ water: day(1) })).groves; // it's tomorrow already in New Zealand
+  assert.equal(grove.waterings, 2);
+  assert.equal(grove.watered, day(1));
+  assert.equal((await care({ water: day(0) })).groves[0].waterings, 2);
+  for (const wrong of [day(40), day(-3), 'today', '2027-13-45', 5]) {
+    const { status, error } = await care({ water: wrong });
+    assert.equal(status, 400);
+    assert.ok(error);
+  }
+  assert.equal((await care({ name: 'Nineteen letters ah' })).status, 400);
+  assert.equal((await care({})).status, 400);
+});
+
+test('leaves other people’s trees alone', async () => {
+  const { ask, plant, owe } = start();
+  const id = randomUUID();
+  const flight = randomUUID();
+  await plant({ id });
+  await owe({ id: flight });
+  const stranger = { email: 'stranger@example.com' };
+  await ask('care', { ...stranger, id, name: 'Mine' });
+  await ask('care', { ...stranger, id, remove: true });
+  await ask('care', { ...stranger, id: flight, remove: true });
+  await ask('forget', stranger);
+  const { groves, tab, removed } = await ask('open');
+  assert.equal(groves[0].name, '');
+  assert.equal(tab.length, 1);
+  assert.equal(removed.length, 0);
+});
+
+test('keeps what was taken out for 30 days, and then deletes it', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 1) });
+  const { ask, plant, owe, nightly, rows } = start();
+  const [trees, flight, other] = [randomUUID(), randomUUID(), randomUUID()];
+  await plant({ id: trees });
+  await owe({ id: flight });
+  await owe({ id: other });
+  await ask('care', { id: trees, remove: true });
+  let now = await ask('care', { id: flight, remove: true });
+  assert.equal(now.groves.length, 0);
+  assert.deepEqual(now.tab.map(({ id }) => id), [other]); // prettier-ignore
+  assert.deepEqual(now.removed.map(({ id }) => id).sort(), [trees, flight].sort());
+  assert.equal(now.removed.find(({ id }) => id == trees).drawing, null, 'no need to send the drawing');
+
+  t.mock.timers.tick(29 * DAY);
+  await nightly();
+  now = await ask('care', { id: trees, remove: false });
+  assert.equal(now.groves.length, 1);
+  assert.deepEqual(JSON.parse(now.groves[0].drawing), drawing);
+
+  t.mock.timers.tick(2 * DAY);
+  assert.equal((await ask('open')).removed.length, 0);
+  await nightly();
+  assert.deepEqual(rows('tab').map(({ id }) => id), [other]); // prettier-ignore
+  const late = await ask('care', { id: flight, remove: false });
+  assert.equal(late.status, 410);
+  assert.match(late.error, /for good/);
+});
+
+test('forgets everything when asked', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 1) });
+  const { ask, plant, owe, nightly, rows } = start();
+  await plant();
+  await plant();
+  await owe();
+  await plant({ email: 'stranger@example.com' });
+  const { groves, tab, removed } = await ask('forget');
+  assert.deepEqual([groves.length, tab.length, removed.length], [0, 0, 3]);
+  t.mock.timers.tick(31 * DAY);
+  await nightly();
+  assert.equal(rows('groves').length, 1, 'only the stranger’s');
+  assert.equal(rows('tab').length, 0);
+});
+
+test('says so when there’s no more room', async () => {
+  const { LIMITS } = await import('../server/worker.mjs');
+  const { ask, plant, owe } = start();
+  const ids = Array.from({ length: LIMITS.MOST_GROVES }, () => randomUUID());
+  for (const id of ids) assert.equal((await plant({ id })).status, 200);
+  let full = await plant();
+  assert.equal(full.status, 409);
+  assert.match(full.error, /no room/);
+  await ask('care', { id: ids[0], remove: true });
+  assert.equal((await plant()).status, 200);
+  full = await ask('care', { id: ids[0], remove: false });
+  assert.equal(full.status, 409);
+  assert.match(full.error, /no room/);
+  for (let i = 0; i < LIMITS.MOST_ON_TAB; i++) await owe();
+  full = await owe();
+  assert.equal(full.status, 409);
+  assert.match(full.error, /holiday at home/);
+  assert.equal((await ask('open')).tab.length, LIMITS.MOST_ON_TAB);
+});
+
+test('turns down nonsense', async () => {
+  const { send, ask, plant, owe, rows } = start();
+  const huge = { ...drawing, strokes: [Array.from({ length: 4000 }, (_, i) => [i / 7, 1.123])] };
+  const nonsense = [
+    ask('open', { email: 'not an email' }),
+    ask('open', { email: undefined }),
+    ask('open', { email: { a: 1 } }),
+    ask('open', { email: `${'a'.repeat(300)}@example.com` }),
+    plant({ id: 'mine' }),
+    plant({ id: undefined }),
+    plant({ trees: 0 }),
+    plant({ trees: 1.5 }),
+    plant({ trees: 501 }),
+    plant({ trees: '5' }),
+    plant({ drawing: undefined }),
+    plant({ drawing: { strokes: [], floor: 0 } }),
+    plant({ drawing: { strokes: 'a tree', floor: 0 } }),
+    plant({ drawing: { strokes: [[[1, 2, 3]]], floor: 0 } }),
+    plant({ drawing: { strokes: [[[1, '2']]], floor: 0 } }),
+    plant({ drawing: { strokes: drawing.strokes } }),
+    plant({ drawing: huge }),
+    owe({ kg: -5 }),
+    owe({ kg: 0.5 }),
+    owe({ kg: 1e9 }),
+    owe({ kind: 'sail' }),
+    ask('care', { id: "' OR 1=1 --", remove: true }),
+    ask('care', { id: randomUUID(), name: 5 }),
+    send('/api/open', 'hello'),
+    send('/api/open', '[]'),
+    send('/api/open', 'null'),
+    send('/api/open', ''),
+  ];
+  for (const [i, answer] of (await Promise.all(nonsense)).entries()) {
+    assert.equal(answer.status, 400, `number ${i}: ${JSON.stringify(answer)}`);
+    assert.ok(answer.error, `number ${i} says what's wrong`);
+  }
+  assert.equal((await send('/api/open', `"${'a'.repeat(1e6)}"`)).status, 413);
+  assert.equal(rows('groves').length + rows('tab').length, 0);
+});
+
+test('has nothing else to offer', async () => {
+  const { send } = start();
+  const nowhere = ['/api/', '/api/nothing', '/api/open/more', '/api/constructor', '/api/toString', '/open'];
+  for (const where of nowhere) assert.equal((await send(where, {})).status, 404, where);
+  assert.equal((await send('/api/open', undefined, { method: 'GET', body: undefined })).status, 404);
+});
+
+test('slows people down', async () => {
+  let left = 2;
+  const asked = [];
+  const LIMIT = {
+    async limit({ key }) {
+      asked.push(key);
+      return { success: left-- > 0 };
+    },
+  };
+  const { ask } = start({ LIMIT });
+  assert.equal((await ask('open')).status, 200);
+  assert.equal((await ask('open')).status, 200);
+  const third = await ask('open');
+  assert.equal(third.status, 429);
+  assert.match(third.error, /in a minute/);
+  assert.deepEqual(new Set(asked), new Set(['192.0.2.1']));
+});
+
+test('keeps quiet about what broke', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const broken = { prepare: () => ({ bind: () => ({}) }), batch: () => Promise.reject(Error('secret plan')) };
+  for (const extra of [{ DB: broken }, { EMAIL_KEY: '' }]) {
+    const { status, error } = await start(extra).ask('open');
+    assert.equal(status, 500);
+    assert.match(error, /Something broke on our side/);
+  }
+  assert.equal(log.mock.callCount(), 2);
+  assert.match(log.mock.calls[0].arguments[0], /secret plan/, 'it does go in the log');
+  assert.ok(!log.mock.calls.some(({ arguments: [line] }) => line.includes('someone')), 'without the email');
+});
+
+test('has the same limits as the page', async () => {
+  const { LIMITS } = await import('../server/worker.mjs');
+  const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', name), 'utf8');
+  const page = read('store.js') + read('shaders.js') + read('scene.js') + read('state.js');
+  for (const [name, limit] of Object.entries(LIMITS)) {
+    const there = page.match(new RegExp(`^const ${name} = (\\d+);`, 'm'))?.[1];
+    assert.equal(Number(there), limit, name);
+  }
+});
