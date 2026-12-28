@@ -6,8 +6,18 @@
   <title>Return Thicket</title>
   <meta name="description" content="Doodle a tree, watch a real-looking one grow into its shape, and see which year it would finish soaking up a flight, 10,000 km of driving or a year of living.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Sans&family=Hedvig+Letters+Serif:opsz@12..24&display=swap">
+
+  <!-- what other sites and apps show when somebody shares a link to this page -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://returnthicket.com/">
+  <meta property="og:title" content="Return Thicket">
+  <meta property="og:description" content="Doodle a tree, and see which year it would finish soaking up your flight.">
+  <meta property="og:image" content="https://returnthicket.com/link.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A leafy tree on a hill at sunset with a hand-drawn outline around it, and a plane flying past. It says: Draw a tree to soak up your flight.">
+  <meta name="twitter:card" content="summary_large_image">
+
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -63,6 +73,14 @@
       <span id="trip">
         <span>from <button id="from" type="button" aria-haspopup="dialog"></button></span>
         <span>to <button id="to" type="button" aria-haspopup="dialog"></button></span>
+        <span>in
+          <select id="seat" aria-label="Seat">
+            <option value="economy">economy</option>
+            <option value="premium">premium economy</option>
+            <option value="business">business class</option>
+            <option value="first">first class</option>
+          </select>
+        </span>
       </span>
       <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
       <span id="flyer" hidden>courtesy of <select id="who" aria-label="Whose jets"></select></span>
@@ -258,7 +276,7 @@
     </button>
   </header>
   <div>
-    <p id="next-flight">Add a return flight from <button id="tab-from" type="button" aria-haspopup="dialog"></button> to <button id="tab-to" type="button" aria-haspopup="dialog"></button></p>
+    <p id="next-flight">Add a return flight from <button id="tab-from" type="button" aria-haspopup="dialog"></button> to <button id="tab-to" type="button" aria-haspopup="dialog"></button> <span>in <select id="tab-seat" aria-label="Seat"></select></span></p>
     <p class="oops" role="alert"></p>
     <button id="put-on" class="main" type="button"></button>
     <div id="so-far">
@@ -359,32 +377,34 @@
     <p class="note">Share of its CO₂ a tree has soaked up at each point in its growing life.</p>
 
     <h3>How fast it grows</h3>
-    <p>A broadleaf trunk gets about 1.5 to 2 cm bigger around every year, or <a href="https://rfs.org.uk/learning/tremendous-trees/tree-age/">nearer 2.5 cm out in the open</a>, where it has room to spread. So wide crowns get the fast pace here and skinny ones the slow pace. That's this page's shortcut, not a law of nature. Wide trees finish sooner, but they need more land.</p>
+    <p>A broadleaf trunk gets about 1.5 to 2 cm bigger around every year, or <a href="https://rfs.org.uk/learning/tremendous-trees/tree-age/">nearer 2.5 cm out in the open</a>, where it has room to spread. So wide crowns get the fast pace here and skinny ones the slow pace. That’s this page’s shortcut, not a law of nature. Wide trees finish sooner, but they need more land.</p>
 
     <h3>What it has to soak up</h3>
-    <p>Flights are one economy seat, there and back, with no stops. The page works out the real distance between the two airports, and turns it into CO₂ with the UK government's rates per km for 2026, <a href="https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/">republished here</a>. Those only come in short, medium and long, so it blends them to suit the distance. Short hops are the worst per km, because so much of the flight is take-off and climbing. Contrails and other effects add about 70% more warming. They're left out because no tree can soak up a contrail.</p>
+    <p>Flights are one seat, there and back, with no stops. The page works out the real distance between the two airports, and turns it into CO₂ with <a href="https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026">the UK government’s rates per km for 2026</a>. Those only come in short, medium and long, so it blends them to suit the distance. Short hops are the worst per km, because so much of the flight is take-off and climbing. Contrails and other effects add about 70% more warming. They’re left out because no tree can soak up a contrail.</p>
+    <p>The rates also go by how much room you take up. On a long flight a first class seat counts for four in economy, a business class one for nearly three and premium economy for 1.6. On a medium one, business and first both count for one and a half. On the shortest hops nobody gets much more room than anyone else, so every seat counts the same.</p>
     <p>Driving is <a href="https://bloccarbon.com/factors/average-car">the average British car</a>. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
-    <p>For nearly half the countries, such as <span id="example">Iceland</span>, the source leaves the imports out, so the figure is only the CO₂ released inside the country. That's usually too low. Where both figures exist, counting imports makes about three in four of them higher.</p>
+    <p>For nearly half the countries, such as <span id="example">Iceland</span>, the source leaves the imports out, so the figure is only the CO₂ released inside the country. That’s usually too low. Where both figures exist, counting imports makes about three in four of them higher.</p>
 
     <h3>Planting real ones</h3>
-    <p>The tag on your tree opens a basket at <a href="https://onetreeplanted.org/">One Tree Planted</a>, a US charity that plants a tree for every dollar. It <a href="https://onetreeplanted.org/pages/faq">keeps an eye on each site for three years</a> but doesn't publish how many trees survive. Plenty won't. Across <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948">176 planted sites in tropical Asia</a>, 18% of the young trees were dead after a year and 44% after five. So plant some because more trees are a good thing, not because it makes the flight go away.</p>
+    <p>The tag on your tree opens a basket at <a href="https://onetreeplanted.org/">One Tree Planted</a>, a US charity that plants a tree for every dollar. It <a href="https://onetreeplanted.org/pages/faq">keeps an eye on each site for three years</a> but doesn’t publish how many trees survive. Plenty won’t. Across <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948">176 planted sites in tropical Asia</a>, 18% of the young trees were dead after a year and 44% after five. So plant some because more trees are a good thing, not because it makes the flight go away.</p>
 
     <h3 id="about-thicket">Your thicket</h3>
     <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
-    <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. And it ticks evenly all year, although real trees take the winter off. Watering them does nothing for the CO₂. You do get flowers.</p>
+    <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. Watering them does nothing for the CO₂. You do get flowers.</p>
+    <p>They keep the hours of real trees, going by the time and the season where you are. The number climbs by day, slips back a little at night and hardly moves in winter. That comes from <a href="https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004">a tower in an oak and maple forest in Massachusetts</a>, which has followed what the leaves take in, hour by hour, since 1991. Trees breathe <a href="https://doi.org/10.1093/treephys/tpz034">a bit over half of that</a> back out, day and night. The tower can’t tell their breath from the soil’s, so that part is worked out instead of measured. Whatever the season, a whole year adds up to a whole year.</p>
     <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look. It gets dark at eight in the evening.</p>
     <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted and when, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
 
     <h3>Private jets</h3>
-    <p>The flights come from <a href="https://doi.org/10.5281/zenodo.24051265">an open record of the world's private jets</a>, kept by the people behind <a href="https://www.nature.com/articles/s43247-024-01775-z">this study</a>. It works out the CO₂ from how long each jet was in the air. Which jets are whose comes from press reports and aircraft registers, and nobody outside knows who was on board.</p>
-    <p>Trackers miss some flights, so the real totals are probably higher. Each figure is from the latest year with a decent record. Taylor Swift's is an old one because those jets have been dropping off the record for months at a time since. The biggest jets, like Donald Trump's and Drake's, aren't in it at all.</p>
+    <p>The flights come from <a href="https://doi.org/10.5281/zenodo.24051265">an open record of the world’s private jets</a>, kept by the people behind <a href="https://www.nature.com/articles/s43247-024-01775-z">this study</a>. It works out the CO₂ from how long each jet was in the air. Which jets are whose comes from press reports and aircraft registers, and nobody outside knows who was on board.</p>
+    <p>Trackers miss some flights, so the real totals are probably higher. Each figure is from the latest year with a decent record. Taylor Swift’s is an old one because those jets have been dropping off the record for months at a time since. The biggest jets, like Donald Trump’s and Drake’s, aren’t in it at all.</p>
     <p>The bill uses US$25 a tonne, which is in between <a href="https://www.sylvera.com/blog/q2-2026-carbon-data-snapshot">two</a> <a href="https://www.kyroq.com/insights/carbon-credit-prices-2026/">prices</a> from 2026 for well-rated tree-planting credits. Machines cost <a href="https://www.insurancejournal.com/news/international/2025/05/22/824741.htm">about US$1,000 a tonne</a>.</p>
 
-    <h3>What it can't tell you</h3>
-    <p>Real trees vary wildly and plenty die young, so treat the year as a rough guide. A tree also only holds CO₂ while it's standing. Burn it, or let it rot, and most of it goes back up.</p>
-    <p class="note">The seasons are only for looks. Tap the sun to change them.</p>
+    <h3>What it can’t tell you</h3>
+    <p>Real trees vary wildly, so every date comes with a give or take of a third. Out of thousands of <a href="https://doi.org/10.2737/RDS-2016-0005">street trees in the US</a>, two in three are as thick as a typical one that’s between 31% younger and 43% older. <a href="https://doi.org/10.5281/zenodo.3983644">Forests growing back</a> give about the same answer. That still leaves one in three outside of it, and it doesn’t count fires, droughts or chainsaws. A tree also only holds CO₂ while it’s standing. Burn it, or let it rot, and most of it goes back up.</p>
+    <p class="note">Tap the sun to change the season. That’s only for looks. Your thicket starts out in the one you’re really having.</p>
     <p class="tiny">Dry weight above ground is 0.016 × (height × crown width)<sup>2.013</sup> kg, corrected for scatter. Roots add <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/">24%</a>, 47% of dry wood is carbon, and each kilo of carbon came from 3.67 kg of CO₂.</p>
-    <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand. The record of private jets is by Gössling, Humpe and Leitão (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), added up for this page.</p>
+    <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand. The record of private jets is by Gössling, Humpe and Leitão (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), added up for this page. The one of forests growing back is by <a href="https://doi.org/10.1038/s41586-020-2686-x">Cook-Patton and others</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
   </div>
 </dialog>
 
@@ -394,6 +414,7 @@
 <script src="js/cities.js"></script>
 <script src="js/places.js"></script>
 <script src="js/tree.js"></script>
+<script src="js/hours.js"></script>
 <script src="js/animals.js"></script>
 <script src="js/state.js"></script>
 <script src="js/shaders.js"></script>

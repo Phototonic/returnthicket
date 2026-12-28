@@ -9,11 +9,13 @@ const path = require('node:path');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
 const site = (...file) => read('public', ...file);
-const code = ['data', 'jets', 'cities', 'places', 'tree'].map((name) => site('js', `${name}.js`)).join('\n');
+const files = ['data', 'jets', 'cities', 'places', 'tree', 'hours'];
+const code = files.map((name) => site('js', `${name}.js`)).join('\n');
 const page = new Function(`${code}
   return { AIRPORTS, CITIES, CO2_PER_KG, CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, DOODLES, LATE,
-    JET_SET, SURVIVORS, bounds, distance, findCities, flightKg, girthPerYear, growShape, isShared, lived,
-    plain, seeded, soaked, soakedUp, treesShort, trunkCm, woodKg, yearsToSoak };`)();
+    JET_SET, SEATS, SURVIVORS, almanac, bounds, distance, findCities, flightKg, girthPerYear, growShape,
+    isShared, leeway, lived, pace, plain, seasonAt, seeded, soaked, soakedUp, treesShort, trunkCm, wakesIn,
+    woodKg, workDone, yearsToSoak, yearsWorked };`)();
 
 const flat = () => 0;
 const near = (actual, expected, within) =>
@@ -85,6 +87,26 @@ test('flights use the UK rates, and a longer one never comes out cleaner', () =>
   }
 });
 
+test('a better seat makes more CO₂, except on a short hop', () => {
+  const seats = Object.keys(page.SEATS);
+  assert.deepEqual(seats, ['economy', 'premium', 'business', 'first']);
+  for (const seat of seats) {
+    assert.equal(page.flightKg(400, seat), page.flightKg(400), 'they all have about the same room');
+    for (let km = 20; km < 20000; km += 10)
+      assert.ok(page.flightKg(km, seat) > page.flightKg(km - 10, seat), `${seat}: ${km} km`);
+  }
+  near(page.flightKg(1500, 'business'), 1500 * 0.11152, 0.01);
+  near(page.flightKg(9000, 'premium'), 9000 * 0.11081, 0.01);
+  near(page.flightKg(9000, 'business'), 9000 * 0.20083, 0.01);
+  near(page.flightKg(9000, 'first'), 9000 * 0.27701, 0.01);
+  // what "How it works" says
+  const economies = (km, seat) => page.flightKg(km, seat) / page.flightKg(km);
+  near(economies(9000, 'first'), 4, 0.01);
+  near(economies(9000, 'business'), 2.9, 0.01);
+  near(economies(9000, 'premium'), 1.6, 0.01);
+  for (const seat of ['business', 'first']) near(economies(1500, seat), 1.5, 0.01);
+});
+
 test('the bars in "How it works" match the sums', () => {
   const bars = [...site('index.html').matchAll(/--share: ([\d.]+)%"><\/i><b>(\d+)%<\/b>/g)];
   assert.equal(bars.length, 4);
@@ -121,8 +143,8 @@ test('planted trees soak up more every year until they’re grown, and never mor
 test('finds the year it’s all paid off', () => {
   const [one, two] = page.DOODLES.map((doodle) => page.growShape(doodle, flat));
   const lots = [
-    { tree: one, trees: 3, age: 4 },
-    { tree: two, trees: 20, age: 0 },
+    { tree: one, trees: 3, worked: 4 },
+    { tree: two, trees: 20, worked: 0 },
   ];
   const all = 3 * page.soaked(one, 100) + 20 * page.soaked(two, 100);
   near(page.soakedUp(lots, 0), 3 * page.soaked(one, 4), 1e-9);
@@ -130,7 +152,7 @@ test('finds the year it’s all paid off', () => {
   for (const kg of [100, 1240, all * 0.5, all * 0.999]) {
     const years = page.yearsToSoak(lots, kg);
     near(page.soakedUp(lots, years), kg, kg * 1e-6);
-    const more = [...lots, { tree: one, trees: 1, age: 0 }];
+    const more = [...lots, { tree: one, trees: 1, worked: 0 }];
     assert.ok(page.yearsToSoak(more, kg) < years, 'another tree always helps');
     assert.ok(page.yearsToSoak(lots, kg * 1.01) > years || kg > all * 0.99, 'another flight never does');
   }
@@ -141,16 +163,87 @@ test('finds the year it’s all paid off', () => {
 
 test('knows how many trees are missing', () => {
   const [one, two] = page.DOODLES.map((doodle) => page.growShape(doodle, flat));
-  const lots = [{ tree: one, trees: 3, age: 4 }];
+  const lots = [{ tree: one, trees: 3, worked: 4 }];
   assert.equal(page.treesShort(lots, 1000, two), 0);
   assert.equal(page.treesShort([], 1, two), 1);
   for (const kg of [5000, 128000]) {
     const short = page.treesShort(lots, kg, two);
-    const plant = (trees) => [...lots, { tree: two, trees, age: 0 }];
+    const plant = (trees) => [...lots, { tree: two, trees, worked: 0 }];
     assert.ok(page.yearsToSoak(plant(short), kg) < Infinity, 'that’s enough');
     assert.equal(page.yearsToSoak(plant(short - 1), kg), Infinity, 'and one fewer isn’t');
     assert.equal(page.treesShort(plant(short - 1), kg, two), 1);
   }
+});
+
+test('says how far off the year could be', () => {
+  const [one, two] = page.DOODLES.map((doodle) => page.growShape(doodle, flat));
+  // about a third of the wait, for trees that have only just gone in
+  const fresh = [{ tree: one, trees: 5, worked: 0 }];
+  const wait = page.yearsToSoak(fresh, 770);
+  near(page.leeway(fresh, 770) / wait, 1 / 3, 0.03);
+  // what they have done already isn't in doubt
+  const older = [...fresh, { tree: two, trees: 5, worked: 12 }];
+  assert.ok(page.leeway(older, 770) < page.leeway(fresh, 770));
+  near(page.leeway([{ tree: one, trees: 100, worked: 40 }], 770), 0, 1e-6); // paid off already
+});
+
+const [north, south, tropics] = [51, -37, 1].map(page.almanac);
+const on = (month, day, hour = 12, year = 2027) => new Date(year, month - 1, day, hour).getTime();
+
+test('trees work by day, slip back at night and do next to nothing in winter', () => {
+  for (const [name, months, summer, winter] of [
+    ['north', north, 7, 1],
+    ['south', south, 1, 7],
+  ]) {
+    assert.ok(page.pace(on(summer, 10), months) > 8, `${name}: a summer’s day`);
+    const night = page.pace(on(summer, 10, 23), months);
+    assert.ok(night < -2 && night > -5, `${name}: a summer’s night`);
+    for (const hour of [0, 6, 12, 18]) near(page.pace(on(winter, 10, hour), months), 0, 0.25);
+    const [asleep, up] = [on(winter, 10), on(summer, 10)];
+    assert.ok(months[winter - 1].share < 0.01 && months[summer - 1].share > 0.2, name);
+    assert.equal(page.wakesIn(up, months), null, `${name}: they’re up`);
+    assert.equal(page.wakesIn(asleep, months), name == 'north' ? 3 : 9, `${name}: in April, or October`);
+  }
+  // about a third of what they gain by day is gone again by the morning
+  const [dawn, dusk, next] = [on(7, 10, 6), on(7, 10, 18), on(7, 11, 6)].map((t) => page.workDone(t, north));
+  near((dusk - next) / (dusk - dawn), 0.32, 0.02);
+
+  const all = tropics.map(({ share }) => share);
+  assert.ok(Math.max(...all) / Math.min(...all) < 1.15, 'only the months differ in length');
+  assert.ok(all.every((_, i) => page.wakesIn(on(i + 1, 10), tropics) == null));
+});
+
+test('whatever the season, a year of work is a year of work', () => {
+  const random = page.seeded(3);
+  for (const months of [north, south, tropics]) {
+    const shares = months.map(({ share }) => share);
+    near(shares.reduce((a, b) => a + b), 1, 1e-9); // prettier-ignore
+    let last = page.workDone(on(1, 1, 0), months);
+    assert.equal(last, 2027);
+    near(page.workDone(on(12, 31, 24) - 1, months), 2028, 1e-6);
+    for (let i = 0; i < 400; i++) {
+      const planted = on(1, 1 + 365 * random(), 24 * random());
+      const later = new Date(planted);
+      later.setFullYear(2037);
+      near(page.yearsWorked(planted, later.getTime(), months), 10, 0.02);
+      // and they never start out by losing something
+      for (const hours of [0, 1, 6, 12, 40]) {
+        const worked = page.yearsWorked(planted, planted + hours * 3.6e6, months);
+        assert.ok(worked >= 0 && worked < 0.03, `${new Date(planted)}, ${hours} hours on: ${worked}`);
+      }
+      assert.equal(page.yearsWorked(planted, planted - 6e4, months), 0, 'two clocks can disagree');
+    }
+  }
+  const evening = on(7, 10, 22);
+  assert.equal(page.yearsWorked(evening, on(7, 11, 4), north), 0, 'planted in the evening');
+  assert.ok(page.yearsWorked(evening, on(7, 11, 9), north) > 0.0005, 'at work in the morning');
+});
+
+test('knows which season it is where you are', () => {
+  const seasons = (lat) => Array.from({ length: 12 }, (_, i) => page.seasonAt(on(i + 1, 15), lat)).join('');
+  assert.equal(seasons(51), '330001112223');
+  assert.equal(seasons(-37), '112223330001');
+  assert.equal(seasons(1), '111111111111');
 });
 
 test('the private jets make sense', () => {
@@ -378,6 +471,30 @@ test('every animal has a story, a source for it, and somewhere to be', () => {
       assert.ok(!/undefined|NaN|false|'/.test(line), `${name}: ${line}`);
     }
   }
+});
+
+test('everything the page loads is its own, and the picture for links is there', () => {
+  const html = site('index.html');
+  const loaded = [
+    ...[...html.matchAll(/<link [^>]*href="([^"]+)"/g), ...html.matchAll(/<script src="([^"]+)"/g)],
+    ...site('style.css').matchAll(/url\('([^']+)'\)/g),
+  ].map(([, file]) => file);
+  assert.ok(loaded.length > 18 && loaded.some((file) => file.endsWith('.woff2')));
+  for (const file of loaded) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', file)), file);
+  assert.match(site('fonts', 'OFL.txt'), /Hedvig Letters[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+
+  const about = (name) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)">`))[1];
+  assert.equal(about('og:title'), 'Return Thicket');
+  assert.equal(about('og:image'), `${about('og:url')}link.jpg`);
+  assert.ok(about('og:description').length < 100 && about('og:image:alt').length < 200);
+  assert.equal(about('twitter:card'), 'summary_large_image');
+  const picture = fs.readFileSync(path.join(__dirname, '..', 'public', 'link.jpg'));
+  assert.ok(picture.length < 300000, 'some apps skip a bigger one');
+  const size = picture.indexOf(Buffer.from([0xff, 0xc0])) + 5; // where a JPEG says how big it is
+  assert.deepEqual(
+    [picture.readUInt16BE(size + 2), picture.readUInt16BE(size)],
+    [+about('og:image:width'), +about('og:image:height')],
+  );
 });
 
 test('nothing drawn grows nothing', () => {

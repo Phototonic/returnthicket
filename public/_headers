@@ -1,0 +1,8 @@
+# The typefaces come along with the page, or the words would first show up in another one.
+/
+  Link: </fonts/HedvigLettersSerif.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Link: </fonts/HedvigLettersSans.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+
+# They never change, so browsers can hang on to them.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -18,8 +18,10 @@ describe('the page', { concurrency: 4 }, () => {
     now = await look(page);
     assert.equal(now.mode, 'grown');
     assert.match(now.big, /^Paid off in 20\d\d$/);
-    assert.match(now.sub, /^One tree\. \d+ years\. All for \d+ hours on a plane\.$/);
+    assert.match(now.sub, /^One tree\. \d+ years, give or take \d+\.\nAll for \d+ hours on a plane\.$/);
     assert.ok(now.dial);
+    const typefaces = await page.evaluate(() => [...document.fonts].map(({ status }) => status));
+    assert.deepEqual(typefaces, ['loaded', 'loaded']);
     assert.ok(now.live.startsWith(now.big), 'the answer is read out');
     await page.done();
   });
@@ -170,6 +172,56 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('lets you pick a seat, and puts the good ones on the bill', async () => {
+    const page = await open();
+    await step(page, 9);
+    const kg = () => page.evaluate(() => debt().kg);
+    const economy = await kg();
+    let last = economy;
+    for (const seat of ['premium', 'business', 'first']) {
+      await page.selectOption('#seat', seat);
+      assert.ok((await kg()) > last * 1.3, seat);
+      last = await kg();
+    }
+    assert.ok(last > economy * 3.8);
+    assert.match(await page.textContent('#amount'), /km each way, 3\.0 tonnes of CO₂ in all$/);
+    const menu = await page.$eval('#seat', (menu) => menu.getBoundingClientRect().width);
+    const words = await page.evaluate(() => {
+      const pen = document.createElement('canvas').getContext('2d');
+      pen.font = getComputedStyle($('seat')).font;
+      return pen.measureText('first class').width;
+    });
+    assert.ok(menu > words && menu < words + 40, 'the menu is as wide as what it says');
+
+    // what you get for it
+    await pick(page, 'to', 'Rome');
+    for (const [seat, treat] of [
+      ['economy', 'on a plane'],
+      ['premium', 'of extra legroom'],
+      ['business', 'of free champagne'],
+      ['first', 'of free caviar'],
+    ]) {
+      await page.selectOption('#seat', seat);
+      assert.ok((await look(page)).sub.endsWith(`\nAll for 4 hours ${treat}.`), seat);
+    }
+
+    // a short hop is a short hop
+    await pick(page, 'from', 'Edinburgh');
+    await pick(page, 'to', 'Glasgow');
+    const first = await kg();
+    await page.selectOption('#seat', 'economy');
+    assert.equal(await kg(), first);
+
+    // it's still there after something else, and tomorrow
+    await page.selectOption('#seat', 'business');
+    await page.selectOption('#what', 'drive');
+    assert.ok(!(await page.isVisible('#seat')));
+    await page.reload();
+    await page.selectOption('#what', 'fly');
+    assert.equal(await page.inputValue('#seat'), 'business');
+    await page.done();
+  });
+
   it('never makes more trees take longer', async () => {
     const page = await open();
     await step(page, 9);
@@ -181,7 +233,7 @@ describe('the page', { concurrency: 4 }, () => {
       if (i)
         assert.match(
           sub,
-          /^\d+ trees\. \d+ years?\. [\d.,]+\s(square\smetres|tennis\scourts|football\spitches) of land\.$/,
+          /^\d+ trees\. \d+ years?, give or take (\d+|a few months)\.\n[\d.,]+\s(square\smetres|tennis\scourts|football\spitches) of land\.$/,
         );
     }
     assert.deepEqual(
@@ -191,13 +243,15 @@ describe('the page', { concurrency: 4 }, () => {
     assert.ok(years[0] > years[16]);
 
     // the example in the README
-    for (const [trees, wait] of [
-      [1, 39],
-      [10, 15],
-      [100, 6],
+    for (const [trees, wait, orSo] of [
+      [1, 39, 13],
+      [10, 15, 5],
+      [100, 6, 2],
     ]) {
       await setSlider(page, await page.evaluate((trees) => MANY.indexOf(trees), trees));
-      assert.match((await look(page)).sub, new RegExp(`^(One tree|${trees} trees)\\. ${wait} years\\.`));
+      const count = trees == 1 ? 'One tree' : `${trees} trees`;
+      const { sub } = await look(page);
+      assert.ok(sub.startsWith(`${count}. ${wait} years, give or take ${orSo}.\n`), sub);
     }
     await setSlider(page, 16);
 
@@ -379,7 +433,8 @@ describe('the page', { concurrency: 4 }, () => {
       await step(page, 6);
       const { big, sub } = await look(page);
       dates.push(+big.match(/^Paid off in ([\d,]+)( AD)?$/)[1].replaceAll(',', ''));
-      if (i > 0) assert.match(sub, i < 16 ? /^[\d,]+ trees/ : /^1,000,000 trees\. \d+ years\. .+ of land\.$/);
+      const last = /^1,000,000 trees\. \d+ years, give or take \d+\.\n.+ of land\.$/;
+      if (i > 0) assert.match(sub, i < 16 ? /^[\d,]+ trees/ : last);
     }
     assert.deepEqual(
       dates,
@@ -446,7 +501,8 @@ describe('the page', { concurrency: 4 }, () => {
 
     assert.deepEqual(await flight(page), ['Vancouver', 'Calgary']);
     assert.match(await page.textContent('#trip'), /from\s+Vancouver\s+to\s+Calgary/);
-    assert.match((await look(page)).sub, /^One tree\. \d+ years\. All for 3 hours on a plane\.$/);
+    const { sub } = await look(page);
+    assert.match(sub, /^One tree\. \d+ years, give or take \d+\.\nAll for 3 hours on a plane\.$/);
 
     // a country with a short list gets one plain list
     await page.click('#from');

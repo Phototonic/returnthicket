@@ -23,9 +23,9 @@ function today() {
 
 // What has to be soaked up, in kg of CO2. "all" is the same thing in km or days.
 const DRIVING = { kg: 1659.1, all: 10000 }; // the average British car, 2026
-function flightDebt({ from, to }) {
+function flightDebt({ from, to, seat }) {
   const km = distance(from, to);
-  return { kg: Math.max(1, 2 * flightKg(km)), all: 2 * km, hours: 2 * (km / 850 + 0.5) };
+  return { kg: Math.max(1, 2 * flightKg(km, seat)), all: 2 * km, hours: 2 * (km / 850 + 0.5) };
 }
 function debt() {
   if (state.what == 'drive') return DRIVING;
@@ -94,7 +94,15 @@ const LONG_AGO = [
 ];
 const longAgo = (years) => LONG_AGO.find(([start]) => years >= start)?.[1] ?? '';
 
-// The answer, as a headline and the line under it.
+// What you get for a better seat, as in "14 hours of free caviar".
+const TREATS = {
+  economy: 'on a plane',
+  premium: 'of extra legroom',
+  business: 'of free champagne',
+  first: 'of free caviar',
+};
+
+// The answer, as a headline and what goes under it.
 function verdict() {
   const { tree, what } = state;
   const owed = debt();
@@ -114,15 +122,16 @@ function verdict() {
   if (share >= 1) {
     const years = payday();
     const big = `Paid off in ${Math.floor(today() + years)}`;
-    const about = plural(Math.max(1, Math.round(years)), 'year');
+    const orSo = Math.round(years * GIVE_OR_TAKE) || 'a few months';
+    const about = `${plural(Math.max(1, Math.round(years)), 'year')}, give or take ${orSo}.`;
     if (count > 1) {
       const land = landArea((count * tree.crown * tree.crown * Math.PI) / 4);
-      return [big, `${digits(count)} trees. ${about}. ${land} of land.`];
+      return [big, `${digits(count)} trees. ${about}\n${land} of land.`];
     }
     let prize = 'one person’s year';
-    if (what == 'fly') prize = `${plural(Math.round(owed.hours), 'hour')} on a plane`;
+    if (what == 'fly') prize = `${plural(Math.round(owed.hours), 'hour')} ${TREATS[state.seat]}`;
     if (what == 'drive') prize = '10,000 km in a car';
-    return [big, `One tree. ${about}. All for ${prize}.`];
+    return [big, `One tree. ${about}\nAll for ${prize}.`];
   }
 
   const percent = share * 100;
@@ -452,6 +461,13 @@ const nextSeason = () => {
   state.heading = Math.round(state.heading) + 1;
   if (still) state.settled = state.heading;
 };
+// The shorter way round, or straight there.
+function goToSeason(season, atOnce = still) {
+  state.settled = (state.settled % 4) + 4;
+  const ahead = (season - state.settled + 8) % 4;
+  state.heading = Math.round(state.settled + (ahead > 2 ? ahead - 4 : ahead));
+  if (atOnce) state.settled = state.heading;
+}
 // The drawing layer covers the sun, so a tap there has to be noticed here.
 // The real button underneath is for keyboards and screen readers.
 const overSun = (e) => {
@@ -624,6 +640,7 @@ function fillDial() {
 // Shows the parts of the sentence that go with the question.
 function fillSentence() {
   state.what = $('what').value;
+  state.seat = $('seat').value;
   $('trip').hidden = state.what != 'fly';
   $('country').hidden = state.what != 'live';
   $('flyer').hidden = state.what != 'jets';
@@ -653,7 +670,7 @@ function ask() {
   remember();
   measure();
 }
-for (const id of ['what', 'land', 'who']) $(id).addEventListener('change', ask);
+for (const id of ['what', 'seat', 'land', 'who']) $(id).addEventListener('change', ask);
 
 $('many').addEventListener('input', () => {
   fillDial();
@@ -680,6 +697,7 @@ function remember() {
     what: state.what,
     from: state.from.code,
     to: state.to.code,
+    seat: state.seat,
     land: $('land').value,
     who: $('who').value,
     many: +$('many').value,
@@ -736,7 +754,7 @@ async function picture() {
   const serif = getComputedStyle($('big')).fontFamily;
   const chosen = (id) => $(id).selectedOptions[0].text;
   let sentence = `Draw a tree to soak up ${chosen('what')}`;
-  if (state.what == 'fly') sentence += ` from ${state.from.name} to ${state.to.name}`;
+  if (state.what == 'fly') sentence += ` from ${state.from.name} to ${state.to.name} in ${chosen('seat')}`;
   if (state.what == 'live') sentence += ` in ${$('the').hidden ? '' : 'the '}${chosen('land')}`;
   if (state.what == 'jets') sentence += `, courtesy of ${chosen('who')}`;
   const size = clamp(width * 0.032, 21, 38);
@@ -859,7 +877,7 @@ function tick(dt) {
 
   // two quick years go by while the tree grows, and end in the season they began
   if (state.settled !== state.heading && state.mode != 'grow')
-    state.settled = Math.min(state.heading, state.settled + dt * 0.46);
+    state.settled += clamp(state.heading - state.settled, -dt * 0.46, dt * 0.46);
   const years = state.mode == 'grow' || state.growth < 1 ? 8 * (state.growth - 1) + 8 : 0;
   state.season = state.settled + years;
 
@@ -922,6 +940,7 @@ function guessHome() {
     london;
   const isAmerican = timeZone.startsWith('America') && home != london;
   Object.assign(state, { from: home, to: home == newYork || isAmerican ? london : newYork });
+  Object.assign(thicket, { lat: home.lat, months: almanac(home.lat) });
 
   const same = (name) => plain(name) == plain(home.country.name);
   $('land').value = lands.find(same) ?? 'World';
@@ -934,7 +953,7 @@ const savedCity = (saved) =>
 function start() {
   guessHome();
   const memory = recall();
-  for (const id of ['what', 'land', 'who']) {
+  for (const id of ['what', 'seat', 'land', 'who']) {
     const saved = plain(`${memory[id]}`); // some countries have had their accents put right since
     const option = [...$(id).options].find((o) => plain(o.value) == saved);
     if (option) option.selected = true;

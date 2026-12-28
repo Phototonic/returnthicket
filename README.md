@@ -8,7 +8,7 @@ Once the tree has grown, a tag on it offers to plant as many real ones, through 
 
 | You draw this | You get this |
 | --- | --- |
-| ![A heart on a stick, drawn with a few quick lines](docs/doodle.jpg) | ![The same heart as a leafy tree with six smaller copies behind it and a tag that says "Plant 7 for real, US$7", above the words "Paid off in 2044"](docs/tree.jpg) |
+| ![A heart on a stick, drawn with a few quick lines](docs/doodle.jpg) | ![The same heart as a leafy tree with six smaller copies behind it and a tag that says "Plant 7 for real, US$7", above the words "Paid off in 2045"](docs/tree.jpg) |
 
 ## Open it
 
@@ -23,7 +23,7 @@ npm run dev
 
 Then go to http://localhost:5173.
 
-It needs WebGL2, which up-to-date browsers have. The only things it loads from the internet are two Google fonts. Your drawing stays in your browser until you put it in your thicket.
+It needs WebGL2, which up-to-date browsers have. It loads nothing from anybody else's site. Your drawing stays in your browser until you put it in your thicket.
 
 ## How it gets the answer
 
@@ -34,7 +34,25 @@ It needs WebGL2, which up-to-date browsers have. The only things it loads from t
 
 Flights go by the real distance between the two airports, and the UK government's rates per km turn that into CO₂. The rates already have 8% added for detours and circling. There are only three, for short, medium and long flights. The page takes them as right at 500, 1,500 and 6,500 km and fills in between, so the answer doesn't jump where one rate takes over from the next.
 
+A better seat counts for more, because it takes up more of the plane. The UK rates go by the room each one gets:
+
+| Seat | Short hop | Medium flight | Long flight |
+| --- | --- | --- | --- |
+| Economy | 1 | 1 | 1 |
+| Premium economy | 1 | 1 | 1.6 |
+| Business class | 1 | 1.5 | 2.9 |
+| First class | 1 | 1.5 | 4 |
+
+Medium flights have no rate for premium economy, so it counts as economy there.
+
 A tree does most of its work late. Half grown, it has soaked up only 18% of its CO₂. So planting ten trees doesn't get you there ten times sooner: a London to New York return takes the opening tree 39 years by itself, ten of them 15 years, and a hundred of them 6.
+
+Every one of those comes with a give or take of a third, because no two trees grow alike. Two sets of real measurements come out near that:
+
+- **7,796 broadleaf street trees** in 17 US cities, aged 10 to 60. Two in three are as thick as a typical one that's between 31% younger and 43% older.
+- **Forests growing back by themselves**, from 158 studies around the world. Two in three hold between half and two and a half times as much carbon as a typical one of the same age in the same sort of climate. At the pace trees put it on here, that's 30% fewer or 35% more years.
+
+So the page works the year out again with trees that take a third longer and trees that take a third less, and halves the difference.
 
 ## Real trees
 
@@ -44,9 +62,9 @@ It has four stars out of four from [Charity Navigator](https://www.charitynaviga
 
 ## Your thicket
 
-![Three trees in a row on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says "Barkley, 7 of 15 trees". Below it: "682 kg soaked up by then, out of 3.5 tonnes. Paid off in 2055, give or take."](docs/thicket.jpg)
+![Three trees in a row on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says "Barkley, 7 of 15 trees". Below it: "675 kg soaked up by then, out of 3.5 tonnes. Paid off in 2056, give or take 10 years."](docs/thicket.jpg)
 
-Once you've planted some, the tag takes you to your own hill, where the trees you drew grow as fast as real ones would. The CO₂ ticks up while you watch, and a slider looks ahead.
+Once you've planted some, the tag takes you to your own hill, where the trees you drew grow as fast as real ones would. The CO₂ goes up while you watch, unless it's night or winter, and a slider looks ahead.
 
 - **Your flights go on a tab.** The page says which year the trees will have paid it off, or how many trees you're short. A flag on the slider marks the year.
 - **You can plant more**, and it says how much sooner that pays off the tab.
@@ -54,6 +72,16 @@ Once you've planted some, the tag takes you to your own hill, where the trees yo
 - **Animals drop in**, because for the first few years there isn't much else to look at.
 
 It's an estimate. The charity can't say which trees are yours or who paid, so the page takes your word for how many you planted. They go in a year old and grow at the same pace as on the drawing page. Each one counts for 56% of a tree from the first day, because 44% didn't make it through their first five years at the sites above.
+
+### Real hours
+
+Trees only work in daylight and with leaves on, so these do too. The total climbs by day, loses about a third of that again on a summer's night, and hardly moves in winter. It goes by the clock and the season where you are. In the southern half of the world everything is six months later, and in the tropics there's no winter.
+
+- **By day** they follow [a tower in Harvard Forest](https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004), an oak and maple wood in Massachusetts. It has kept track of what the leaves take in, hour by hour, since 1991. `tools/hours.js` turns that into a typical day for each month. June, July and August do two thirds of the year's work.
+- **Day and night** they breathe some of it back out: 54%, the average of [over 200 studies](https://doi.org/10.1093/treephys/tpz034). The tower can't tell the breath of a tree from that of the soil, so that part is worked out, and spread evenly over each month.
+- **A whole year still adds up to a whole year**, so none of this moves the date it's all paid off.
+
+The hill opens in the season you're really having. Tapping the sun still changes it, but only for looks.
 
 ### Arrivals
 
@@ -106,7 +134,9 @@ The flights and their CO₂ come from [an open record of the world's private jet
 
 ## What it can't tell you
 
-- Real trees vary wildly and plenty die young, so the year is a rough guide.
+- The give or take is only about how fast trees grow. One in three falls outside of it, and it doesn't count fires, droughts or chainsaws.
+- One wood in Massachusetts stands in for every tree on Earth. Evergreens and dry places keep other hours.
+- The trees go by the clock, not by the sun, so days are as long in Norway as they are in Spain.
 - The growth rates are British rules of thumb, used for the whole world. Giving wide trees the fast rate and narrow ones the slow rate is this page's own shortcut.
 - Flights go straight there and straight back, whether or not anyone sells that ticket. Changing planes would add more.
 - The three distances the flight rates are pinned to are this page's own choice.
@@ -124,7 +154,10 @@ The flights and their CO₂ come from [an open record of the world's private jet
 | Roots | [Jiang and Wang 2017](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/) | `public/js/tree.js` |
 | How many planted trees survive | [176 sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948) | `public/js/tree.js` |
 | How fast trunks grow | [Royal Forestry Society](https://rfs.org.uk/learning/tremendous-trees/tree-age/) | `public/js/tree.js` |
-| Flying, 2026 | UK government rates, [republished here](https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/) | `public/js/tree.js` |
+| Give or take a third | [Urban Tree Database](https://doi.org/10.2737/RDS-2016-0005) of the US Forest Service (from a public copy of it), and [forests growing back](https://doi.org/10.5281/zenodo.3983644), from [Cook-Patton et al. 2020](https://doi.org/10.1038/s41586-020-2686-x) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) | `public/js/tree.js` |
+| The hours trees keep | [Harvard Forest HF004](https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004) (CC0) | `public/js/hours.js` |
+| How much they breathe out again | [Collalti and Prentice 2019](https://doi.org/10.1093/treephys/tpz034) | `public/js/hours.js` |
+| Flying, and what each seat counts for, 2026 | [UK government](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026) | `public/js/tree.js` |
 | Driving, 2026 | [The average British car](https://bloccarbon.com/factors/average-car) | `public/js/app.js` |
 | CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
@@ -133,6 +166,7 @@ The flights and their CO₂ come from [an open record of the world's private jet
 | Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `public/js/jets.js` |
 | Prices, 2026 | See above | `public/js/app.js` |
 | How the branches find their way | [Runions et al. 2007](https://doi.org/10.2312/NPH/NPH07/063-070) | `public/js/tree.js` |
+| The two typefaces | [Hedvig Letters](https://github.com/KanonFoundry/HedvigLetters), under the SIL Open Font License that comes with them | `public/fonts/` |
 
 The rows with a year in them will go out of date, and so will the private jets. If you change one, change the "How it works" text in `public/index.html` too.
 
@@ -142,11 +176,15 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | --- | --- |
 | `public/index.html` | The page and the "How it works" text |
 | `public/style.css` | How the page looks around the scene |
+| `public/fonts/` | The two typefaces, and their licence |
+| `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
+| `public/_headers` | Has Cloudflare tell browsers to fetch the typefaces early, and to hang on to them |
 | `public/js/data.js` | CO₂ per person |
 | `public/js/jets.js` | A year of private jets for eight famous people |
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
 | `public/js/places.js` | Reading that list, and searching it |
 | `public/js/tree.js` | The sums, and growing a tree from a doodle |
+| `public/js/hours.js` | The hours and the seasons real trees keep |
 | `public/js/animals.js` | The animals: what they look like, what they say, and where their story is from |
 | `public/js/state.js` | What the page is doing right now |
 | `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
@@ -162,6 +200,8 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `cloudflare.config.ts`, `vite.config.mjs` | How Cloudflare should run it |
 | `tools/cities.js` | Makes `public/js/cities.js`. How to run it is at the top of the file |
 | `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
+| `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
+| `tools/link.js` | Takes the picture for shared links |
 
 ## Putting it online
 
@@ -172,6 +212,8 @@ It isn't online yet. It's made for [Cloudflare's free plan](https://developers.c
 3. `npx cf deploy --secrets-file <that file>` puts it online at a test address and makes the database.
 4. `npx cf d1 list` shows the database's ID. `npx cf d1 migrations apply <that ID> --dir server/migrations` makes the tables.
 5. If all is well, add `domains: ['your.domain']` under `name` in `cloudflare.config.ts` and do step 3 again.
+
+Shared links only get their picture and title once it's at returnthicket.com, because those lines at the top of `public/index.html` need the full address. If it moves in somewhere else, change them.
 
 ## Tests
 

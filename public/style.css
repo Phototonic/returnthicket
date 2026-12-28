@@ -1,5 +1,18 @@
 /* ---------- colours and type ---------- */
 
+/* Hedvig Letters, which anyone may use: fonts/OFL.txt */
+@font-face {
+  font-family: 'Hedvig Letters Serif';
+  src: url('fonts/HedvigLettersSerif.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Hedvig Letters Sans';
+  src: url('fonts/HedvigLettersSans.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
   --ink: light-dark(#17302b, #fdf3e4);
@@ -550,6 +563,7 @@ h1 {
 }
 
 #trip span,
+#next-flight span,
 #country,
 #flyer {
   white-space: nowrap;
@@ -1118,7 +1132,7 @@ dialog li button {
 }
 
 #next-flight {
-  font: 400 21px/1.5 var(--serif);
+  font: 400 clamp(18px, 5.2vw, 21px) / 1.5 var(--serif);
   text-wrap: pretty;
 }
 
@@ -1149,6 +1163,11 @@ ul li {
   gap: 14px;
   align-items: center;
   border-top: 1px solid #17302b1f;
+}
+
+#flights span,
+#gone span {
+  padding: 8px 0;
 }
 
 ul li b {
@@ -1377,10 +1396,7 @@ ul li button {
 
 [role='option'] small {
   opacity: 0.7;
-  font:
-    14px 'Hedvig Letters Sans',
-    system-ui,
-    sans-serif;
+  font: 14px var(--sans);
 }
 
 /* easier to hit with a finger */
@@ -1544,6 +1560,13 @@ ol b {
 
   #cities > div {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* on a small phone the sentence would run into the tree */
+@media (max-width: 385px) and (max-height: 660px) {
+  #head {
+    font-size: 22px;
   }
 }
 

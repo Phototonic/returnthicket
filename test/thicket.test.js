@@ -8,6 +8,8 @@ const { look, open, pick, step } = require('./browser.js');
 const { serve } = require('./local.js');
 const { arrive, say, settle, visit } = require('./visit.js');
 
+const SUMMER = Date.parse('2027-07-10T12:30:00+01:00');
+
 // everything there is to see
 const peek = (page) =>
   page.evaluate(() => ({
@@ -56,6 +58,11 @@ const setYears = (page, value) =>
     value,
   );
 
+// Right after planting, the number depends on the real time and season of whoever runs this.
+const doing = /^Your thicket, (hard at work|breathing out|asleep till April)$/;
+const soFar = /^([\d.]+ (milli)?grams|Nothing yet)$/;
+const tabOf = (page) => page.evaluate(() => Math.round(owed()));
+
 const flights = (page) => page.$$eval('#flights li', (rows) => rows.map((row) => row.firstChild.textContent));
 
 let server;
@@ -80,11 +87,11 @@ for (const [kept, where] of [
       await step(page, 7);
       now = await peek(page);
       assert.equal(now.look, 0, 'and goes back to today');
-      assert.equal(now.when, 'Your thicket, today');
+      assert.match(now.when, doing);
       assert.equal(now.amount, '20 trees, planted today');
-      assert.match(now.big, /^[\d.]+ milligrams$/);
-      assert.match(now.sub[0], /^soaked up, out of 770 kg\.$/);
-      assert.match(now.sub[1], /^Paid off in 20\d\d, give or take\.$/);
+      assert.match(now.big, soFar);
+      assert.equal(await tabOf(page), 770);
+      assert.match(now.sub[1], /^Paid off in 20\d\d, give or take \d years\.$/);
       assert.equal(now.name, 'Name us');
 
       const later = await open({ context: page.context(), where: page.url() });
@@ -92,7 +99,7 @@ for (const [kept, where] of [
       await step(later, 4);
       now = await peek(later);
       assert.deepEqual(now.groves.map(({ trees }) => trees), [20]); // prettier-ignore
-      assert.match(now.sub[0], /out of 770 kg/);
+      assert.equal(await tabOf(later), 770);
       await later.done();
     });
 
@@ -144,11 +151,14 @@ for (const [kept, where] of [
       assert.deepEqual(await flights(page), ['London to New York']);
       await pick(page, 'tab-from', 'Vancouver');
       await pick(page, 'tab-to', 'Calgary');
+      assert.equal(await page.inputValue('#tab-seat'), 'economy');
       const button = await page.textContent('#put-on');
       assert.match(button, /^Put \d+ kg on the tab$/);
+      await page.selectOption('#tab-seat', 'business');
+      assert.notEqual(await page.textContent('#put-on'), button, 'it goes up');
       await page.click('#put-on');
       await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
-      assert.deepEqual(await flights(page), ['Vancouver to Calgary', 'London to New York']);
+      assert.deepEqual(await flights(page), ['Vancouver to Calgary, business class', 'London to New York']);
       let now = await peek(page);
       assert.ok(now.payday > before, 'it takes longer now');
 
@@ -204,7 +214,7 @@ for (const [kept, where] of [
       await step(page, 4);
       const now = await peek(page);
       assert.equal(now.groves.length, 1);
-      assert.match(now.sub[0], /out of 770 kg/, 'the tab is there too');
+      assert.equal(await tabOf(page), 770, 'the tab is there too');
       await page.click('#fly');
       assert.deepEqual(await flights(page), ['A return flight'], 'but not where you went');
       await page.done();
@@ -290,9 +300,10 @@ describe('the thicket', { concurrency: 4 }, () => {
         { years: 2.5, trees: 20, doodle: 1 },
       ],
       tab: [1240, 163],
+      now: SUMMER,
     });
     const before = await peek(page);
-    assert.equal(before.when, 'Your thicket, today');
+    assert.equal(before.when, 'Your thicket, hard at work');
     assert.match(before.amount, /^21 trees, the first planted on \d+ \w+ 20\d\d$/);
     assert.match(before.big, /^\d+\.\d+ kg$/);
     assert.match(before.sub[0], /^soaked up, out of 1\.4 tonnes\.$/);
@@ -302,7 +313,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     const after = await peek(page);
     assert.ok(parseFloat(after.big) > parseFloat(before.big), `${after.big} after ${before.big}`);
 
-    const paidOff = before.payday - new Date().getFullYear();
+    const paidOff = before.payday - 2027;
     let last = before;
     for (const years of [5, Math.ceil(paidOff) + 1, 30]) {
       await setYears(page, years);
@@ -312,7 +323,7 @@ describe('the thicket', { concurrency: 4 }, () => {
       assert.match(now.when, /^Your thicket in 20\d\d$/);
       assert.equal(now.later, `In ${years} years`);
       assert.match(now.sub[0], /^soaked up by then, out of 1\.4 tonnes\.$/);
-      const wait = /^Paid off in 20\d\d, give or take\.$/;
+      const wait = /^Paid off in 20\d\d, give or take \d+ years\.$/;
       const done = /^Paid off, with [\d.]+ (kg|tonnes) to spare\.$/;
       assert.match(now.sub[1], years < paidOff ? wait : done);
       assert.ok(now.live.startsWith(now.when), 'it’s read out');
@@ -326,8 +337,65 @@ describe('the thicket', { concurrency: 4 }, () => {
     for (const { growth } of grown.groves) assert.ok(growth > 0.99);
     await setYears(page, 0);
     await step(page, 3);
-    assert.equal((await peek(page)).when, 'Your thicket, today');
+    assert.equal((await peek(page)).when, before.when);
     await page.done();
+  });
+
+  it('keeps the hours and the seasons of real trees', async () => {
+    const [spring, summer, winter] = [0, 1, 3];
+    const visits = [
+      ['2027-07-10T12:30:00+01:00', 'Europe/London', 'hard at work', summer],
+      ['2027-07-10T23:30:00+01:00', 'Europe/London', 'breathing out', summer],
+      ['2027-04-20T12:30:00+01:00', 'Europe/London', 'hard at work', spring],
+      ['2027-01-10T12:30:00Z', 'Europe/London', 'asleep till April', winter],
+      ['2027-01-10T12:30:00+13:00', 'Pacific/Auckland', 'hard at work', summer],
+      ['2027-07-10T12:30:00+12:00', 'Pacific/Auckland', 'asleep till October', winter],
+      ['2027-01-10T12:30:00+08:00', 'Asia/Singapore', 'hard at work', summer],
+    ].map(async ([time, timezoneId, what, season]) => {
+      const now = Date.parse(time);
+      const page = await visit({ groves: [{ years: 4.2, trees: 20 }], tab: [770], now, timezoneId });
+      const grams = () => page.evaluate(() => 1000 * soakedUp(thicket.groves, 0));
+      const first = await peek(page);
+      const before = await grams();
+      assert.equal(first.when, `Your thicket, ${what}`, time);
+      assert.equal((await look(page)).settled % 4, season, time);
+      await page.evaluate(() => later(60 * 60 * 1000));
+      await step(page, 0.1);
+      const hour = (await grams()) - before;
+      if (what == 'hard at work') assert.ok(hour > 1, `${time}: ${hour} g`);
+      if (what == 'breathing out') assert.ok(hour < -1, `${time}: ${hour} g`);
+      if (season == winter) assert.ok(Math.abs(hour) < 0.5, `${time}: ${hour} g`);
+      const [growth] = (await peek(page)).groves.map((grove) => grove.growth);
+      assert.ok(growth >= first.groves[0].growth, 'nobody shrinks overnight');
+
+      // the drawing page goes back to its own season
+      await page.click('#back');
+      await step(page, 9);
+      assert.equal((await look(page)).settled % 4, summer);
+      await page.done();
+    });
+    await Promise.all(visits);
+  });
+
+  it('gives new trees till the morning, or till spring', async () => {
+    const plant = (time, trees) => visit({ groves: [{ trees }], tab: [770], now: Date.parse(time) });
+    const night = await plant('2027-07-10T23:30:00+01:00', 5);
+    let now = await peek(night);
+    assert.deepEqual([now.big, now.sub[0]], ['Nothing yet', 'They start in the morning.']);
+    assert.match(now.sub[1], /^Paid off in 20\d\d, give or take \d+ years\.$/);
+    await night.evaluate(() => openCare());
+    assert.match(await night.textContent('#facts'), /^They’ve soaked up nothing so far\./);
+    await night.keyboard.press('Escape');
+    await night.evaluate(() => later(10 * 60 * 60 * 1000));
+    await step(night, 0.1);
+    now = await peek(night);
+    assert.match(now.big, /^[\d.]+ grams$/);
+    assert.deepEqual([now.when, now.sub[0]], ['Your thicket, hard at work', 'soaked up, out of 770 kg.']);
+
+    const snow = await plant('2027-01-10T23:30:00Z', 1);
+    now = await peek(snow);
+    assert.deepEqual([now.big, now.sub[0]], ['Nothing yet', 'It’s winter. Give it till April.']);
+    await Promise.all([night.done(), snow.done()]);
   });
 
   it('says how many trees are missing, until there are enough', async () => {
@@ -355,7 +423,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     await page.click('#watch');
     await say(page, 'That does it. Paid off in 20');
     await step(page, 5);
-    assert.match(await line(), /^Paid off in 20\d\d, give or take\.$/);
+    assert.match(await line(), /^Paid off in 20\d\d, give or take \d+ years\.$/);
     assert.ok((await peek(page)).flag);
     await page.done();
   });
@@ -593,7 +661,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     await step(page, 7);
     const now = await peek(page);
     assert.deepEqual(now.groves.map(({ trees }) => trees), [4]); // prettier-ignore
-    assert.match(now.sub[0], /out of 770 kg/);
+    assert.equal(await tabOf(page), 770);
 
     // whatever didn't get kept goes back to how it was
     await settle(page);
@@ -644,6 +712,8 @@ describe('the thicket', { concurrency: 4 }, () => {
           { trees: 20, years: 0.02 },
         ],
         tab: [128000, 4300, 163],
+        now: Date.parse('2027-07-10T12:30:00+12:00'), // "asleep till October" is the longest it gets
+        timezoneId: 'Pacific/Auckland',
         width,
         height,
         colorScheme: width == 390 ? 'dark' : 'light',

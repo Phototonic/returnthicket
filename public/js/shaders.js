@@ -470,17 +470,20 @@ const SHADERS = (() => {
       }`,
     ],
 
-    // Specks drifting from the end of the trail to the leaves. spot: a leaf's xyz, a random number.
+    // Specks drifting from the end of the trail to the leaves, or back if uFlow is below 0. spot: a leaf's
+    // xyz, a random number.
     speck: [
       `layout(location=1) in vec4 spot;
       ${TREE}${TRAIL}
       uniform float uFlow, uPaid, uDpr;
       out float alpha;
       void main() {
-        float r = fract(spot.w * 17.3), f = fract(uTime * .26 + spot.w * 3.7), t = f * f * (3. - 2. * f);
+        float r = fract(spot.w * 17.3), f = fract(uTime * .26 + spot.w * 3.7);
+        if (uFlow < 0.) f = 1. - f;
+        float t = f * f * (3. - 2. * f);
         vec2 at = mix(trailAt(clamp(uPaid * 1.05 + r * .16 - .02, 0., 1.)), toPage(spot.xyz), t);
         at += vec2(sin(f * 7. + spot.w * 40.), cos(f * 6. + r * 30.)) * 14. * sin(f * 3.14);
-        alpha = sin(f * 3.1416) * uFlow * .95;
+        alpha = sin(f * 3.1416) * abs(uFlow) * .95;
         gl_Position = clip(at);
         gl_PointSize = (1.8 + 2.6 * r) * uDpr;
       }`,

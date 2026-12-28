@@ -140,15 +140,15 @@ function difference(count, drawing) {
   const all = owed();
   const they = count == 1 ? 'it' : 'they';
   if (!all) return `In the long run ${they}’d soak up about ${weight(count * tree.kg * SURVIVORS)}.`;
-  const lots = [...thicket.groves, { tree, trees: count, age: 0 }];
+  const lots = [...thicket.groves, { tree, trees: count, worked: 0 }];
   const before = thicket.payday;
-  const after = today() + yearsToSoak(lots, all);
+  const after = workNow() + yearsToSoak(lots, all);
   if (after == Infinity) {
     const short = treesShort(lots, all, tree);
     return `You’d still be ${plural(short, 'tree')} short of paying off your tab.`;
   }
   if (before == Infinity) return `That would pay off your tab in ${Math.floor(after)}.`;
-  if (before - today() < 0.003) return 'Your tab is paid off already. This is just showing off.';
+  if (before - workNow() < 0.003) return 'Your tab is paid off already. This is just showing off.';
   return `That pays off your tab in ${Math.floor(after)}, ${gained(before, after)} sooner.`;
 }
 
@@ -167,9 +167,15 @@ $('redraw').onclick = () => {
 
 /* ---------- once they're planted ---------- */
 
+// "London to New York", and which seat if it wasn't a cheap one
+const routeName = ({ from, to, seat }) => {
+  const name = `${from.name} to ${to.name}`;
+  return seat == 'economy' ? name : `${name}, ${$('seat').querySelector(`[value=${seat}]`).text}`;
+};
+
 // "the flight" and so on, as it goes on the tab
 const tripName = () => {
-  if (state.what == 'fly') return `${state.from.name} to ${state.to.name}`;
+  if (state.what == 'fly') return routeName(state);
   if (state.what == 'drive') return '10,000 km of driving';
   const land = $('land').value;
   return land == 'World' ? 'A year of living' : `A year of living in ${$('the').hidden ? '' : 'the '}${land}`;
@@ -228,7 +234,7 @@ $('watch').onclick = () =>
     goAlong(at);
     gossip('planted');
     const after = thicket.payday;
-    if (after == Infinity || before - today() < 0.003) mention('Planted. Now for the slow bit.');
+    if (after == Infinity || before - workNow() < 0.003) mention('Planted. Now for the slow bit.');
     else if (before == Infinity) mention(`That does it. Paid off in ${Math.floor(after)}.`);
     else mention(`Planted. That’s ${gained(before, after)} off your tab.`);
   });
@@ -245,13 +251,14 @@ function openCare() {
 
 function fillCare() {
   const grove = chosenGrove();
-  const { trees, name, tree, age, planted } = grove;
+  const { trees, name, tree, age, worked, planted } = grove;
   const one = trees == 1;
   write('order-title', one ? 'One tree' : `${digits(trees)} trees`);
   write('price', `planted ${dateOf(planted)}`);
   $('name').value = name;
   $('name').placeholder = one ? 'Give it a name' : 'Give them a name';
-  const soFar = heft(trees * soaked(tree, age));
+  const kg = trees * soaked(tree, worked);
+  const soFar = kg < 5e-7 ? 'nothing' : heft(kg);
   const tall = plural(Math.round(tree.height), 'metre');
   const done = Math.floor(today() + tree.years - 1 - age);
   write(
@@ -323,14 +330,19 @@ $('put-back').onclick = () =>
 
 /* ---------- the tab ---------- */
 
+const cell = (kind, text) => Object.assign(document.createElement(kind), { textContent: text });
 let flight = newId(); // the id the next one will go by
+const tabSeat = $('tab-seat');
+tabSeat.append(...$('seat').cloneNode(true).options); // the same ones as in the sentence
 
 function openTab() {
   const { trip } = thicket;
   trip.from ??= state.from;
   trip.to ??= state.to;
-  fillTab();
+  trip.seat ??= state.seat;
+  tabSeat.value = trip.seat;
   tabCard.showModal();
+  fillTab();
 }
 
 function fillTab() {
@@ -340,6 +352,7 @@ function fillTab() {
     $(`tab-${end}`).textContent = name;
     $(`tab-${end}`).setAttribute('aria-label', `Flying ${end} ${name}, ${country.name}`);
   }
+  fitMenu(tabSeat);
   write('put-on', `Put ${weight(flightDebt(trip).kg)} on the tab`);
 
   const all = owed();
@@ -348,7 +361,7 @@ function fillTab() {
   let line = 'And no trees to pay for it.';
   if (groves.length) line = tabLine(soakedUp(groves, 0));
   write('owed-line', line);
-  const wait = groves.length ? payday - today() : Infinity;
+  const wait = groves.length ? payday - workNow() : Infinity;
   $('speed-up').textContent =
     wait == Infinity ? 'Plant more' : wait < 0.003 ? 'Plant more anyway' : 'Speed it up';
 
@@ -366,7 +379,7 @@ function fillTab() {
           fillTab();
           $('put-on').focus();
         });
-      row.append(name, Object.assign(document.createElement('b'), { textContent: weight(thing.kg) }), button);
+      row.append(cell('span', name), cell('b', weight(thing.kg)), button);
       return row;
     }),
   );
@@ -375,12 +388,16 @@ function fillTab() {
 $('fly').onclick = openTab;
 $('tab-from').onclick = () => openPicker('from', thicket.trip, fillTab);
 $('tab-to').onclick = () => openPicker('to', thicket.trip, fillTab);
+tabSeat.onchange = () => {
+  thicket.trip.seat = tabSeat.value;
+  fillTab();
+};
 $('put-on').onclick = () =>
   attempt($('put-on'), async () => {
-    const { from, to } = thicket.trip;
-    const kg = Math.round(flightDebt({ from, to }).kg);
+    const name = routeName(thicket.trip);
+    const kg = Math.round(flightDebt(thicket.trip).kg);
     const answer = await store.owe(thicket.email, flight, 'fly', kg);
-    keepRoute(flight, `${from.name} to ${to.name}`);
+    keepRoute(flight, name);
     fillThicket(answer);
     flight = newId();
     thicket.flown = 0; // it flies past once the card is closed
@@ -486,11 +503,7 @@ function fillAccount() {
           fillAccount();
           door.querySelector('.shut').focus();
         });
-      row.append(
-        what,
-        Object.assign(document.createElement('b'), { textContent: kg ? weight(kg) : '' }),
-        button,
-      );
+      row.append(cell('span', what), cell('b', kg ? weight(kg) : ''), button);
       return row;
     }),
   );

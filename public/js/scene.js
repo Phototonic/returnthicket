@@ -696,7 +696,8 @@ function drawPlane(which, trail, along) {
   stamp(which, x, y, 38, Math.atan2(nextY - y, nextX - x), trail.back);
 }
 
-// Specks of CO2 drifting from a line in the air to a tree. "spots" are some of its leaves.
+// Specks of CO2 drifting from a line in the air to a tree, or back if "flow" is below 0. "spots" are some
+// of its leaves.
 function drawSpecks(spots, trail, place, growth, flow, colour, { shared }) {
   use(gfx.speck, {
     ...shared,

@@ -47,7 +47,14 @@ function database() {
 const worker = import('../server/worker.mjs').then((module) => module.default);
 const settings = (DB) => ({ DB, EMAIL_KEY: 'only for the tests' });
 
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const TYPES = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.jpg': 'image/jpeg',
+};
 
 // The whole site on this computer: the files in public/, and the server for everything under /api/.
 async function serve(env = settings(database())) {

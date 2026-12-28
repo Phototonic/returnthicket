@@ -45,13 +45,14 @@ const lived = (tree, age) => Math.min(1, (Math.min(1, tree.years / 2) + Math.max
 // tropical Asia, https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948.
 const SURVIVORS = 0.56;
 
-// What one planted tree has soaked up since it went in, in kg of CO2. Nobody knows yet which ones will
-// die, so it's an average: a tree counts for 56% of a tree from the first day.
-const soaked = (tree, age) => tree.kg * (lived(tree, age) ** LATE - lived(tree, 0) ** LATE) * SURVIVORS;
+// What one planted tree has soaked up since it went in, in kg of CO2. "worked" is how many years' worth of
+// work it has done since then (see hours.js). Nobody knows yet which ones will die, so it's an average: a
+// tree counts for 56% of a tree from the first day.
+const soaked = (tree, worked) => tree.kg * (lived(tree, worked) ** LATE - lived(tree, 0) ** LATE) * SURVIVORS;
 
-// What a few lots of trees will have soaked up, that many years from now. A lot is { tree, trees, age }.
+// What a few lots of trees will have soaked up, that many years from now. A lot is { tree, trees, worked }.
 const soakedUp = (lots, years) =>
-  lots.reduce((sum, { tree, trees, age }) => sum + trees * soaked(tree, age + years), 0);
+  lots.reduce((sum, { tree, trees, worked }) => sum + trees * soaked(tree, worked + years), 0);
 
 // By this many years from now they're all fully grown.
 const untilGrown = (lots) => Math.max(0, ...lots.map(({ tree }) => tree.years));
@@ -75,6 +76,23 @@ function yearsToSoak(lots, kg) {
   return late;
 }
 
+// How much longer or shorter it could take, as a share of the years. Real trees of the same age are far
+// from the same size. Out of 7,796 broadleaf street trees with a known age, two in three were as thick as a
+// typical one that's between 31% younger and 43% older, https://doi.org/10.2737/RDS-2016-0005. Two in three
+// regrowing forests hold half to two and a half times as much carbon as a typical one of the same age. With
+// the trees here that's 30% fewer or 35% more years, https://doi.org/10.5281/zenodo.3983644.
+const GIVE_OR_TAKE = 1 / 3;
+
+// The same in years, for lots of trees that have to soak up that many kg: half of what there is between
+// all of them being quick ones and all of them being slow.
+function leeway(lots, kg) {
+  const wait = (pace) => {
+    const paced = lots.map((lot) => ({ ...lot, tree: { ...lot.tree, years: lot.tree.years * pace } }));
+    return yearsToSoak(paced, kg);
+  };
+  return (wait(1 + GIVE_OR_TAKE) - wait(1 - GIVE_OR_TAKE)) / 2;
+}
+
 const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // Between two cities, in km, the way a plane would like to go.
@@ -84,19 +102,34 @@ function distance(from, to) {
   return 6371 * Math.acos(Math.min(1, cos));
 }
 
-// kg of CO2 for one economy seat, one way. The UK government's 2026 rates come in three steps:
-// 0.13552 kg per km for short hops, 0.07435 for medium flights and 0.06926 for long ones. They include
-// 8% for detours and circling, and about 1% for other exhaust gases, but not contrails.
-// Used as they are, a 710 km flight would come out cleaner than a 640 km one. So this takes each rate
-// to be right for one typical flight, of 500, 1,500 and 6,500 km, and draws straight lines in between.
-// Those three lengths are this page's own round numbers.
-const SHORT = [500, 500 * 0.13552];
-const MEDIUM = [1500, 1500 * 0.07435];
-const LONG = [6500, 6500 * 0.06926];
-function flightKg(km) {
-  if (km < SHORT[0]) return km * 0.13552;
-  if (km > LONG[0]) return km * 0.06926;
-  const [[km1, kg1], [km2, kg2]] = km < MEDIUM[0] ? [SHORT, MEDIUM] : [MEDIUM, LONG];
+// kg of CO2 for one seat, for every km. These are the UK government's rates for 2026, from
+// https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026. They come
+// in three steps: short hops, medium flights and long ones. They include 8% for detours and circling, and
+// about 1% for other exhaust gases, but not contrails. A wide seat counts for as many narrow ones as would
+// fit in its place, up to four. On short hops there's hardly a difference, so those only have one rate,
+// and a premium economy seat on a medium flight is an economy one.
+const HOP = 0.13552;
+const SEATS = {
+  economy: [0.07435, 0.06926],
+  premium: [0.07435, 0.11081],
+  business: [0.11152, 0.20083],
+  first: [0.11152, 0.27701],
+};
+
+// kg of CO2 for one seat, one way. With the rates as they are, a 710 km flight would come out cleaner than
+// a 640 km one. So this takes each rate to be right for one typical flight, of 500, 1,500 and 6,500 km,
+// and draws straight lines in between. Those three lengths are this page's own round numbers.
+function flightKg(km, seat = 'economy') {
+  const [medium, long] = SEATS[seat];
+  if (km >= 6500) return km * long;
+  const flights = [
+    [0, 0],
+    [500, 500 * HOP],
+    [1500, 1500 * medium],
+    [6500, 6500 * long],
+  ];
+  const next = flights.findIndex(([far]) => far > km);
+  const [[km1, kg1], [km2, kg2]] = flights.slice(next - 1);
   return lerp(kg1, kg2, (km - km1) / (km2 - km1));
 }
 

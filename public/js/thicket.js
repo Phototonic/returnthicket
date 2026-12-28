@@ -10,6 +10,15 @@ const chosenGrove = () => thicket.groves[thicket.chosen];
 const YEAR_LONG = 365.25 * DAY;
 const rightNow = () => Date.now() + thicket.ahead; // by the server's clock
 const yearsSince = (then) => Math.max(0, rightNow() - then) / YEAR_LONG;
+const workNow = () => workDone(rightNow(), thicket.months); // a year, but with the hours real trees keep
+
+// How long they've been there says how big they look, and how much they've worked what they've soaked up.
+function ageTrees() {
+  for (const grove of thicket.groves) {
+    grove.age = yearsSince(grove.planted);
+    grove.worked = yearsWorked(grove.planted, rightNow(), thicket.months);
+  }
+}
 
 // How grown a real tree looks, 0 to 1. The equations are for proper trees and make a seedling too tall,
 // so for its first few years it's drawn smaller than they say.
@@ -59,8 +68,10 @@ const owed = () => thicket.tab.reduce((sum, { kg }) => sum + kg, 0);
 
 // Works out when the tab will be paid off, which only changes when the trees or the tab do.
 function countUp() {
-  for (const grove of thicket.groves) grove.age = yearsSince(grove.planted);
-  thicket.payday = today() + yearsToSoak(thicket.groves, owed());
+  const { groves } = thicket;
+  ageTrees();
+  thicket.payday = workNow() + yearsToSoak(groves, owed());
+  thicket.leeway = leeway(groves, owed());
 }
 
 /* ---------- where everything stands ---------- */
@@ -145,6 +156,8 @@ function enterThicket(planted) {
   const note = planted && owed() ? { text: ODDS, left: 6.5 } : null;
   Object.assign(thicket, { tagged: 0, note, flown: null });
   document.body.classList.add('thicket');
+  thicket.season = state.heading % 4;
+  goToSeason(seasonAt(rightNow(), thicket.lat), still || !state.time);
   tellThicket();
   measure(); // the words are shorter here, so everything moves a little
   if (back) {
@@ -183,6 +196,7 @@ function leaveThicket() {
   ink.style.cursor = '';
   closeYard();
   setLight();
+  goToSeason(thicket.season);
   setAddress('');
   state.extra = 0; // the extra trees come up again
   measure();
@@ -230,6 +244,28 @@ const dateOf = (time) => {
 
 const them = (grove) => (grove.trees == 1 ? 'it' : 'them');
 
+const monthName = (month) => new Date(2027, month).toLocaleDateString('en-GB', { month: 'long' });
+
+// What they're up to right now. It goes with the number, which can be going up, down or nowhere.
+function doing() {
+  const { groves, months } = thicket;
+  if (!groves.length) return 'today';
+  const up = wakesIn(rightNow(), months);
+  if (up != null) return `asleep till ${monthName(up)}`;
+  return pace(rightNow(), months) > 0 ? 'hard at work' : 'breathing out';
+}
+
+// Trees that have only just been planted, or that went in at night, haven't done a thing yet.
+function whenTheyStart() {
+  const { months } = thicket;
+  const one = allTrees() == 1;
+  const them = one ? 'it' : 'them';
+  const up = wakesIn(rightNow(), months);
+  if (up != null) return `It’s winter. Give ${them} till ${monthName(up)}.`;
+  if (pace(rightNow(), months) > 0) return `Give ${them} a second.`;
+  return `${one ? 'It starts' : 'They start'} in the morning.`;
+}
+
 // How the tab is doing at the moment on the screen, given what's been soaked up by then.
 function tabLine(kg) {
   const all = owed();
@@ -238,7 +274,9 @@ function tabLine(kg) {
     return `You’re ${plural(short, 'tree')} short of paying it off.`;
   }
   if (kg >= all) return kg - all < 1 ? 'Paid off.' : `Paid off, with ${heft(kg - all)} to spare.`;
-  return `Paid off in ${Math.floor(thicket.payday)}, give or take.`;
+  const years = Math.round(thicket.leeway);
+  const orSo = years ? plural(years, 'year') : 'a few months';
+  return `Paid off in ${Math.floor(thicket.payday)}, give or take ${orSo}.`;
 }
 
 // The big line and the two small ones under it.
@@ -250,6 +288,7 @@ function thicketWords() {
     return [all ? `${heft(all)} to go` : 'An empty hill', `Plant some trees${or}.`];
   }
   const kg = soakedUp(groves, look);
+  if (kg < 1e-8) return ['Nothing yet', note?.text ?? `${whenTheyStart()}\n${all ? tabLine(kg) : ''}`.trim()];
   const later = look >= 0.5;
   const big = later ? heft(kg) : ticking(kg, soakedUp(groves, 1 / YEAR_LONG + look) * 1000 - kg * 1000);
   if (note) return [big, note.text];
@@ -261,7 +300,7 @@ function thicketWords() {
 function tellThicket() {
   const { groves, look } = thicket;
   const later = look >= 0.5;
-  write('when', later ? `Your thicket in ${Math.floor(today() + look)}` : 'Your thicket, today');
+  write('when', later ? `Your thicket in ${Math.floor(today() + look)}` : `Your thicket, ${doing()}`);
   const trees = allTrees();
   const planted = groves.length ? dateOf(groves[0].planted) : '';
   const first = groves.length > 1 ? 'the first planted' : 'planted';
@@ -306,7 +345,7 @@ function fillControls() {
   fillYears();
 
   // the flag marks the year it's all paid off
-  const wait = thicket.payday - today();
+  const wait = thicket.payday - workNow();
   const flag = $('flag');
   flag.classList.toggle('off', !(groves.length && wait > 0.5 && wait <= longest));
   if (wait <= longest) flag.style.setProperty('--at', wait / longest);
@@ -465,8 +504,8 @@ function tickThicket(dt) {
   thicket.shown = towards(thicket.shown, thicket.many, 4.5, dt);
   if (note && (note.left -= dt) <= 0) thicket.note = null;
 
+  ageTrees();
   for (const grove of groves) {
-    grove.age = yearsSince(grove.planted);
     grove.risen = still ? 1 : Math.min(1, grove.risen + dt / 1.5);
     const full = looksLike(grove.tree, grove.age + thicket.look);
     if (!(Math.abs(full - grove.full) < full * 1e-3)) {
@@ -574,6 +613,10 @@ function pickLeaves({ tree, growth }) {
   return spots;
 }
 
+// Which way the CO2 drifts, and how much of it: up to 1 on its way to the leaves, and below 0 when they
+// breathe it out.
+const drift = () => clamp(1.5 * pace(rightNow(), thicket.months), -0.6, 1);
+
 const PETALS = hex('ff6a45 fdf3e4 f7c04a f093b2');
 const HEART = hex('c4541f');
 
@@ -630,7 +673,8 @@ function renderThicket() {
       uPaid: 0.019,
     };
     const place = [foot, groundY(foot), scale, middle.tree.height];
-    drawSpecks(pickLeaves(middle), trail, place, middle.growth, middle.risen, smoke(now), now);
+    const flow = middle.risen * drift();
+    drawSpecks(pickLeaves(middle), trail, place, middle.growth, flow, smoke(now), now);
   }
   drawMist(now);
   drawGround(now, thicket.shift);

@@ -16,6 +16,7 @@ const state = {
   what: 'fly', // what has to be soaked up: fly, drive, live or jets
   from: null, // the two ends of the flight, as cities from places.js
   to: null,
+  seat: 'economy', // or premium, business or first
 
   // the drawing
   strokes: [], // lists of [x, y], in metres from the middle of the ground
@@ -62,14 +63,21 @@ const thicket = {
   email: '', // who's logged in
   ahead: 0, // how far the server's clock is ahead of this one, in milliseconds
 
+  // where you are, going by your time zone
+  lat: 0,
+  months: [], // how a year's work is spread there, from almanac() in hours.js
+  season: 1, // the one it was in the other view, to go back to
+
   // One for every time trees were added, oldest first. Each has what store.js keeps: id, drawing, trees,
-  // planted, name, waterings, watered. On top of that come its tree, and how big that is right now.
+  // planted, name, waterings, watered. On top of that come its tree, how old and how big that is right
+  // now, and how many years' worth of work it has done.
   groves: [],
   tab: [], // what they have to pay off: id, kind, kg, added
   removed: [], // everything taken out in the last 30 days, trees or flights
   book: { menu: 'seeds', seen: '', guests: {} }, // which animals have been. See newBook() in store.js
-  payday: Infinity, // when the tab is paid off, as a year, or Infinity if it never is
-  trip: { from: null, to: null }, // the next flight for the tab
+  payday: Infinity, // when the tab is paid off, like workNow() in thicket.js, or Infinity if it never is
+  leeway: 0, // how many years sooner or later that could be
+  trip: { from: null, to: null, seat: null }, // the next flight for the tab
   chosen: 0, // the grove in the middle
   at: 0, // the same, but on its way there, so 1.5 is halfway from the second to the third
   held: null, // the finger or mouse that's pulling the trees along
