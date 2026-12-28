@@ -54,7 +54,7 @@ const state = {
   personX: 0, // where the person last stood
   tag: null, // the tag on the tree: where it's tied, and how it's swinging
   small: '', // what the small picture of the tree was last drawn from
-  smallAt: 0, // and when
+  smallAt: -1, // and when. The first one is due straight away
 };
 
 // The other view: the trees you've really planted, as they are now. thicket.js looks after it.

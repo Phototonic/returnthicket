@@ -26,6 +26,15 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('draws its first frame, however early that comes', async () => {
+    const page = await open();
+    await page.evaluate(() => {
+      tick(0.004);
+      render();
+    });
+    await page.done();
+  });
+
   it('does the same with its own clock running', async () => {
     const page = await open({ width: 390, height: 640, clockRuns: true });
     await page.waitForFunction(() => /^Paid off in 20\d\d$/.test($('big').textContent), null, {
