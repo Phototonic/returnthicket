@@ -112,7 +112,8 @@ for (const [kept, where] of [
       let now = await peek(page);
       assert.ok(now.look > 5, 'it starts with the trees fully grown');
       assert.equal(now.hash, '#thicket');
-      await step(page, 6);
+      assert.match(now.sub[0], /^Nearly half of planted trees die young/, 'why the date is later here');
+      await step(page, 7);
       now = await peek(page);
       assert.equal(now.look, 0, 'and goes back to today');
       assert.equal(now.when, 'Your thicket, today');
@@ -500,7 +501,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     answer = (route) => route.continue();
     await page.click('#watch');
     await arrive(page);
-    await step(page, 6);
+    await step(page, 7);
     const now = await peek(page);
     assert.deepEqual(now.groves.map(({ trees }) => trees), [4]); // prettier-ignore
     assert.match(now.sub[0], /out of 770 kg/);

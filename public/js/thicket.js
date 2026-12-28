@@ -119,6 +119,9 @@ const trunkOf = (grove) => view.width / 2 + (grove.x - between(thicket.at, 'x'))
 
 /* ---------- coming and going ---------- */
 
+// Why it takes longer in here than the drawing page said it would.
+const ODDS = 'Nearly half of planted trees die young, so each one counts for just over half.';
+
 // After planting, it starts with the trees fully grown like the one you just drew, and runs the years
 // back to today. Otherwise they come up out of the ground.
 function enterThicket(planted) {
@@ -135,7 +138,8 @@ function enterThicket(planted) {
   const { scale } = view;
   const back = planted && !still;
   Object.assign(thicket, { open: true, goal: 0, look: 0, rewind: null, at: thicket.chosen });
-  Object.assign(thicket, { tagged: 0, note: null, flown: null });
+  const note = planted && owed() ? { text: ODDS, left: 6.5 } : null;
+  Object.assign(thicket, { tagged: 0, note, flown: null });
   document.body.classList.add('thicket');
   tellThicket();
   measure(); // the words are shorter here, so everything moves a little
