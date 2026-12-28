@@ -5,7 +5,13 @@
 /* ---------- working out the answer ---------- */
 
 const MANY = [1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500];
-const howMany = () => MANY[+$('many').value];
+// a year of private jets takes rather more
+const LOTS = [
+  1, 5, 10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000,
+];
+const howMany = () => (state.what == 'jets' ? LOTS : MANY)[+$('many').value];
+
+const flyer = () => JET_SET.find(({ name }) => name == $('who').value);
 
 // Today's date as a number of years, so the middle of 2027 is 2027.5.
 function today() {
@@ -19,23 +25,32 @@ function today() {
 function debt() {
   if (state.what == 'drive') return { kg: 1659.1, all: 10000 }; // the average British car, 2026
   if (state.what == 'live') return { kg: LIVING[$('land').value] * 1000, all: 365 };
+  if (state.what == 'jets') return { kg: flyer().tonnes * 1000 };
   const km = distance(state.from, state.to);
   const hours = 2 * (km / 850 + 0.5);
   return { kg: Math.max(1, 2 * flightKg(km)), all: 2 * km, hours };
 }
 
+// Years until it's all paid off. If the trees fall short they're replaced by new ones, over and over.
+function payday() {
+  const share = (howMany() * state.tree.kg) / debt().kg;
+  return state.tree.years * (share < 1 ? 1 / share : share ** (-1 / LATE));
+}
+
 /* ---------- putting it into words ---------- */
 
+const digits = (x) => Math.round(x).toLocaleString('en-GB');
 const say = (x) => {
   const step = x >= 1000 ? 100 : x >= 100 ? 10 : x >= 10 ? 1 : 0;
-  return (step ? Math.round(x / step) * step : Math.round(x * 10) / 10).toLocaleString('en-GB');
+  if (step) return digits(Math.round(x / step) * step);
+  return (Math.round(x * 10) / 10).toLocaleString('en-GB');
 };
-const plural = (count, word) => `${count} ${word}${count == 1 ? '' : 's'}`;
+const plural = (count, word) => `${digits(count)} ${word}${count == 1 ? '' : 's'}`;
 const unbroken = (text) => text.replace(/ /g, '\u00a0'); // so it never splits across two lines
 const landArea = (m2) => {
   if (m2 < 900) return unbroken(`${say(m2)} square metres`);
   if (m2 < 5400) return unbroken(`${Math.round(m2 / 261)} tennis courts`);
-  return unbroken(`${(m2 / 7140).toFixed(m2 < 71400 ? 1 : 0)} football pitches`);
+  return unbroken(`${say(m2 / 7140)} football pitches`);
 };
 const dayOfYear = (share) =>
   unbroken(
@@ -45,14 +60,36 @@ const dayOfYear = (share) =>
     }),
   );
 
-const weight = (kg) => (Math.round(kg) < 1000 ? `${Math.round(kg)} kg` : `${(kg / 1000).toFixed(1)} tonnes`);
+const weight = (kg) => {
+  if (Math.round(kg) < 1000) return `${Math.round(kg)} kg`;
+  return `${kg < 1e5 ? (kg / 1000).toFixed(1) : digits(kg / 1000)} tonnes`;
+};
 
 // The small line under the sentence.
 function amount() {
   const { kg, all } = debt();
+  if (state.what == 'jets') {
+    const { flights, year } = flyer();
+    return `At least ${digits(flights)} flights and ${weight(kg)} of CO₂ in ${year}`;
+  }
   if (state.what != 'fly') return `${weight(kg)} of CO₂`;
   return `${Math.round(all / 2).toLocaleString('en-GB')} km each way, ${weight(kg)} of CO₂ in all`;
 }
+
+// Dates that far off need a comma.
+const calendar = (year) => (year < 10000 ? `${Math.floor(year)}` : `${digits(Math.floor(year))} AD`);
+
+// What the world was like that many years ago.
+const LONG_AGO = [
+  [66000000, 'That long ago there were still dinosaurs.'],
+  [300000, 'Humans haven’t existed for that long.'],
+  [40000, 'That long ago there were still Neanderthals.'],
+  [11700, 'That long ago it was the ice age.'],
+  [4700, 'That long ago the pyramids weren’t there yet.'],
+  [2053, 'That long ago there was no Roman Empire.'],
+  [600, 'That long ago nobody in Europe had printed a book.'],
+];
+const longAgo = (years) => LONG_AGO.find(([start]) => years >= start)?.[1] ?? '';
 
 // The answer, as a headline and the line under it.
 function verdict() {
@@ -61,13 +98,23 @@ function verdict() {
   const count = howMany();
   const share = (count * tree.kg) / owed.kg; // how much of it they'd cover, fully grown
 
+  if (what == 'jets' && share < 1) {
+    const years = payday();
+    const times = digits(Math.ceil(1 / share));
+    const how =
+      count == 1
+        ? `One tree after another, ${times} in a row.`
+        : `${digits(count)} trees at a time, ${times} times over.`;
+    return [`Paid off in ${calendar(today() + years)}`, `${how}\n${longAgo(years)}`.trim()];
+  }
+
   if (share >= 1) {
-    const years = tree.years * share ** (-1 / LATE); // until they've soaked up exactly enough
+    const years = payday();
     const big = `Paid off in ${Math.floor(today() + years)}`;
     const about = plural(Math.max(1, Math.round(years)), 'year');
     if (count > 1) {
       const land = landArea((count * tree.crown * tree.crown * Math.PI) / 4);
-      return [big, `${count} trees. ${about}. ${land} of land.`];
+      return [big, `${digits(count)} trees. ${about}. ${land} of land.`];
     }
     let prize = 'one person’s year';
     if (what == 'fly') prize = `${plural(Math.round(owed.hours), 'hour')} on a plane`;
@@ -117,13 +164,19 @@ function tell() {
   else if (!tree) return;
   else {
     const share = (tree.kg * state.growth ** LATE) / debt().kg;
-    if (mode == 'grow' && share < 1)
-      words = [`${Math.floor(today() + state.growth * tree.years)}`, `${Math.floor(share * 100)}% soaked up`];
-    else words = verdict();
-    if (mode == 'grown') write('count', howMany() == 1 ? 'Plant more of them' : `${howMany()} trees`);
+    const jets = state.what == 'jets';
+    if (mode == 'grow' && share < 1) {
+      const percent = jets ? (share * 100).toFixed(2) : Math.floor(share * 100);
+      words = [`${Math.floor(today() + state.growth * tree.years)}`, `${percent}% soaked up`];
+    } else {
+      words = verdict();
+      if (jets) words[0] = `Paid off in ${calendar(today() + state.years)}`; // it races ahead to the answer
+    }
+    if (mode == 'grown') write('count', howMany() == 1 ? 'Plant more of them' : `${digits(howMany())} trees`);
   }
   write('big', words[0]);
   write('sub', words[1]);
+  $('big').style.setProperty('--fit', Math.min(1, 17 / words[0].length)); // the longest dates get smaller letters
 }
 
 function setMode(mode) {
@@ -142,6 +195,8 @@ function setMode(mode) {
   $('undo').hidden = !(mode == 'draw' || (mode == 'empty' && state.before));
   $('dial').classList.toggle('off', mode != 'grown');
   $('save').classList.toggle('off', mode != 'grown');
+  $('tag').classList.toggle('off', mode != 'grown');
+  if (mode == 'grown') fillTag();
   tell();
   if (mode == 'grown') {
     const answer = verdict().join('. ');
@@ -167,13 +222,15 @@ function grow(strokes, atOnce = still) {
   $('many').value = 0;
   fillDial();
   if (atOnce) {
-    Object.assign(state, { growth: 1, head: 1.3, paid: Math.min(1, tree.kg / debt().kg), ink: 0, pause: 0 });
+    Object.assign(state, { growth: 1, head: 99, paid: Math.min(1, tree.kg / debt().kg), ink: 0, pause: 0 });
+    state.years = payday();
     paint();
     place();
     setMode('grown');
   } else {
-    Object.assign(state, { growth: 0, head: 0, paid: 0, ink: 1, pause: 0.55 });
+    Object.assign(state, { growth: 0, head: 0, paid: 0, ink: 1, pause: 0.55, years: tree.years });
     place(true);
+    if (state.tag) state.tag.out = -1.4; // it drops half a second after the tree has finished
     setMode('grow');
   }
 }
@@ -222,8 +279,144 @@ function place(walk) {
     you.classList.add('walk');
   }
   state.personX = x;
+  tieTag();
   you.style.transform = `translate(${x - 35 * size}px,${groundY(x) - 171 * size + 3}px) scale(${size})`;
 }
+
+/* ---------- the tag ---------- */
+
+// In US dollars. The page says these out loud as well, on the tag's card and in "How it works".
+const TREE_PRICE = 1; // what the charity asks for a real tree
+const TONNE_PRICE = 25; // about what well-rated tree-planting credits cost in 2026
+const MACHINE_PRICE = 1000; // about what it costs to have machines pull a tonne back out of the air
+
+// Opens the charity's own basket with that many trees in it. The long number is its one-dollar tree. If
+// this ever stops working, look for a new one in https://onetreeplanted.org/products/one-dollar.json.
+const plantLink = (count) => `https://onetreeplanted.org/cart/31367539621950:${count}?storefront=true`;
+
+const dollars = (x) => `US$${digits(x)}`;
+const roughly = (x) => +x.toPrecision(2);
+const money = (x) => (x < 1e6 ? dollars(roughly(x)) : `US$${roughly(x / 1e6)} million`);
+
+// For your own trip it offers as many real trees as there are on the page. For the jets it's the bill.
+function fillTag() {
+  const count = howMany();
+  const [name, note] = $('tag').children;
+  if (state.what == 'jets') {
+    name.textContent = money(flyer().tonnes * TONNE_PRICE);
+    note.textContent = 'to offset this';
+  } else {
+    name.textContent = count == 1 ? 'Plant it' : `Plant ${count}`;
+    note.textContent = `for real, ${dollars(count * TREE_PRICE)}`;
+  }
+  name.style.setProperty('--fit', Math.min(1, 9 / name.textContent.length));
+}
+
+// Finds a branch to tie it to, on the side away from the person: as low as possible, but with room
+// for the tag to hang clear of the grass.
+function tieTag() {
+  const { tree, personX } = state;
+  if (!tree) return;
+  const { width, scale, ground } = view;
+  const half = $('tag').offsetWidth / 2;
+  const tall = $('tag').offsetHeight;
+  const trunk = width / 2 + tree.x * scale;
+  const side = personX > trunk ? -1 : 1;
+  const aim = clamp(trunk + side * Math.max(half + 16, tree.crown * scale * 0.3), half + 8, width - half - 8);
+  let best = null;
+  const { branches } = tree;
+  for (let i = 0; i < branches.length; i += 11) {
+    const [x, y, z] = branches.subarray(i + 3, i + 6);
+    const at = trunk + x * scale;
+    const top = ground - (tree.y + y) * scale;
+    const room = groundY(at) - 14 - tall - top; // the longest the string can be
+    if (room < 12 || at < half + 8 || at > width - half - 8) continue;
+    // too far to the side counts for twice as much as too high
+    const score = top - Math.max(0, Math.abs(at - aim) - 8) * 2 - Math.abs(z) * scale * 0.4;
+    if (!best || score > best.score) best = { score, point: [x, y, z], string: Math.min(room, 34) + 14 };
+  }
+  // a tiny tree has nothing to hang it from, so there it goes on a stick in the ground
+  if (!best || tree.height * scale < tall * 2.1) {
+    const x = clamp(trunk + side * (half + 16), half + 8, width - half - 8);
+    best = { stuck: [x, groundY(x) - 28 - tall] };
+  }
+  $('tag').classList.toggle('stuck', !!best.stuck);
+  state.tag = { ...best, half, out: state.tag?.out ?? 1, angle: 0, speed: 0 };
+}
+
+// Where a point on the tree is on the page right now. toPage() in shaders.js does the same.
+function toPage([x, y, z]) {
+  const { tree, time } = state;
+  const { width, scale, ground } = view;
+  const turn = still ? 0 : 0.1 * Math.sin(time * 0.23) + state.turn;
+  const wave = Math.sin(time * 0.9 + y * 0.12) * 0.01 + Math.sin(time * 2.1 + x * 0.5 + y * 0.31) * 0.0032;
+  const sway = still ? 0 : (Math.max(y, 0) / tree.height) ** 1.6 * tree.height * wave;
+  return [
+    width / 2 + (tree.x + x * Math.cos(turn) + z * Math.sin(turn) + sway) * scale,
+    ground - (tree.y + y) * scale,
+  ];
+}
+
+function swingTag(dt) {
+  const { tag, time } = state;
+  if (!tag || state.mode != 'grown') return;
+  const { style } = $('tag');
+  if (still) tag.out = 1;
+  else {
+    if (tag.out < 0 && tag.out + dt / 0.35 >= 0) tag.speed = 1.6; // dropping makes it swing
+    tag.out = Math.min(1, tag.out + dt / 0.35);
+    const wind = Math.sin(time * 0.9) * 0.9 + Math.sin(time * 2.3 + 1) * 0.7;
+    tag.speed += (wind - 42 * tag.angle - 1.7 * tag.speed) * dt;
+    tag.angle += tag.speed * dt;
+  }
+  style.opacity = clamp(tag.out * 3);
+  style.visibility = tag.out > 0 ? '' : 'hidden';
+  if (tag.stuck) {
+    style.transform = `translate(${tag.stuck[0] - tag.half}px,${tag.stuck[1]}px)`;
+    return;
+  }
+  const [x, y] = toPage(tag.point);
+  const string = tag.string * ease(tag.out);
+  style.setProperty('--string', `${string.toFixed(1)}px`);
+  style.transform = `translate(${x - tag.half}px,${y + string - 14}px) rotate(${tag.angle}rad)`;
+}
+
+function fillOrder() {
+  const jets = state.what == 'jets';
+  $('plant').hidden = jets;
+  $('bill').hidden = !jets;
+  if (jets) {
+    const { name, year, jets: fleet, tonnes, note } = flyer();
+    write('order-title', `The bill for ${name}`);
+    write('price', `About ${money(tonnes * TONNE_PRICE)}`);
+    write('tonnes', digits(tonnes));
+    write('fleet', `${fleet.length == 1 ? 'one jet' : 'two jets'} in ${year}`);
+    write('machines', money(tonnes * MACHINE_PRICE));
+    write('people', say(tonnes / LIVING.World));
+    $('fair').textContent = note ?? '';
+    $('fair').hidden = !note;
+    return;
+  }
+  const count = howMany();
+  const trees = count == 1 ? 'a tree' : `${count} trees`;
+  write('order-title', `Plant ${trees} for real`);
+  write('price', count == 1 ? dollars(TREE_PRICE) : `${dollars(count * TREE_PRICE)}, a dollar each`);
+  write('trip-name', { fly: 'the flight', drive: 'the driving', live: 'the year' }[state.what]);
+  write('more', count == 1 ? 'one more tree' : `${count} more trees`);
+  write('buy', `Plant ${trees}`);
+  $('buy').href = plantLink(count);
+}
+
+$('tag').onclick = () => {
+  fillOrder();
+  $('order').showModal();
+};
+
+$('yours').onclick = () => {
+  $('order').close();
+  $('what').value = 'fly';
+  ask();
+};
 
 /* ---------- the pencil ---------- */
 
@@ -355,7 +548,7 @@ function undo() {
 }
 
 function skip() {
-  Object.assign(state, { growth: 1, pause: 0, head: 1.3, ink: 0 });
+  Object.assign(state, { growth: 1, pause: 0, head: 99, ink: 0 });
   paint();
   setMode('grown');
 }
@@ -396,6 +589,7 @@ const lands = Object.keys(LIVING)
   .filter((name) => name != 'World')
   .sort(new Intl.Collator('en').compare);
 $('land').append(new Option('the world, on average', 'World'), ...lands.map((name) => new Option(name)));
+$('who').append(...JET_SET.map(({ name }) => new Option(name)));
 
 // "in the Bahamas", but "in Iceland"
 const needsThe =
@@ -414,7 +608,7 @@ function fitMenu(menu) {
 }
 
 function fitMenus() {
-  const lines = document.querySelectorAll('#trip span, #country');
+  const lines = document.querySelectorAll('#trip span, #country, #flyer');
   for (const line of lines) line.style.fontSize = '';
   document.querySelectorAll('select').forEach(fitMenu);
 
@@ -440,6 +634,7 @@ function fillSentence() {
   state.what = $('what').value;
   $('trip').hidden = state.what != 'fly';
   $('country').hidden = state.what != 'live';
+  $('flyer').hidden = state.what != 'jets';
   for (const id of ['from', 'to']) {
     const { name, country } = state[id];
     $(id).textContent = name;
@@ -455,18 +650,24 @@ function fillSentence() {
 }
 
 function ask() {
+  const before = state.what;
   fillSentence();
+  if ((before == 'jets') != (state.what == 'jets')) $('many').value = 0; // the slider means something else now
+  fillDial();
   if (state.tree && state.mode == 'grown') {
-    Object.assign(state, { head: still ? 1.3 : 0, paid: 0 });
+    Object.assign(state, { head: still ? 99 : 0, paid: 0, years: still ? payday() : state.tree.years });
     setMode('grown');
   } else tell();
   remember();
   measure();
 }
-for (const id of ['what', 'land']) $(id).addEventListener('change', ask);
+for (const id of ['what', 'land', 'who']) $(id).addEventListener('change', ask);
 
 $('many').addEventListener('input', () => {
   fillDial();
+  fillTag();
+  if (state.tag) state.tag.speed += 0.5;
+  if (still) state.years = payday();
   tell();
 });
 $('many').addEventListener('change', () => {
@@ -488,6 +689,7 @@ function remember() {
     from: state.from.code,
     to: state.to.code,
     land: $('land').value,
+    who: $('who').value,
     many: +$('many').value,
     mine: state.mine,
     drawing: mode == 'draw',
@@ -543,6 +745,7 @@ async function picture() {
   let sentence = `Draw a tree to soak up ${chosen('what')}`;
   if (state.what == 'fly') sentence += ` from ${state.from.name} to ${state.to.name}`;
   if (state.what == 'live') sentence += ` in ${$('the').hidden ? '' : 'the '}${chosen('land')}`;
+  if (state.what == 'jets') sentence += `, courtesy of ${chosen('who')}`;
   const size = clamp(width * 0.032, 21, 38);
   pen.textAlign = 'center';
   pen.fillStyle = state.dark ? '#fdf3e4' : '#17302b';
@@ -570,7 +773,7 @@ async function picture() {
   pen.fillText(big, width / 2, y);
   pen.font = `${clamp(width * 0.018, 14, 18)}px ${getComputedStyle(document.body).fontFamily}`;
   pen.globalAlpha = 0.8;
-  pen.fillText(sub, width / 2, y + 34);
+  sub.split('\n').forEach((line, i) => pen.fillText(line, width / 2, y + 34 + i * 24));
   return new Promise((done) => sheet.toBlob(done, 'image/png'));
 }
 
@@ -616,7 +819,7 @@ function tick(dt) {
 
   const { tree } = state;
   if (tree) {
-    if (state.head < 1.3) state.head += dt / { fly: 2.1, drive: 3.2, live: 2.6 }[state.what];
+    if (state.head < 99) state.head += dt / { fly: 2.1, drive: 3.2, live: 2.6, jets: 2.1 }[state.what];
 
     if (state.mode == 'grow') {
       if (state.pause > 0) state.pause -= dt;
@@ -635,13 +838,22 @@ function tick(dt) {
     // the trail disappears as the trees soak it up, but not before there is one
     const growing = state.mode == 'grow';
     const count = state.mode == 'grown' ? howMany() : 1;
-    const due = state.head < 0.85 ? 0 : Math.min(1, (count * tree.kg * state.growth ** LATE) / debt().kg);
+    const early = state.head < view.trails.at(-1).wait + 0.85;
+    const due = early ? 0 : Math.min(1, (count * tree.kg * state.growth ** LATE) / debt().kg);
     state.paid = towards(state.paid, due, growing ? 6 : 2.2, dt);
     if (due - state.paid < 0.002) state.paid = due;
     const busy = growing ? state.growth > 0.02 && state.growth < 0.985 && due < 1 : due - state.paid > 0.01;
     state.flow = towards(state.flow, busy ? 1 : 0, 3, dt);
-    state.extra = towards(state.extra, count - 1, 4.5, dt);
+    state.extra = towards(state.extra, shown(count) - 1, 4.5, dt);
+
+    if (state.what == 'jets' && state.mode == 'grown' && state.years != payday()) {
+      const [now, end] = [state.years, payday()].map(Math.log);
+      state.years = Math.abs(now - end) < 1e-5 ? payday() : Math.exp(towards(now, end, 3.6, dt));
+      tell();
+    }
   }
+
+  swingTag(dt);
 
   // two quick years go by while the tree grows, and end in the season they began
   if (state.settled !== state.heading && state.mode != 'grow')
@@ -718,7 +930,7 @@ const savedCity = (saved) =>
 function start() {
   guessHome();
   const memory = recall();
-  for (const id of ['what', 'land']) {
+  for (const id of ['what', 'land', 'who']) {
     const saved = plain(`${memory[id]}`); // some countries have had their accents put right since
     const option = [...$(id).options].find((o) => plain(o.value) == saved);
     if (option) option.selected = true;

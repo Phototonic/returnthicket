@@ -175,6 +175,58 @@ body {
   }
 }
 
+/* ---------- the tag on the tree ---------- */
+
+/* app.js puts the knot of the string on a branch, and swings it from there */
+#tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  align-content: end;
+  width: 124px;
+  height: 86px;
+  padding: 0 0 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 124 86'%3E%3Cpath fill='%23fdf3e4' fill-rule='evenodd' d='M31 0h62c3 0 5 1 7 3l21 19c2 2 3 4 3 7v49c0 5-3 8-8 8H8c-5 0-8-3-8-8V29c0-3 1-5 3-7L24 3c2-2 4-3 7-3zM62 9a5 5 0 1 0 .01 0z'/%3E%3Ccircle cx='62' cy='14' r='7' fill='none' stroke='%23ff6a45' stroke-width='4'/%3E%3C/svg%3E");
+  color: #17302b;
+  font: 14px/1.3 var(--sans);
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 50% calc(14px - var(--string, 0px));
+  filter: drop-shadow(0 3px 5px #0c1a1840);
+}
+
+#tag::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% - 9px);
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+  height: calc(var(--string, 0px) - 5px);
+  background: #fdf3e4;
+}
+
+/* a tiny tree has nothing to hang it from, so it goes on a stick in the ground */
+#tag.stuck::before {
+  top: calc(100% - 2px);
+  bottom: auto;
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 34px;
+  border-radius: 2px;
+  background: #7d4b35;
+}
+
+#tag b {
+  font: 400 calc(25px * var(--fit, 1)) / 29px var(--serif);
+  letter-spacing: -0.015em;
+}
+
+#tag:hover b {
+  text-decoration: underline var(--pop) 2px;
+  text-underline-offset: 4px;
+}
+
 /* ---------- the sentence ---------- */
 
 #head {
@@ -205,7 +257,8 @@ h1 {
 }
 
 #trip span,
-#country {
+#country,
+#flyer {
   white-space: nowrap;
 }
 
@@ -283,6 +336,7 @@ option {
 #big {
   margin: 0;
   font: 400 clamp(38px, 4.6vw, 56px) / 1.05 var(--serif);
+  font-size: calc(clamp(38px, 4.6vw, 56px) * var(--fit, 1));
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -292,6 +346,7 @@ option {
   min-height: 1.45em;
   margin: 0 auto;
   color: #fdf3e4c7;
+  white-space: pre-line;
   text-wrap: balance;
 }
 
@@ -489,6 +544,77 @@ h2 {
   margin: 0;
   font: 400 30px/1.1 var(--serif);
   letter-spacing: -0.015em;
+}
+
+/* ---------- the tag, close up ---------- */
+
+/* only some browsers can cut corners off, and the rest keep them round */
+#order {
+  width: min(400px, calc(100% - 28px));
+  padding: 92px 0 0;
+  border-radius: 64px 64px 24px 24px;
+  corner-shape: bevel bevel round round;
+  text-align: center;
+  /* a real hole */
+  mask: radial-gradient(circle at 50% 40px, #0000 9px, #000 9.5px);
+}
+
+#order::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: calc(50% - 16px);
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 8px solid var(--pop);
+  border-radius: 50%;
+}
+
+#order .shut {
+  position: absolute;
+  top: 46px;
+  right: 8px;
+}
+
+#order h2 {
+  padding: 0 32px;
+  text-wrap: balance;
+}
+
+#order p {
+  margin: 14px 0 0;
+  text-wrap: pretty;
+}
+
+/* on a small screen the words scroll and the title stays */
+#order div {
+  min-height: 0;
+  padding: 0 32px 28px;
+  overflow-y: auto;
+}
+
+#order .main {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 12px 22px;
+  border-radius: 24px;
+  background: #17302b;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+#order .main:hover {
+  background: #24483f;
+}
+
+#order .tiny {
+  color: #17302bb8;
+  font-size: 14px;
+}
+
+#price {
+  font: 400 21px/1.3 var(--serif);
 }
 
 /* ---------- picking a city ---------- */
@@ -782,11 +908,42 @@ li b {
   }
 
   #big {
-    font-size: 30px;
+    font-size: calc(30px * var(--fit, 1));
   }
 
   #sub {
     font-size: 14px;
+  }
+
+  #tag {
+    width: 107px;
+    height: 74px;
+    padding-bottom: 9px;
+    font-size: 13px;
+    transform-origin: 50% calc(12px - var(--string, 0px));
+  }
+
+  #tag b {
+    font-size: calc(21px * var(--fit, 1));
+    line-height: 24px;
+  }
+
+  #order {
+    width: min(640px, calc(100% - 28px));
+    padding-top: 66px;
+    border-radius: 48px 48px 24px 24px;
+  }
+
+  #order .shut {
+    top: 34px;
+  }
+
+  #order div {
+    padding-bottom: 18px;
+  }
+
+  #order .main {
+    margin-top: 16px;
   }
 
   #dial {

@@ -371,6 +371,168 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('hangs a tag on the tree once it has grown, for planting real ones', async () => {
+    const page = await open();
+    const showing = () => page.$eval('#tag', (tag) => getComputedStyle(tag).visibility == 'visible');
+    const words = () => page.$eval('#tag', (tag) => tag.innerText.replace(/\s+/g, ' ').trim());
+    await step(page, 5);
+    assert.ok(!(await showing()), 'not while the tree is growing');
+    await step(page, 5);
+    assert.ok(await showing());
+    assert.equal(await words(), 'Plant it for real, US$1');
+
+    // the number of trees on the slider is the number to plant
+    await setSlider(page, 6);
+    assert.equal(await words(), 'Plant 10 for real, US$10');
+    await step(page, 2);
+    await page.click('#tag');
+    assert.equal(await page.textContent('#order-title'), 'Plant 10 trees for real');
+    assert.equal(await page.textContent('#price'), 'US$10, a dollar each');
+    assert.match(
+      await page.textContent('#plant p'),
+      /won’t cancel the flight\. It’s still 10 more trees than/,
+    );
+    assert.ok(!(await page.isVisible('#bill')));
+    const link = await page.$eval('#buy', ({ href, target, rel, textContent }) => [
+      href,
+      target,
+      rel,
+      textContent,
+    ]);
+    assert.deepEqual(link, [
+      await page.evaluate(() => plantLink(10)),
+      '_blank',
+      'noopener',
+      'Plant 10 trees',
+    ]);
+    assert.match(link[0], /^https:\/\/onetreeplanted\.org\/.*\b10\b/);
+    await page.keyboard.press('Escape');
+
+    await page.selectOption('#what', 'drive');
+    await setSlider(page, 0);
+    await step(page, 2);
+    await page.click('#tag');
+    assert.match(
+      await page.textContent('#plant p'),
+      /won’t cancel the driving\. It’s still one more tree than/,
+    );
+    await page.keyboard.press('Escape');
+
+    await draw(page, doodle);
+    assert.ok(!(await showing()), 'not while you draw');
+    await page.done();
+  });
+
+  it('hangs the tag clear of the grass and the person, whatever the tree', async () => {
+    const shapes = `[...DOODLES, [[[0, 0], [0.05, 0.6], [0, 1.1]]], [[[-5, 0], [-5.2, 6]], [[-7, 6], [-5, 9], [-3, 6]]]]`;
+    for (const [width, height] of [
+      [390, 844],
+      [844, 390],
+      [1280, 800],
+    ]) {
+      const page = await open({ width, height });
+      const found = await page.evaluate((shapes) => {
+        const overlap = (a, b) =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return new Function(`return ${shapes}`)().map((strokes, i) => {
+          grow(strokes, true);
+          for (let t = 0; t < 2; t += 1 / 20) tick(1 / 20);
+          const [tag, you] = [$('tag'), $('you')].map((part) => part.getBoundingClientRect());
+          const problems = [];
+          if (tag.left < 0 || tag.right > innerWidth) problems.push('off the page');
+          if (tag.bottom > groundY((tag.left + tag.right) / 2) - 5) problems.push('in the grass');
+          if (tag.top < view.words) problems.push('on the sentence');
+          if (i < DOODLES.length && innerHeight > 500 && overlap(tag, you)) problems.push('on the person');
+          return problems.join(', ');
+        });
+      }, shapes);
+      assert.deepEqual(found, Array(8).fill(''), `${width} by ${height}`);
+      await page.done();
+    }
+  });
+
+  it('adds up a year of private jets, and sends the bill', async () => {
+    const page = await open();
+    await step(page, 10);
+    await page.selectOption('#what', 'jets');
+    const people = await page.evaluate(() => JET_SET);
+    for (const { name, year, jets, flights, tonnes, note } of people) {
+      await page.selectOption('#who', name);
+      const line = await page.textContent('#amount');
+      const written = tonnes.toLocaleString('en-GB');
+      assert.equal(line, `At least ${flights} flights and ${written} tonnes of CO₂ in ${year}`);
+
+      await step(page, 8);
+      const now = await look(page);
+      assert.match(now.big, /^Paid off in [\d,]+ AD$/);
+      assert.match(
+        now.sub,
+        /^One tree after another, [\d,]+ in a row\.\n(That long ago|Humans haven’t) .+\.$/,
+      );
+      assert.ok(now.live.startsWith(now.big), 'the date has stopped racing');
+
+      await page.click('#tag');
+      assert.equal(await page.textContent('#order-title'), `The bill for ${name}`);
+      assert.match(await page.textContent('#price'), /^About US\$[\d,.]+( million)?$/);
+      const [first] = await page.$$eval('#bill p', (parts) => parts.map((part) => part.textContent));
+      assert.ok(
+        first.startsWith(
+          `That’s ${written} tonnes from ${jets.length == 1 ? 'one jet' : 'two jets'} in ${year}`,
+        ),
+      );
+      assert.equal(await page.isVisible('#fair'), !!note);
+      assert.ok(!(await page.isVisible('#plant')));
+      await page.keyboard.press('Escape');
+    }
+
+    // more trees never take longer, and the last few get there in one go
+    const dates = [];
+    for (let i = 0; i <= 16; i++) {
+      await setSlider(page, i);
+      await step(page, 6);
+      const { big, sub } = await look(page);
+      dates.push(+big.match(/^Paid off in ([\d,]+)( AD)?$/)[1].replaceAll(',', ''));
+      if (i > 0) assert.match(sub, i < 16 ? /^[\d,]+ trees/ : /^1,000,000 trees\. \d+ years\. .+ of land\.$/);
+    }
+    assert.deepEqual(
+      dates,
+      [...dates].sort((a, b) => b - a),
+    );
+    assert.ok(dates[0] > 10000 && dates[16] < 2100);
+
+    await page.click('#tag');
+    await page.click('#yours');
+    assert.equal(await page.$eval('#what', (menu) => menu.value), 'fly');
+    assert.equal(await page.$eval('#many', (slider) => slider.value), '0');
+    assert.ok(!(await page.$eval('#order', (box) => box.open)));
+    await page.done();
+  });
+
+  it('knows what the world was like a long time ago', async () => {
+    const page = await open();
+    const said = await page.evaluate(() =>
+      [100, 599, 600, 2052, 2053, 4700, 11700, 40000, 299999, 300000, 65999999, 66000000].map(longAgo),
+    );
+    const ends = [
+      '',
+      '',
+      'book.',
+      'book.',
+      'Empire.',
+      'yet.',
+      'age.',
+      'Neanderthals.',
+      'Neanderthals.',
+      'long.',
+      'long.',
+    ];
+    assert.deepEqual(
+      said.map((text) => text.split(' ').at(-1)),
+      [...ends, 'dinosaurs.'],
+    );
+    await page.done();
+  });
+
   it('lets you pick a country and then any of its cities, for flights that never leave it', async () => {
     const page = await open();
     await step(page, 9);
@@ -505,11 +667,13 @@ describe('the page', { concurrency: 4 }, () => {
     }
   });
 
-  it('opens and closes both cards', async () => {
+  it('opens and closes every card', async () => {
     const page = await open();
+    await step(page, 12);
     for (const [button, card] of [
       ['#why', '#sums'],
       ['#from', '#picker'],
+      ['#tag', '#order'],
     ]) {
       const isOpen = () => page.$eval(card, (box) => box.open);
       for (const close of [
@@ -554,11 +718,22 @@ describe('the page', { concurrency: 4 }, () => {
       $('land').value = 'Bahamas';
       ask();
       await picture();
-      return lines.join(' ');
+      const living = lines.splice(0).join(' ');
+      $('what').value = 'jets';
+      ask();
+      await picture();
+      return [living, lines.join(' ')];
     });
     assert.match(
-      written,
+      written[0],
       /^Draw a tree to soak up a year of living in the Bahamas \d\.\d tonnes of CO₂ (Covers|Paid off)/,
+    );
+    const name = await page.evaluate(() => JET_SET[0].name);
+    assert.match(
+      written[1],
+      new RegExp(
+        `^Draw a tree to soak up a year of private jets, courtesy of ${name} At least .+ AD One tree`,
+      ),
     );
     await page.done();
   });
@@ -571,7 +746,7 @@ describe('the page', { concurrency: 4 }, () => {
       await page.keyboard.press('Tab');
       reached.add(await page.evaluate(() => document.activeElement.id));
     }
-    for (const id of ['sun', 'what', 'from', 'to', 'why', 'save', 'many', 'go'])
+    for (const id of ['sun', 'what', 'from', 'to', 'why', 'save', 'many', 'go', 'tag'])
       assert.ok(reached.has(id), `the Tab key never gets to #${id}`);
     await page.focus('#sun');
     await page.keyboard.press('Enter');
@@ -710,11 +885,21 @@ describe('the page', { concurrency: 4 }, () => {
       // the widest names there are
       await pick(page, 'from', 'Petropavlovsk-Kamchatsky');
       await pick(page, 'to', 'Santa Isabel do Rio Negro');
-      for (const what of ['fly', 'drive', 'live']) {
+      for (const what of ['fly', 'drive', 'live', 'jets']) {
         await page.selectOption('#what', what);
         if (what == 'live') await page.selectOption('#land', 'Saint Vincent and the Grenadines');
+        if (what == 'jets') {
+          // the longest name, and a twig, which takes the longest
+          await page.evaluate(() => {
+            const longest = (a, b) => b.name.length - a.name.length;
+            $('who').value = [...JET_SET].sort(longest)[0].name;
+            grow([[[0, 0], [0.1, 1.2], [0, 2.2]]], true); // prettier-ignore
+            ask();
+          });
+        }
+        await step(page, 8);
         const problems = await page.evaluate(() => {
-          const ids = ['head', 'big', 'sub', 'count', 'many', 'why', 'save', 'go'];
+          const ids = ['head', 'big', 'sub', 'count', 'many', 'why', 'save', 'go', 'tag'];
           const boxes = ids.map((id) => [id, $(id).getBoundingClientRect()]);
           const found = [];
           boxes.forEach(([id, a], i) => {
@@ -730,7 +915,9 @@ describe('the page', { concurrency: 4 }, () => {
               if (!apart) found.push(`${id} touches ${other}`);
             }
           });
-          for (const part of document.querySelectorAll('h1 select, #trip > span, #country')) {
+          for (const part of document.querySelectorAll(
+            'h1 select, #trip > span, #country, #flyer, #tag > *',
+          )) {
             const { left, right } = part.getBoundingClientRect();
             if (left < 0 || right > innerWidth) found.push(`"${part.textContent}" is cut off`);
           }
@@ -747,7 +934,9 @@ describe('the page', { concurrency: 4 }, () => {
       for (const [button, card] of [
         ['#why', '#sums'],
         ['#to', '#picker'],
+        ['#tag', '#order'],
       ]) {
+        if (button == '#tag') await step(page, 3);
         await page.click(button);
         const cross = await page.$eval(`${card} .shut`, (cross) => cross.getBoundingClientRect().toJSON());
         assert.ok(cross.top >= 0 && cross.right <= width, 'the close button is on the page');

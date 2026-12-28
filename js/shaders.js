@@ -447,8 +447,8 @@ const SHADERS = (() => {
       }`,
     ],
 
-    // The plane, the car or the house. uAt: x, y, width, height. uPart: which third of the sheet,
-    // then the height used, then 1 for the plane, which is held by its nose and not its wheels.
+    // The planes, the car or the house. uAt: x, y, width, height. uPart: where it is on the sheet, its
+    // share of the sheet, the height used, then 1 for a plane, which is held by its nose and not its wheels.
     stamp: [
       `layout(location=0) in vec2 corner;
       uniform vec2 uRes;

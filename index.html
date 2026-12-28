@@ -39,12 +39,14 @@
         <option value="fly">a return flight</option>
         <option value="drive">10,000 km of driving</option>
         <option value="live">a year of living</option>
+        <option value="jets">a year of private jets</option>
       </select>
       <span id="trip">
         <span>from <button id="from" type="button" aria-haspopup="dialog"></button></span>
         <span>to <button id="to" type="button" aria-haspopup="dialog"></button></span>
       </span>
       <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
+      <span id="flyer" hidden>courtesy of <select id="who" aria-label="Whose jets"></select></span>
     </h1>
     <p id="amount"></p>
   </header>
@@ -80,6 +82,12 @@
     </div>
   </section>
 
+  <!-- a nursery tag, which drops from a branch once the tree has grown -->
+  <button id="tag" class="off" type="button" aria-haspopup="dialog">
+    <b></b>
+    <span></span>
+  </button>
+
   <!-- answers for screen readers -->
   <p id="live" class="unseen" aria-live="polite"></p>
 </main>
@@ -103,6 +111,29 @@
   </div>
   <div id="cities" role="listbox" aria-label="Cities" tabindex="-1"></div>
   <p id="found" aria-live="polite"></p>
+</dialog>
+
+<!-- the same tag, close up -->
+<dialog id="order" aria-labelledby="order-title">
+  <button class="shut" type="button" aria-label="Close">
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <h2 id="order-title"></h2>
+  <p id="price"></p>
+  <div id="plant">
+    <p>This one took eight seconds. Real ones take decades, and plenty of them die young, so it won’t cancel <span id="trip-name"></span>. It’s still <span id="more"></span> than there would have been.</p>
+    <a id="buy" class="main" target="_blank" rel="noopener"></a>
+    <p class="tiny">You pay One Tree Planted, a US charity, on its own site. This page takes no cut.</p>
+  </div>
+  <div id="bill">
+    <p>That’s <span id="tonnes"></span> tonnes from <span id="fleet"></span>, at US$25 a tonne for decent tree-planting credits. Having machines pull it back out of the air would be more like <span id="machines"></span>.</p>
+    <p>It’s as much as <span id="people"></span> average people put out in a year, for everything they do.</p>
+    <p id="fair"></p>
+    <button id="yours" class="main" type="button">Now try your own flight</button>
+    <p class="tiny">Nobody outside knows who was on board. “How it works” says where the figures come from.</p>
+  </div>
 </dialog>
 
 <dialog id="sums" aria-labelledby="sums-title">
@@ -134,16 +165,25 @@
     <p>Driving is <a href="https://bloccarbon.com/factors/average-car">the average British car</a>. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
     <p>For nearly half the countries, such as <span id="example">Iceland</span>, the source leaves the imports out, so the figure is only the CO₂ released inside the country. That's usually too low. Where both figures exist, counting imports makes about three in four of them higher.</p>
 
+    <h3>Planting real ones</h3>
+    <p>The tag on your tree opens a basket at <a href="https://onetreeplanted.org/">One Tree Planted</a>, a US charity that plants a tree for every dollar. It <a href="https://onetreeplanted.org/pages/faq">keeps an eye on each site for three years</a> but doesn't publish how many trees survive. Plenty won't. Across <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948">176 planted sites in tropical Asia</a>, 18% of the young trees were dead after a year and 44% after five. So plant some because more trees are a good thing, not because it makes the flight go away.</p>
+
+    <h3>Private jets</h3>
+    <p>The flights come from <a href="https://doi.org/10.5281/zenodo.24051265">an open record of the world's private jets</a>, kept by the people behind <a href="https://www.nature.com/articles/s43247-024-01775-z">this study</a>. It works out the CO₂ from how long each jet was in the air. Which jets are whose comes from press reports and aircraft registers, and nobody outside knows who was on board.</p>
+    <p>Trackers miss some flights, so the real totals are probably higher. Each figure is from the latest year with a decent record. Taylor Swift's is an old one because those jets have been dropping off the record for months at a time since. The biggest jets, like Donald Trump's and Drake's, aren't in it at all.</p>
+    <p>The bill uses US$25 a tonne, which is in between <a href="https://www.sylvera.com/blog/q2-2026-carbon-data-snapshot">two</a> <a href="https://www.kyroq.com/insights/carbon-credit-prices-2026/">prices</a> from 2026 for well-rated tree-planting credits. Machines cost <a href="https://www.insurancejournal.com/news/international/2025/05/22/824741.htm">about US$1,000 a tonne</a>.</p>
+
     <h3>What it can't tell you</h3>
     <p>Real trees vary wildly and plenty die young, so treat the year as a rough guide. A tree also only holds CO₂ while it's standing. Burn it, or let it rot, and most of it goes back up.</p>
     <p class="note">The seasons are only for looks. Tap the sun to change them.</p>
     <p class="tiny">Dry weight above ground is 0.016 × (height × crown width)<sup>2.013</sup> kg, corrected for scatter. Roots add <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/">24%</a>, 47% of dry wood is carbon, and each kilo of carbon came from 3.67 kg of CO₂.</p>
-    <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand.</p>
+    <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand. The record of private jets is by Gössling, Humpe and Leitão (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), added up for this page.</p>
   </div>
 </dialog>
 
 <!-- in this order: each file uses the ones above it -->
 <script src="js/data.js"></script>
+<script src="js/jets.js"></script>
 <script src="js/cities.js"></script>
 <script src="js/places.js"></script>
 <script src="js/tree.js"></script>

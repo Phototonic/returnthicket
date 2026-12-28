@@ -4,9 +4,11 @@ Doodle a tree, see when it pays off your flight.
 
 A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a return flight, 10,000 km of driving or a year of living. Flights can go between any two of about 4,200 cities, including two in the same country.
 
+Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. You can also try a year of a famous person's private jets, which takes a tree or two more.
+
 | You draw this | You get this |
 | --- | --- |
-| ![A heart on a stick, drawn with a few quick lines](docs/doodle.jpg) | ![The same heart as a leafy tree with six smaller copies behind it, above the words "Paid off in 2044"](docs/tree.jpg) |
+| ![A heart on a stick, drawn with a few quick lines](docs/doodle.jpg) | ![The same heart as a leafy tree with six smaller copies behind it and a tag that says "Plant 7 for real, US$7", above the words "Paid off in 2044"](docs/tree.jpg) |
 
 ## Open it
 
@@ -24,6 +26,35 @@ It needs WebGL2, which up-to-date browsers have. The only things it loads from t
 Flights go by the real distance between the two airports, and the UK government's rates per km turn that into CO₂. The rates already have 8% added for detours and circling. There are only three, for short, medium and long flights. The page takes them as right at 500, 1,500 and 6,500 km and fills in between, so the answer doesn't jump where one rate takes over from the next.
 
 A tree does most of its work late. Half grown, it has soaked up only 18% of its CO₂. So planting ten trees doesn't get you there ten times sooner: a London to New York return takes the opening tree 39 years by itself, ten of them 15 years, and a hundred of them 6.
+
+## Real trees
+
+The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own basket with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid.
+
+It has four stars out of four from [Charity Navigator](https://www.charitynavigator.org/ein/464664562) and [checks on each project for three years](https://onetreeplanted.org/pages/faq), but doesn't publish how many of its trees survive. That's why the card says "plant 10 trees" and never says that the flight is cancelled out. Across [176 planted sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948), 18% of the young trees were dead after a year and 44% after five.
+
+## Private jets
+
+The flights and their CO₂ come from [an open record of the world's private jets](https://doi.org/10.5281/zenodo.24051265) by Gössling, Humpe and Leitão ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), the one behind [their study](https://www.nature.com/articles/s43247-024-01775-z). `tools/jets.js` adds up a year for each person. As a check, these two jets of Elon Musk's come to 5,508 tonnes for 2023, and Oxfam [published 5,497](https://www.oxfam.org/en/press-releases/billionaires-emit-more-carbon-pollution-90-minutes-average-person-does-lifetime).
+
+| Who | Jets | Year | Who says so |
+| --- | --- | --- | --- |
+| Elon Musk | N628TS, N272BG | 2024 | [AeroCorner](https://aerocorner.com/blog/elon-musk-private-jets/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/elon-musk/) |
+| Jeff Bezos | N11AF, N756LB | 2025 | [AeroCorner](https://aerocorner.com/blog/jeff-bezos-private-jets/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/jeff-bezos/) |
+| Bill Gates | N887WM | 2024 | [AeroCorner](https://aerocorner.com/blog/bill-gates-private-jets/), the owner on [FlightAware](https://flightaware.com/resources/registration/N887WM) |
+| Mark Zuckerberg | N68885, N3880 | 2025 | [AeroCorner](https://aerocorner.com/blog/mark-zuckerberg-private-jets/), [Celebplanes](https://www.celebplanes.com/celebrity/mark-zuckerberg) |
+| Kylie Jenner | N810KJ | 2025 | [AeroCorner](https://aerocorner.com/blog/kylie-jenner-private-jet/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/kylie-jenner/) |
+| Oprah Winfrey | N540W | 2025 | [AeroCorner](https://aerocorner.com/blog/oprah-winfrey-private-jet/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/oprah-winfrey/) |
+| Kim Kardashian | N1980K | 2025 | [AeroCorner](https://aerocorner.com/blog/kim-kardashian-private-jet/), the owner on [FlightAware](https://www.flightaware.com/resources/registration/N1980K) |
+| Taylor Swift | N621MM, N898TS | 2022 | [AeroCorner](https://aerocorner.com/blog/taylor-swifts-private-jet/), [KSDK](https://www.ksdk.com/article/news/local/taylor-swift-private-jet-sold-carshield-saint-peters/63-cad64b35-54cf-4618-8b9d-fefda9cd9213) |
+
+- **Each year is the latest one with a decent record.** Musk's N628TS nearly disappears from it in 2025, Gates's N887WM stops halfway through 2025, and Swift's drop out for months at a time from 2023 on.
+- **Nobody outside knows who was on board.** Jets get lent out and flown empty. Musk's N272BG is also a SpaceX shuttle: 49 of its 156 flights in 2024 went from one of the company's sites to another. It's still in because it belongs to the same company as N628TS.
+- **The totals are on the low side.** Trackers miss flights, and some jets aren't counted: Musk's newest two, which aren't in the record, Winfrey's previous one (N54QW), and two more of Bezos's that seem to have changed hands, because their home airports changed in 2025.
+- **Old lists get this wrong.** Many still give Gates a second jet, N194WM. It was passed to a trust in 2022, [one tracker](https://www.celebplanes.com/celebrity/melinda-french-gates) now has it as Melinda French Gates's, and away from Seattle the two jets keep different habits. So it isn't in. Before you add a jet, check that its flights look like its owner's.
+- **Some big names can't be done.** Airliner-sized jets, like Donald Trump's and Drake's, aren't in the record.
+- **What people say about it goes on their card too.** [Gates](https://www.cnbc.com/2023/02/07/private-jet-use-and-climate-campaigning-not-hypocritical-bill-gates-.html), [Bezos](https://www.cnbc.com/amp/2021/11/05/why-bill-gates-and-jeff-bezos-buy-carbon-offsets-how-they-work.html) and [Swift](https://kleinmanenergy.upenn.edu/news-insights/carbon-offsets-taylors-version/) have said they offset theirs. For the others I found nothing either way.
+- **The bill uses US$25 a tonne**, in between two 2026 prices for well-rated tree-planting credits: [US$28.55](https://www.sylvera.com/blog/q2-2026-carbon-data-snapshot) for the first half and [US$23.47](https://www.kyroq.com/insights/carbon-credit-prices-2026/) for the third quarter. Machines cost [about US$1,000 a tonne](https://www.insurancejournal.com/news/international/2025/05/22/824741.htm).
 
 ## What it can't tell you
 
@@ -49,9 +80,11 @@ A tree does most of its work late. Half grown, it has soaked up only 18% of its 
 | CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `js/data.js` |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `js/cities.js` |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `js/cities.js` |
+| Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `js/jets.js` |
+| Prices, 2026 | See above | `js/app.js` |
 | How the branches find their way | [Runions et al. 2007](https://doi.org/10.2312/NPH/NPH07/063-070) | `js/tree.js` |
 
-The rows with a year in them will go out of date. If you change one, change the "How it works" text in `index.html` too.
+The rows with a year in them will go out of date, and so will the private jets. If you change one, change the "How it works" text in `index.html` too.
 
 ## What's in each file
 
@@ -60,6 +93,7 @@ The rows with a year in them will go out of date. If you change one, change the 
 | `index.html` | The page and the "How it works" text |
 | `style.css` | How the page looks around the scene |
 | `js/data.js` | CO₂ per person |
+| `js/jets.js` | A year of private jets for eight famous people |
 | `js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
 | `js/places.js` | Reading that list, and searching it |
 | `js/tree.js` | The sums, and growing a tree from a doodle |
@@ -67,8 +101,9 @@ The rows with a year in them will go out of date. If you change one, change the 
 | `js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
 | `js/scene.js` | Colours, and putting the scene together |
 | `js/picker.js` | The card where you pick a city |
-| `js/app.js` | The pencil, the buttons and the words |
+| `js/app.js` | The pencil, the buttons, the tag and the words |
 | `tools/cities.js` | Makes `js/cities.js`. How to run it is at the top of the file |
+| `tools/jets.js` | Adds up the flights for `js/jets.js`. How to run it is at the top of the file |
 
 ## Tests
 

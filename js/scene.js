@@ -250,19 +250,21 @@ const drawSquare = () => {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 };
 
-/* ---------- the plane, the car and the house ---------- */
+/* ---------- the planes, the car and the house ---------- */
 
-const [PLANE, CAR, HOUSE] = [0, 1, 2];
+const [PLANE, CAR, HOUSE, JET] = [0, 1, 2, 3];
 const SPRITES = [
   { width: 76, height: 24, zoom: 3.2 },
   { width: 78, height: 32, zoom: 3.2 },
   { width: 60, height: 60, zoom: 4 },
+  { width: 76, height: 24, zoom: 3.2 },
 ];
+const flies = (which) => which == PLANE || which == JET;
 
 // They're drawn once, side by side on one sheet, and again if the page goes dark.
 function drawSprites() {
   const sheet = document.createElement('canvas');
-  sheet.width = 768;
+  sheet.width = 256 * SPRITES.length;
   sheet.height = 256;
   const pen = sheet.getContext('2d');
   const fill = (path, colour) => {
@@ -275,12 +277,21 @@ function drawSprites() {
   };
   const body = state.dark ? '#0a1524' : '#2b2f3a';
   const windows = state.dark ? '#ffcf8a' : '#fdf3e4';
+  const paint = state.dark ? '#e8eefb' : '#fff';
 
   goTo(PLANE);
   fill(
     'M74 14c0-3-6-5-13-5H46L30 0h-5l8 9H15L7 2H3l3 10c0 3 4 4 9 4h18l-10 8h6l19-8h13c7 0 13 1 13-2z',
-    state.dark ? '#e8eefb' : '#fff',
+    paint,
   );
+
+  // a private one, with its engines at the back and a tail like a T
+  goTo(JET);
+  fill(
+    'M75 15.4c-1-2.6-7-4.9-14-4.9H22L14 1.6h3.6L16 0H1l2.4 1.6h3.4L11 12c2 3 6 4.6 12 4.6h14L25 23l-1 1h5l17-7.4h17c7 0 12.4-.2 12-1.2z',
+    paint,
+  );
+  fill('M15 6.6h11.4c1.6 0 2.6.9 2.6 2.1s-1 2.1-2.6 2.1H16z', paint);
 
   goTo(CAR);
   fill(
@@ -302,15 +313,16 @@ function drawSprites() {
   smoothTexture();
 }
 
-function stamp(which, x, y, size, angle) {
+// "back" is for planes that fly from right to left, which would be upside down otherwise.
+function stamp(which, x, y, size, angle, back) {
   const { width, height, zoom } = SPRITES[which];
   const side = (256 * size) / (width * zoom);
-  if (which != PLANE) y += (side * (1 - (height * zoom) / 256)) / 2; // stand it on the ground
+  if (!flies(which)) y += (side * (1 - (height * zoom) / 256)) / 2; // stand it on the ground
   gl.bindTexture(gl.TEXTURE_2D, gfx.sprites);
   use(gfx.stamp, {
     uRes: [view.width, view.height],
-    uAt: [x, y, side, side],
-    uPart: [which / 3, 1 / 3, 1, which == PLANE ? 1 : 0],
+    uAt: [x, y, side, back ? -side : side],
+    uPart: [which / SPRITES.length, 1 / SPRITES.length, 1, flies(which) ? 1 : 0],
     uAngle: angle,
   });
   drawSquare();
@@ -332,10 +344,30 @@ const nearY = (x) => {
   return view.ground * (0.885 - 0.05 * Math.sin(k * 2.9 + 3.9));
 };
 
-const trailAt = (t) => {
-  const [start, end, bow] = view.trail;
-  return [lerp(view.trailX[0], view.trailX[1], t), lerp(start, end, t) - bow * 4 * t * (1 - t)];
+const trailAt = ({ x, y }, t) => {
+  const [start, end, bow] = y;
+  return [lerp(x[0], x[1], t), lerp(start, end, t) - bow * 4 * t * (1 - t)];
 };
+
+// A sky full of private jets: how low each one starts and ends, from 0 to 1, and whether it goes back.
+const JET_PATHS = [
+  [0.95, 0.1],
+  [0.3, 0.72, true],
+  [0.42, 0.02],
+  [0.98, 0.28, true],
+  [0.12, 0.6],
+  [0.7, 0, true],
+  [0.66, 0.46],
+  [0.04, 0.9, true],
+];
+const GAP = 0.33; // between one and the next, as a share of the way across
+
+// How many trees to draw. The first 500 are one for one. After that small ones thicken the forest, and
+// a million of them is a hint.
+const MOST = 500;
+const FILLERS = 600;
+const shown = (count) =>
+  Math.min(count, MOST + FILLERS * (Math.log(Math.max(count, MOST) / MOST) / Math.log(2000)));
 
 function layout() {
   const width = stage.clientWidth;
@@ -372,11 +404,26 @@ function layout() {
   const houseSize = clamp(scale * 2.3, 40, 66);
   const houseY = nearY(houseX) + houseSize * 0.1;
   view.house = [houseX, houseY, houseSize];
-  view.trailX = state.what == 'live' ? [houseX + houseSize * 0.235, width + 60] : [-40, width + 40];
-  view.trail = {
-    fly: [ground * 0.7, Math.max(ground * 0.24, words * 0.86), ground * 0.07, thick],
-    drive: [nearY(0) - 5, nearY(width) - 5, (nearY(0) + nearY(width)) / 2 - nearY(width / 2), thick * 2.4],
-    live: [houseY - houseSize * 0.98, Math.max(ground * 0.22, words * 0.9), ground * 0.1, thick * 1.7],
+  const across = [-40, width + 40];
+  const low = ground * 0.7;
+  const high = Math.max(ground * 0.24, words * 0.86);
+  const road = [
+    nearY(0) - 5,
+    nearY(width) - 5,
+    (nearY(0) + nearY(width)) / 2 - nearY(width / 2),
+    thick * 2.4,
+  ];
+  const smoke = [houseY - houseSize * 0.98, Math.max(ground * 0.22, words * 0.9), ground * 0.1, thick * 1.7];
+  view.trails = {
+    fly: [{ x: across, y: [low, high, ground * 0.07, thick], wait: 0 }],
+    drive: [{ x: across, y: road, wait: 0 }],
+    live: [{ x: [houseX + houseSize * 0.235, width + 60], y: smoke, wait: 0 }],
+    jets: JET_PATHS.map(([start, end, back], i) => ({
+      x: back ? [across[1], across[0]] : across,
+      y: [lerp(high, low, start), lerp(high, low, end), ground * 0.05, thick * 0.8],
+      wait: i * GAP,
+      back,
+    })),
   }[state.what];
 
   // the extra trees: a few close by first, then the hills fill up
@@ -391,12 +438,12 @@ function layout() {
   ];
   const random = seeded(21);
   const spots = [];
-  for (let i = 0; i < 499; i++) {
+  for (let i = 0; i < MOST - 1 + FILLERS; i++) {
     const across = (0.5 + (i + 1) * 0.7548776662) % 1; // spreads them out evenly without looking planned
     const onNearHill = random() < 0.52;
     let x, y, size, haze;
     if (i < close.length || onNearHill) {
-      size = i < close.length ? close[i][1] : lerp(0.17, 0.42, random() ** 1.7);
+      size = i < close.length ? close[i][1] : lerp(0.17, i < MOST ? 0.42 : 0.23, random() ** 1.7);
       x = (i < close.length ? close[i][0] : lerp(-0.04, 1.04, across)) * width;
       const t = clamp((size - 0.17) / 0.36);
       y = lerp(nearY(x) + 3, groundY(x) + 2, t);
@@ -525,33 +572,39 @@ function render() {
   use(gfx.sky, { ...sky, uAmount: 9 });
   drawSquare();
 
-  // the plane, and whatever trail there is
-  const moving = head > 0 && head < 1.12;
-  if (what == 'fly' && moving) {
-    const [x, y] = trailAt(head);
-    const [nextX, nextY] = trailAt(head + 0.01);
-    stamp(PLANE, x, y, 38, Math.atan2(nextY - y, nextX - x));
-  }
+  // the plane or the jets, and whatever trails there are
+  const { trails } = view;
+  const inTheSky = what == 'fly' || what == 'jets';
+  const moving = (at) => at > 0 && at < 1.12;
   const vapour = dark ? [0.8, 0.86, 0.95] : [1, 1, 1];
   const smoke = dark ? [0.6, 0.6, 0.68] : blend([0.4, 0.3, 0.34], colours.top, 0.22);
-  const trail = {
-    uTrail: view.trail,
-    uTrailX: view.trailX,
-    uPaid: state.paid,
-    uColour: what == 'fly' ? vapour : smoke,
-  };
-  if (head > 0 && state.paid < 0.999) {
+  // they're soaked up one after the other
+  const paidOf = (i) => clamp(state.paid * trails.length - i);
+  const trailOf = (i) => ({
+    uTrail: trails[i].y,
+    uTrailX: trails[i].x,
+    uPaid: paidOf(i),
+    uColour: inTheSky ? vapour : smoke,
+  });
+  trails.forEach((trail, i) => {
+    const at = Math.min(1.3, head - trail.wait);
+    if (inTheSky && moving(at)) {
+      const [x, y] = trailAt(trail, at);
+      const [nextX, nextY] = trailAt(trail, at + 0.01);
+      stamp(what == 'fly' ? PLANE : JET, x, y, 38, Math.atan2(nextY - y, nextX - x), trail.back);
+    }
+    if (at <= 0 || paidOf(i) > 0.999) return;
     use(gfx.trail, {
       ...shared,
-      ...trail,
-      uHead: head,
-      uAmount: { fly: 1, drive: 0.5, live: 0.62 }[what],
+      ...trailOf(i),
+      uHead: at,
+      uAmount: { fly: 1, drive: 0.5, live: 0.62, jets: 0.9 }[what],
       uSmoke: what == 'live' ? 1 : 0,
       uHaze: what == 'drive' ? 1 : 0,
     });
     gl.bindVertexArray(gfx.nothing);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 194);
-  }
+  });
 
   // the hills, with the extra trees on them
   const shade = tint(colours.near, [0.55, 0.52, 0.62]);
@@ -569,8 +622,8 @@ function render() {
   use(gfx.hill, { ...shared, uNear: colours.near, uLow: colours.low });
   drawSquare();
   if (what == 'live') stamp(HOUSE, ...view.house, 0);
-  if (what == 'drive' && moving) {
-    const x = trailAt(head)[0] + 14;
+  if (what == 'drive' && moving(head)) {
+    const x = trailAt(trails[0], head)[0] + 14;
     const long = clamp(scale * 1.9, 34, 54);
     stamp(CAR, x, nearY(x) + long * 0.05, long, Math.atan2(nearY(x + 4) - nearY(x - 4), 8));
   }
@@ -590,12 +643,13 @@ function render() {
     drawTree(tree, state.growth, colours, { size, at: placeOf(tree), dpr }, { turn });
     if (state.flow > 0.01) {
       const place = { uPlace: [...placeOf(tree), tree.height], uSize: Math.max(state.growth, 1e-4) ** 0.3 };
+      const nextUp = Math.min(trails.length - 1, Math.floor(state.paid * trails.length));
       use(gfx.speck, {
         ...shared,
-        ...trail,
+        ...trailOf(nextUp),
         ...place,
         uFlow: state.flow,
-        uColour: what == 'fly' ? [1, 1, 1] : smoke,
+        uColour: inTheSky ? [1, 1, 1] : smoke,
       });
       gl.bindVertexArray(tree.gl.spots.vao);
       gl.drawArraysInstanced(gl.POINTS, 0, 1, tree.gl.spots.count);

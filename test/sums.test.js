@@ -8,11 +8,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
-const code = ['data', 'cities', 'places', 'tree'].map((name) => read('js', `${name}.js`)).join('\n');
+const code = ['data', 'jets', 'cities', 'places', 'tree'].map((name) => read('js', `${name}.js`)).join('\n');
 const page = new Function(`${code}
   return { AIRPORTS, CITIES, CO2_PER_KG, CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, DOODLES, LATE,
-    bounds, distance, findCities, flightKg, girthPerYear, growShape, isShared, plain, seeded, trunkCm,
-    woodKg };`)();
+    JET_SET, bounds, distance, findCities, flightKg, girthPerYear, growShape, isShared, plain, seeded,
+    trunkCm, woodKg };`)();
 
 const flat = () => 0;
 const near = (actual, expected, within) =>
@@ -92,6 +92,40 @@ test('the bars in "How it works" match the sums', () => {
     near(+drawn, share, 0.3);
     near(+written, share, 0.5);
   });
+});
+
+test('the private jets make sense', () => {
+  const { JET_SET } = page;
+  const readme = read('README.md');
+  assert.equal(new Set(JET_SET.map(({ name }) => name)).size, JET_SET.length);
+  const jets = JET_SET.flatMap((person) => person.jets);
+  assert.equal(new Set(jets).size, jets.length, 'a jet belongs to two people');
+  for (const { name, year, flights, tonnes } of JET_SET) {
+    assert.ok(year >= 2022 && year <= 2025, `${name}: ${year}`);
+    // from a short hop in a small jet to a long haul in a big one
+    assert.ok(tonnes / flights > 2 && tonnes / flights < 50, `${name}: ${tonnes} t over ${flights} flights`);
+  }
+  const tonnes = JET_SET.map((person) => person.tonnes);
+  assert.deepEqual(
+    tonnes,
+    [...tonnes].sort((a, b) => b - a),
+    'worst first',
+  );
+  for (const person of JET_SET)
+    assert.ok(
+      readme.includes(`| ${person.name} | ${person.jets.join(', ')} | ${person.year} |`),
+      person.name,
+    );
+});
+
+test('the prices are the same everywhere they’re written', () => {
+  const price = (name) => +read('js', 'app.js').match(new RegExp(`${name} = (\\d+);`))[1];
+  const tonne = `US$${price('TONNE_PRICE')} a tonne`;
+  const machine = `US$${price('MACHINE_PRICE').toLocaleString('en-GB')} a tonne`;
+  assert.equal(read('index.html').split(tonne).length, 3, 'on the card and in "How it works"');
+  assert.ok(read('index.html').includes(machine) && read('README.md').includes(machine));
+  assert.ok(read('README.md').includes(tonne));
+  assert.equal(price('TREE_PRICE'), 1); // "a dollar each"
 });
 
 test('the tables make sense', () => {
