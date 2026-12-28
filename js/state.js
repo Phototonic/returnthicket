@@ -14,6 +14,8 @@ const state = {
   // grown: there's an answer on the screen
   mode: 'grown',
   what: 'fly', // what has to be soaked up: fly, drive or live
+  from: null, // the two ends of the flight, as cities from places.js
+  to: null,
 
   // the drawing
   strokes: [], // lists of [x, y], in metres from the middle of the ground

@@ -31,7 +31,7 @@
     </g>
   </svg>
 
-  <!-- app.js fills in the cities and countries -->
+  <!-- app.js fills in the countries, and picker.js the two cities -->
   <h1 id="head">
     Draw a tree to soak&nbsp;up
     <select id="what" aria-label="What to soak up">
@@ -40,11 +40,10 @@
       <option value="live">a year of living</option>
     </select>
     <span id="trip">
-      <span>from <select id="from" aria-label="Flying from"></select></span>
-      <span>to <select id="to" aria-label="Flying to"></select></span>
+      <span>from <button id="from" type="button" aria-haspopup="dialog"></button></span>
+      <span>to <button id="to" type="button" aria-haspopup="dialog"></button></span>
     </span>
     <span id="country" hidden>in <select id="land" aria-label="Country"></select></span>
-    <span id="ruler" aria-hidden="true"></span>
   </h1>
 
   <section id="panel" aria-label="Result">
@@ -82,10 +81,31 @@
   <p id="live" class="unseen" aria-live="polite"></p>
 </main>
 
+<!-- picker.js fills this in: a country, and either its cities or what a search finds -->
+<dialog id="picker" aria-labelledby="picker-title">
+  <header>
+    <h2 id="picker-title"></h2>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div id="where">
+    <p>
+      <select id="nation" aria-label="Country"></select>
+      <span id="near">or <button type="button"></button></span>
+    </p>
+    <input id="search" type="text" placeholder="Type a city" aria-label="Type a city" role="combobox" aria-expanded="true" aria-controls="cities" aria-autocomplete="list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+  </div>
+  <div id="cities" role="listbox" aria-label="Cities" tabindex="-1"></div>
+  <p id="found" aria-live="polite"></p>
+</dialog>
+
 <dialog id="sums" aria-labelledby="sums-title">
   <header>
     <h2 id="sums-title">How it works</h2>
-    <button id="shut" type="button" aria-label="Close">
+    <button class="shut" type="button" aria-label="Close">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
         <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
@@ -107,21 +127,26 @@
     <p>A broadleaf trunk gets about 1.5 to 2 cm bigger around every year, or <a href="https://rfs.org.uk/learning/tremendous-trees/tree-age/">nearer 2.5 cm out in the open</a>, where it has room to spread. So wide crowns get the fast pace here and skinny ones the slow pace. That's this page's shortcut, not a law of nature. Wide trees finish sooner, but they need more land.</p>
 
     <h3>What it has to soak up</h3>
-    <p>Flights are one economy seat, there and back, at the UK government's 2026 CO₂ rates, <a href="https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/">republished here</a>. Contrails and other effects add about 70% more warming. They're left out because no tree can soak up a contrail. Driving is <a href="https://bloccarbon.com/factors/average-car">the average British car</a>. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
+    <p>Flights are one economy seat, there and back, with no stops. The UK government's CO₂ rates for 2026, <a href="https://climatacompensata.com/flight-co2-emissions-per-passenger-by-distance/">republished here</a>, only come in short, medium and long, so this page fills in the distances between. Short hops are the worst per km, because so much of the flight is take-off and climbing. Contrails and other effects add about 70% more warming. They're left out because no tree can soak up a contrail.</p>
+    <p>Driving is <a href="https://bloccarbon.com/factors/average-car">the average British car</a>. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
 
     <h3>What it can't tell you</h3>
     <p>Real trees vary wildly and plenty die young, so treat the year as a rough guide. A tree also only holds CO₂ while it's standing. Burn it, or let it rot, and most of it goes back up.</p>
     <p class="note">The seasons are only for looks. Tap the sun to change them.</p>
     <p class="tiny">Dry weight above ground is 0.016 × (height × crown width)<sup>2.013</sup> kg, corrected for scatter. Roots add <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/">24%</a>, 47% of dry wood is carbon, and each kilo of carbon came from 3.67 kg of CO₂.</p>
+    <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand.</p>
   </div>
 </dialog>
 
 <!-- in this order: each file uses the ones above it -->
 <script src="js/data.js"></script>
+<script src="js/cities.js"></script>
+<script src="js/places.js"></script>
 <script src="js/tree.js"></script>
 <script src="js/state.js"></script>
 <script src="js/shaders.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/picker.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

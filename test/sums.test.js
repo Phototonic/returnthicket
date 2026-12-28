@@ -8,9 +8,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
-const page = new Function(`${read('js', 'data.js')}\n${read('js', 'tree.js')}
-  return { CITY, CO2_PER_PERSON, CO2_PER_KG, DOODLES, LATE, bounds, clamp, distance, flightPerKm,
-    girthPerYear, growShape, lerp, seeded, trunkCm, weigh, woodKg };`)();
+const code = ['data', 'cities', 'places', 'tree'].map((name) => read('js', `${name}.js`)).join('\n');
+const page = new Function(`${code}
+  return { AIRPORTS, CITIES, CO2_PER_PERSON, CO2_PER_KG, COUNTRIES, DOODLES, LATE, bounds, distance,
+    findCities, flightKg, girthPerYear, growShape, isShared, seeded, trunkCm, woodKg };`)();
 
 const flat = () => 0;
 const near = (actual, expected, within) =>
@@ -46,13 +47,25 @@ test('wide crowns grow faster than narrow ones, between 1.5 and 2.5 cm a year', 
   assert.equal(page.girthPerYear(10, 9), 2.5);
 });
 
-test('distances and flight rates', () => {
-  near(page.distance('London', 'New York'), 5540, 30);
-  near(page.distance('London', 'Sydney'), 17020, 60);
-  assert.equal(page.distance('Paris', 'Paris'), 0);
-  assert.equal(page.distance('Tokyo', 'Lima'), page.distance('Lima', 'Tokyo'));
-  const km = page.distance('London', 'New York');
-  near(2 * km * page.flightPerKm(km), 767, 1);
+test('distances', () => {
+  const between = (a, b) => page.distance(page.AIRPORTS.get(a), page.AIRPORTS.get(b));
+  near(between('LHR', 'JFK'), 5540, 30);
+  near(between('LHR', 'SYD'), 17020, 60);
+  near(between('YVR', 'YYC'), 687, 10); // Vancouver to Calgary, which never leaves the country
+  assert.equal(between('CDG', 'CDG'), 0);
+  assert.equal(between('HND', 'LIM'), between('LIM', 'HND'));
+});
+
+test('flights use the UK rates, and a longer one never comes out cleaner', () => {
+  near(page.flightKg(500), 500 * 0.13552, 0.01);
+  near(page.flightKg(1500), 1500 * 0.07435, 0.01);
+  near(page.flightKg(6500), 6500 * 0.06926, 0.01);
+  near(page.flightKg(17000), 17000 * 0.06926, 0.01);
+  for (let km = 20; km < 20000; km += 10) {
+    const [shorter, longer] = [page.flightKg(km - 10), page.flightKg(km)];
+    assert.ok(longer > shorter, `${km} km comes out cleaner than ${km - 10}`);
+    assert.ok(longer / km <= shorter / (km - 10) + 1e-9, `${km} km is worse per km than ${km - 10}`);
+  }
 });
 
 test('the bars in "How it works" match the sums', () => {
@@ -66,12 +79,62 @@ test('the bars in "How it works" match the sums', () => {
 });
 
 test('the tables make sense', () => {
-  for (const [name, [lat, lon]] of Object.entries(page.CITY))
-    assert.ok(Math.abs(lat) < 72 && Math.abs(lon) <= 180, `${name}: ${lat}, ${lon}`);
   for (const [name, tonnes] of Object.entries(page.CO2_PER_PERSON))
     assert.ok(tonnes > 0 && tonnes < 60, `${name}: ${tonnes}`);
-  for (const name of ['London', 'New York']) assert.ok(page.CITY[name], `${name} is missing`);
   for (const name of ['United Kingdom', 'World']) assert.ok(page.CO2_PER_PERSON[name], `${name} is missing`);
+
+  assert.ok(page.CITIES.length > 4000 && page.COUNTRIES.size > 200);
+  for (const { cities, name } of page.COUNTRIES.values()) assert.ok(cities.length, `${name} has no cities`);
+  const codes = page.CITIES.flatMap((city) => city.codes);
+  assert.equal(new Set(codes).size, codes.length, 'an airport is in two cities');
+  for (const city of page.CITIES) {
+    const { name, codes, lat, lon, size, country } = city;
+    assert.ok(name && codes.every((code) => /^[A-Z]{3}$/.test(code)), `${name}: ${codes}`);
+    assert.ok(Math.abs(lat) < 80 && Math.abs(lon) <= 180 && (lat || lon), `${name}: ${lat}, ${lon}`);
+    assert.ok(size >= 0 && size <= 99, `${name}: ${size}`);
+    const twins = country.cities.filter((other) => other.name == name);
+    const regions = new Set(twins.map((twin) => twin.region));
+    assert.ok(
+      regions.size == twins.length,
+      `${country.name} has two of ${name} and you can't tell which is which`,
+    );
+  }
+});
+
+test('finds cities by whatever people call them', () => {
+  const first = (text, here) => {
+    const [found] = page.findCities(text, page.COUNTRIES.get(here));
+    return found && `${found.city.name}, ${found.city.country.code}${found.note ? ` (${found.note})` : ''}`;
+  };
+  for (const [text, expected] of [
+    ['tok', 'Tokyo, JP'],
+    ['york', 'New York, US'],
+    ['REYKJAVÍK', 'Reykjavik, IS'],
+    ['sao paulo', 'São Paulo, BR'],
+    ['xian', 'Xi’an, CN'],
+    ["st john's", 'St. John’s, CA'],
+    ['saint louis', 'St. Louis, US'],
+    ['bombay', 'Mumbai, IN (Bombay)'],
+    ['firenze', 'Florence, IT (Firenze)'],
+    ['heathrow', 'London, GB (Heathrow)'],
+    ['lgw', 'London, GB (LGW)'],
+    ['sicily', 'Palermo, IT (Sicily)'],
+    ['iceland', 'Reykjavik, IS'],
+    ['portland', 'Portland, US (Oregon)'],
+    ['portland maine', 'Portland, US (Maine)'],
+    ['london canada', 'London, CA'],
+    // names that older versions of the page saved
+    ['Bali', 'Bali, ID'],
+    ['Crete', 'Heraklion, GR (Crete)'],
+    ['Cyprus', 'Larnaca, CY'],
+    ['Maldives', 'Malé, MV'],
+    ['Mallorca', 'Mallorca, ES'],
+    ['Zurich', 'Zurich, CH'],
+  ])
+    assert.equal(first(text), expected, text);
+  for (const text of ['', '  ', '?!', 'zzzz']) assert.deepEqual(page.findCities(text), [], text);
+  assert.equal(first('birm', 'US'), 'Birmingham, US', 'the country on the screen gets a head start');
+  assert.equal(page.findCities('a').length, 30);
 });
 
 test('every ready-made doodle grows into a tree of about its own size', () => {

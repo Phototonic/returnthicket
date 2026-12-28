@@ -19,9 +19,9 @@ function today() {
 function debt() {
   if (state.what == 'drive') return { kg: 1659.1, all: 10000 }; // the average British car, 2026
   if (state.what == 'live') return { kg: CO2_PER_PERSON[$('land').value] * 1000, all: 365 };
-  const km = distance($('from').value, $('to').value);
+  const km = distance(state.from, state.to);
   const hours = 2 * (km / 850 + 0.5);
-  return { kg: Math.max(1, 2 * km * flightPerKm(km)), all: 2 * km, hours };
+  return { kg: Math.max(1, 2 * flightKg(km)), all: 2 * km, hours };
 }
 
 /* ---------- putting it into words ---------- */
@@ -363,16 +363,17 @@ $('go').onclick = () => {
 $('undo').onclick = undo;
 $('sun').onclick = nextSeason;
 
-const sums = $('sums');
-$('why').onclick = () => sums.showModal();
-$('shut').onclick = () => sums.close();
-sums.onclick = (e) => {
-  if (e.target == sums) sums.close(); // a click outside the box
-};
+$('why').onclick = () => $('sums').showModal();
+for (const box of document.querySelectorAll('dialog')) {
+  box.querySelector('.shut').onclick = () => box.close();
+  box.onclick = (e) => {
+    if (e.target == box) box.close(); // a click outside the box
+  };
+}
 
 addEventListener('keydown', (e) => {
   const { tagName } = e.target;
-  if (sums.open || tagName == 'SELECT' || tagName == 'INPUT') return;
+  if (document.querySelector('dialog[open]') || tagName == 'SELECT' || tagName == 'INPUT') return;
   if ((e.ctrlKey || e.metaKey) && e.key == 'z') {
     e.preventDefault();
     undo();
@@ -381,23 +382,32 @@ addEventListener('keydown', (e) => {
 
 /* ---------- the sentence and the slider ---------- */
 
-const fillList = (id, keys, name = (k) => k) => $(id).append(...keys.map((k) => new Option(name(k), k)));
 const needsThe = /^(United|Netherlands|Philippines|Dominican Republic)/;
 const countryName = (k) => (k == 'World' ? 'the world, on average' : needsThe.test(k) ? `the ${k}` : k);
-fillList('from', Object.keys(CITY));
-fillList('to', Object.keys(CITY));
-fillList('land', Object.keys(CO2_PER_PERSON), countryName);
+$('land').append(...Object.keys(CO2_PER_PERSON).map((k) => new Option(countryName(k), k)));
 
 // A menu is as wide as its longest option, so make each one only as wide as what's chosen.
 function fitMenus() {
-  const ruler = $('ruler');
-  for (const menu of document.querySelectorAll('h1 select')) {
-    if (menu.closest('[hidden]')) continue;
+  const ruler = document.createElement('span');
+  ruler.className = 'ruler';
+  for (const menu of document.querySelectorAll('select')) {
+    if (!menu.offsetWidth) continue; // it isn't showing
+    menu.before(ruler);
     ruler.textContent = menu.selectedOptions[0].text;
     const width = ruler.getBoundingClientRect().width + parseFloat(getComputedStyle(menu).paddingRight);
     menu.style.width = `${Math.ceil(width + 1)}px`;
   }
-  ruler.textContent = '';
+  ruler.remove();
+
+  // The longest names get smaller letters on a phone, so they still fit on one line. This font
+  // draws small letters slightly wider, which is what the 0.98 is for.
+  const { width, paddingLeft } = getComputedStyle($('head'));
+  const room = parseFloat(width) - 2 * parseFloat(paddingLeft);
+  for (const id of ['from', 'to']) {
+    const line = $(id).parentElement;
+    line.style.fontSize = '';
+    if (line.offsetWidth > room) line.style.fontSize = `${(room / line.offsetWidth) * 0.98}em`;
+  }
 }
 
 function fillDial() {
@@ -406,11 +416,20 @@ function fillDial() {
   many.setAttribute('aria-valuetext', plural(howMany(), 'tree'));
 }
 
-function ask() {
+// Shows the parts of the sentence that go with the question.
+function fillSentence() {
   state.what = $('what').value;
   $('trip').hidden = state.what != 'fly';
   $('country').hidden = state.what != 'live';
-  if ($('from').value == $('to').value) $('to').value = $('from').value == 'London' ? 'New York' : 'London';
+  for (const id of ['from', 'to']) {
+    const { name, country } = state[id];
+    $(id).textContent = name;
+    $(id).setAttribute('aria-label', `Flying ${id} ${name}, ${country.name}`);
+  }
+}
+
+function ask() {
+  fillSentence();
   if (state.tree && state.mode == 'grown') {
     Object.assign(state, { head: still ? 1.3 : 0, paid: 0 });
     setMode('grown');
@@ -418,7 +437,7 @@ function ask() {
   remember();
   measure();
 }
-for (const id of ['what', 'from', 'to', 'land']) $(id).addEventListener('change', ask);
+for (const id of ['what', 'land']) $(id).addEventListener('change', ask);
 
 $('many').addEventListener('input', () => {
   fillDial();
@@ -440,8 +459,8 @@ function remember() {
   const { mode } = state;
   const memory = {
     what: state.what,
-    from: $('from').value,
-    to: $('to').value,
+    from: state.from.code,
+    to: state.to.code,
     land: $('land').value,
     many: +$('many').value,
     mine: state.mine,
@@ -496,7 +515,7 @@ async function picture() {
   const serif = getComputedStyle($('big')).fontFamily;
   const chosen = (id) => $(id).selectedOptions[0].text;
   let sentence = `Draw a tree to soak up ${chosen('what')}`;
-  if (state.what == 'fly') sentence += ` from ${chosen('from')} to ${chosen('to')}`;
+  if (state.what == 'fly') sentence += ` from ${state.from.name} to ${state.to.name}`;
   if (state.what == 'live') sentence += ` in ${chosen('land')}`;
   const size = clamp(width * 0.032, 21, 38);
   pen.textAlign = 'center';
@@ -634,24 +653,46 @@ function setLight() {
   paint();
 }
 
-// Guess where they live from their clock and language, and start there.
+// Guess where they live from their clock, or else their language, and start there.
 function guessHome() {
+  // time zones are named after places, like Europe/London or America/Indiana/Knox
   const { timeZone = '' } = Intl.DateTimeFormat().resolvedOptions();
-  const city = timeZone.split('/').pop().replace(/_/g, ' ');
-  $('from').value = CITY[city] ? city : 'London';
-  $('to').value = timeZone.startsWith('America') ? 'London' : 'New York';
-  $('land').value = 'United Kingdom';
-  try {
-    const { region } = new Intl.Locale(navigator.language);
-    const country = new Intl.DisplayNames(['en'], { type: 'region' }).of(region);
-    if (CO2_PER_PERSON[country]) $('land').value = country;
-  } catch {
-    // no region in their language setting, so the guess above will do
-  }
+  const [, ...places] = timeZone.split('/').map(plain);
+  // the first match for some words that has this place as one of its names, or is in it
+  const cityFor = (words, place) => {
+    const isIt = (name) => name == place || name.startsWith(`${place} `); // Canary is the Canary Islands
+    return findCities(words).find(({ city }) => [...city.names, ...city.areas].some(isIt))?.city;
+  };
+  const { cities = [] } = COUNTRIES.get(navigator.language.match(/-([A-Z]{2})\b/)?.[1]) ?? {};
+  const [london, newYork] = [AIRPORTS.get('LHR'), AIRPORTS.get('JFK')];
+  const home =
+    cityFor(places.join(' '), places.at(-1)) ??
+    cityFor(places[0] ?? '', places[0]) ??
+    [...cities].sort(biggestFirst)[0] ??
+    london;
+  const isAmerican = timeZone.startsWith('America') && home != london;
+  Object.assign(state, { from: home, to: home == newYork || isAmerican ? london : newYork });
+
+  const same = (name) => plain(name) == plain(home.country.name);
+  $('land').value = Object.keys(CO2_PER_PERSON).find(same) ?? 'World';
 }
 
+// Saved as an airport code. Older versions of the page saved the name of the city.
+const savedCity = (saved) =>
+  typeof saved == 'string' ? (AIRPORTS.get(saved) ?? findCities(saved)[0]?.city) : undefined;
+
 function start() {
+  guessHome();
+  const memory = recall();
+  for (const id of ['what', 'land'])
+    if ([...$(id).options].some((o) => o.value == memory[id])) $(id).value = memory[id];
+  const [from, to] = [savedCity(memory.from), savedCity(memory.to)];
+  if (from && to && from != to) Object.assign(state, { from, to });
+
   if (!gl) {
+    fillSentence();
+    fitMenus();
+    $('head').inert = true;
     write('big', 'No WebGL here');
     write('sub', 'This page needs a browser with graphics switched on.');
     for (const id of ['ink', 'sun', 'you', 'dial', 'save', 'right']) $(id).setAttribute('hidden', '');
@@ -661,10 +702,6 @@ function start() {
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
-  guessHome();
-  const memory = recall();
-  for (const id of ['what', 'from', 'to', 'land'])
-    if ([...$(id).options].some((o) => o.value == memory[id])) $(id).value = memory[id];
   setLight();
   nightMode.addEventListener('change', setLight);
   ask();

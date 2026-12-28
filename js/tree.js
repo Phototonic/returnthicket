@@ -39,15 +39,25 @@ const radians = (degrees) => (degrees * Math.PI) / 180;
 
 // Between two cities, in km, the way a plane would like to go.
 function distance(from, to) {
-  const [lat1, lon1] = CITY[from].map(radians);
-  const [lat2, lon2] = CITY[to].map(radians);
+  const [lat1, lon1, lat2, lon2] = [from.lat, from.lon, to.lat, to.lon].map(radians);
   const cos = Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(lon1 - lon2);
   return 6371 * Math.acos(Math.min(1, cos));
 }
 
-// kg of CO2 per km for one economy seat, on short hops, medium flights and long ones.
-// UK government rates for 2026, CO2 only.
-const flightPerKm = (km) => (km < 700 ? 0.13552 : km < 3700 ? 0.07435 : 0.06926);
+// kg of CO2 for one economy seat, one way. The UK government's 2026 rates (CO2 only) come in three
+// steps: 0.13552 kg per km for short hops, 0.07435 for medium flights and 0.06926 for long ones.
+// Used as they are, a 710 km flight would come out cleaner than a 640 km one. So this takes each rate
+// to be right for one typical flight, of 500, 1,500 and 6,500 km, and draws straight lines in between.
+// Those three lengths are this page's own round numbers.
+const SHORT = [500, 500 * 0.13552];
+const MEDIUM = [1500, 1500 * 0.07435];
+const LONG = [6500, 6500 * 0.06926];
+function flightKg(km) {
+  if (km < SHORT[0]) return km * 0.13552;
+  if (km > LONG[0]) return km * 0.06926;
+  const [[km1, kg1], [km2, kg2]] = km < MEDIUM[0] ? [SHORT, MEDIUM] : [MEDIUM, LONG];
+  return lerp(kg1, kg2, (km - km1) / (km2 - km1));
+}
 
 /* ---------- small helpers ---------- */
 

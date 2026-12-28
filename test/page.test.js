@@ -70,6 +70,15 @@ const look = (page) =>
     heading: state.heading,
   }));
 
+const flight = (page) => page.evaluate(() => [state.from.name, state.to.name]);
+
+// picks a city by typing it into the card
+async function pick(page, end, city) {
+  await page.click(`#${end}`);
+  await page.fill('#search', city);
+  await page.press('#search', 'Enter');
+}
+
 const setSlider = (page, value) =>
   page.$eval(
     '#many',
@@ -261,9 +270,11 @@ describe('the page', { concurrency: 4 }, () => {
       await page.click('#go');
       await step(page, 9);
     };
-    const answer = async (what, places = {}) => {
+    const answer = async (what, { from, to, land } = {}) => {
       await page.selectOption('#what', what);
-      for (const id in places) await page.selectOption(`#${id}`, places[id]);
+      if (from) await pick(page, 'from', from);
+      if (to) await pick(page, 'to', to);
+      if (land) await page.selectOption('#land', land);
       return (await look(page)).sub;
     };
     await step(page, 9);
@@ -302,27 +313,157 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
-  it('never flies you from a city to itself', async () => {
+  it('lets you pick a country and then any of its cities, for flights that never leave it', async () => {
     const page = await open();
-    await page.selectOption('#from', 'New York');
-    assert.equal(await page.$eval('#to', (menu) => menu.value), 'London');
-    await page.selectOption('#from', 'London');
-    assert.equal(await page.$eval('#to', (menu) => menu.value), 'New York');
+    await step(page, 9);
+    const names = (part) =>
+      page.$$eval(`#cities .${part} [role=option]`, (all) => all.map((o) => o.textContent));
+    const city = (name) => page.getByRole('option', { name, exact: true });
+
+    await page.click('#from');
+    assert.equal(await page.textContent('#picker-title'), 'Where from?');
+    await page.selectOption('#nation', { label: 'Canada' });
+    const [big, rest] = [await names('big'), await names('rest')];
+    assert.deepEqual(big.slice(0, 3), ['Toronto', 'Montreal', 'Calgary']);
+    assert.deepEqual(rest, [...rest].sort(new Intl.Collator('en').compare), 'the rest are in order');
+    assert.equal(big.length + rest.length, await page.evaluate(() => COUNTRIES.get('CA').cities.length));
+    await city('Vancouver').click();
+
+    // the other end offers the same country, so it only takes one more click
+    await page.click('#to');
+    assert.equal(await page.textContent('#picker-title'), 'Where to?');
+    assert.equal(await page.textContent('#near'), 'or Canada');
+    await page.click('#near button');
+    assert.ok(!(await page.isVisible('#near')));
+    await city('Calgary').click();
+
+    assert.deepEqual(await flight(page), ['Vancouver', 'Calgary']);
+    assert.match(await page.textContent('#trip'), /from\s+Vancouver\s+to\s+Calgary/);
+    assert.match((await look(page)).sub, /^One tree\. \d+ years\. All for 3 hours on a plane\.$/);
+
+    // a country with a short list gets one plain list
+    await page.click('#from');
+    await page.selectOption('#nation', { label: 'Iceland' });
+    assert.deepEqual(await names('big'), []);
+    assert.ok((await names('rest')).includes('Akureyri'));
+
+    // two places with the same name say which is which
+    await page.selectOption('#nation', { label: 'United States' });
+    const albanies = (await names('rest')).filter((name) => name.startsWith('Albany'));
+    assert.deepEqual(albanies, ['Albany Georgia', 'Albany New York']);
     await page.done();
   });
 
-  it('opens and closes "How it works"', async () => {
+  it('finds a city as you type, with only a keyboard', async () => {
     const page = await open();
-    const isOpen = () => page.$eval('#sums', (box) => box.open);
-    for (const close of [
-      () => page.keyboard.press('Escape'),
-      () => page.click('#shut'),
-      () => page.mouse.click(20, 400), // outside it
+    const { keyboard } = page;
+    const isOpen = () => page.$eval('#picker', (box) => box.open);
+    const focused = () => page.evaluate(() => document.activeElement.id);
+    const pointed = () => page.$eval('#cities .on', (option) => option.textContent);
+
+    await page.focus('#to');
+    await keyboard.press('Enter');
+    assert.equal(await focused(), 'search');
+    await keyboard.type('reykjav');
+    assert.equal(await pointed(), 'Reykjavik Iceland');
+    await keyboard.press('Enter');
+    assert.ok(!(await isOpen()));
+    assert.equal(await focused(), 'to');
+    assert.deepEqual(await flight(page), ['London', 'Reykjavik']);
+
+    // the arrow keys go through what was found
+    await keyboard.press('Enter');
+    await keyboard.type('portland');
+    assert.equal(await pointed(), 'Portland Oregon, United States');
+    await keyboard.press('ArrowDown');
+    assert.equal(await pointed(), 'Portland Maine, United States');
+    await keyboard.press('ArrowUp');
+    await keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => state.to.region), 'Oregon');
+
+    // and through a country's list, where up and down move a whole row
+    await page.focus('#from');
+    await keyboard.press('Enter');
+    await keyboard.press('ArrowDown');
+    assert.equal(await pointed(), 'London');
+    const second = await page.$eval('#cities .big :nth-child(2)', (option) => option.textContent);
+    const below = await page.$eval('#cities .big :nth-child(5)', (option) => option.textContent);
+    await keyboard.press('ArrowRight');
+    assert.equal(await pointed(), second);
+    await keyboard.press('ArrowDown');
+    assert.equal(await pointed(), below);
+
+    // nothing found, so Enter does nothing, and Escape changes nothing
+    await keyboard.type('zzzz');
+    assert.match(await page.textContent('#found'), /^Nothing there\./);
+    await keyboard.press('Enter');
+    assert.ok(await isOpen());
+    await keyboard.press('Escape');
+    assert.ok(!(await isOpen()));
+    assert.deepEqual(await flight(page), ['London', 'Portland']);
+    await page.done();
+  });
+
+  it('works with a finger, without bringing up the keyboard', async () => {
+    const page = await open({ width: 390, height: 844, hasTouch: true, isMobile: true });
+    await page.tap('#to');
+    assert.notEqual(await page.evaluate(() => document.activeElement.id), 'search');
+    await page.selectOption('#nation', { label: 'New Zealand' });
+    await page.getByRole('option', { name: 'Queenstown', exact: true }).tap();
+    assert.deepEqual(await flight(page), ['London', 'Queenstown']);
+    await page.done();
+  });
+
+  it('never flies you from a city to itself', async () => {
+    const page = await open();
+    assert.deepEqual(await flight(page), ['London', 'New York']);
+    await pick(page, 'from', 'New York');
+    assert.deepEqual(await flight(page), ['New York', 'London'], 'it swaps them');
+    await pick(page, 'to', 'New York');
+    assert.deepEqual(await flight(page), ['London', 'New York']);
+    await page.done();
+  });
+
+  it('remembers your flight, even one saved before there were this many cities', async () => {
+    const page = await open();
+    await pick(page, 'from', 'Portland Maine');
+    await pick(page, 'to', 'Nadi');
+    const again = await open({ context: page.context() });
+    assert.deepEqual(await flight(again), ['Portland', 'Nadi']);
+    assert.equal(await again.evaluate(() => state.from.region), 'Maine');
+    await page.done();
+    await again.done();
+
+    for (const [saved, expected] of [
+      [{ from: 'Crete', to: 'Zurich' }, ['Heraklion', 'Zurich']],
+      [{ from: 'Paris', to: 'Paris' }, ['London', 'New York']],
+      [{ from: 5, to: {} }, ['London', 'New York']],
     ]) {
-      await page.click('#why');
-      assert.ok(await isOpen());
-      await close();
-      assert.ok(!(await isOpen()));
+      const old = await open({
+        prepare: `localStorage.setItem('long-haul-1', ${JSON.stringify(JSON.stringify(saved))})`,
+      });
+      assert.deepEqual(await flight(old), expected);
+      await old.done();
+    }
+  });
+
+  it('opens and closes both cards', async () => {
+    const page = await open();
+    for (const [button, card] of [
+      ['#why', '#sums'],
+      ['#from', '#picker'],
+    ]) {
+      const isOpen = () => page.$eval(card, (box) => box.open);
+      for (const close of [
+        () => page.keyboard.press('Escape'),
+        () => page.click(`${card} .shut`),
+        () => page.mouse.click(20, 400), // outside it
+      ]) {
+        await page.click(button);
+        assert.ok(await isOpen());
+        await close();
+        assert.ok(!(await isOpen()));
+      }
     }
     await page.done();
   });
@@ -370,7 +511,7 @@ describe('the page', { concurrency: 4 }, () => {
   it('guesses where you live', async () => {
     const guess = async (options) => {
       const page = await open(options);
-      const places = await page.evaluate(() => ['from', 'to', 'land'].map((id) => $(id).value));
+      const places = await page.evaluate(() => [state.from.name, state.to.name, $('land').value]);
       await page.done();
       return places;
     };
@@ -385,6 +526,29 @@ describe('the page', { concurrency: 4 }, () => {
       'Ireland',
     ]);
     assert.deepEqual(await guess({ timezoneId: 'Asia/Kolkata', locale: 'xx' }), [
+      'Kolkata',
+      'New York',
+      'India',
+    ]);
+    // a small town, in a zone named after it
+    assert.deepEqual(await guess({ timezoneId: 'America/Indiana/Knox', locale: 'en-US' }), [
+      'Indianapolis',
+      'London',
+      'United States',
+    ]);
+    // nowhere near an airport, so it goes by the language
+    assert.deepEqual(await guess({ timezoneId: 'Antarctica/Troll', locale: 'nb-NO' }), [
+      'Oslo',
+      'New York',
+      'Norway',
+    ]);
+    // a country without its own figure for a year of living
+    assert.deepEqual(await guess({ timezoneId: 'Atlantic/Reykjavik', locale: 'is-IS' }), [
+      'Reykjavik',
+      'New York',
+      'World',
+    ]);
+    assert.deepEqual(await guess({ timezoneId: 'UTC', locale: 'xx' }), [
       'London',
       'New York',
       'United Kingdom',
@@ -432,6 +596,7 @@ describe('the page', { concurrency: 4 }, () => {
       },
     });
     assert.equal((await look(page)).big, 'No WebGL here');
+    assert.match(await page.textContent('#trip'), /London\s+to\s+New York/);
     assert.ok(!(await page.isVisible('#go')));
     assert.ok(await page.isVisible('#why'));
     await page.done();
@@ -449,20 +614,16 @@ describe('the page', { concurrency: 4 }, () => {
       const page = await open({ width, height, colorScheme: width == 390 ? 'dark' : 'light' });
       await step(page, 9);
       await setSlider(page, 14);
-      const longest = (id) =>
-        page.$eval(`#${id}`, (menu) =>
-          [...menu.options].sort((a, b) => b.text.length - a.text.length).map((o) => o.value),
-        );
-      const [from, to] = await longest('from');
-      const [land] = await longest('land');
-      const questions = [
-        ['fly', { from, to }],
-        ['drive', {}],
-        ['live', { land }],
-      ];
-      for (const [what, places] of questions) {
+      const land = await page.$eval('#land', (menu) => {
+        const [longest] = [...menu.options].sort((a, b) => b.text.length - a.text.length);
+        return longest.value;
+      });
+      // the two widest names there are
+      await pick(page, 'from', 'Petropavlovsk-Kamchatsky');
+      await pick(page, 'to', 'Santa Isabel do Rio Negro');
+      for (const what of ['fly', 'drive', 'live']) {
         await page.selectOption('#what', what);
-        for (const id in places) await page.selectOption(`#${id}`, places[id]);
+        if (what == 'live') await page.selectOption('#land', land);
         const problems = await page.evaluate(() => {
           const ids = ['head', 'big', 'sub', 'count', 'many', 'why', 'save', 'go'];
           const boxes = ids.map((id) => [id, $(id).getBoundingClientRect()]);
@@ -480,17 +641,39 @@ describe('the page', { concurrency: 4 }, () => {
               if (!apart) found.push(`${id} touches ${other}`);
             }
           });
-          for (const menu of document.querySelectorAll('h1 select'))
-            if (menu.offsetWidth && menu.getBoundingClientRect().right > innerWidth)
-              found.push(`${menu.id} is cut off`);
+          for (const part of document.querySelectorAll('h1 select, #trip > span')) {
+            const { left, right } = part.getBoundingClientRect();
+            if (left < 0 || right > innerWidth) found.push(`"${part.textContent}" is cut off`);
+          }
           if (document.documentElement.scrollWidth > innerWidth) found.push('it scrolls sideways');
           return found;
         });
         assert.deepEqual(problems, [], `${what} at ${width} by ${height}`);
       }
-      await page.click('#why');
-      const cross = await page.$eval('#shut', (button) => button.getBoundingClientRect().toJSON());
-      assert.ok(cross.top >= 0 && cross.right <= width, 'the close button is on the page');
+      await page.selectOption('#what', 'fly');
+      for (const [button, card] of [
+        ['#why', '#sums'],
+        ['#to', '#picker'],
+      ]) {
+        await page.click(button);
+        const cross = await page.$eval(`${card} .shut`, (cross) => cross.getBoundingClientRect().toJSON());
+        assert.ok(cross.top >= 0 && cross.right <= width, 'the close button is on the page');
+        await page.keyboard.press('Escape');
+      }
+
+      // no name in any country sticks out of the card or into the next one
+      await page.click('#to');
+      const cut = await page.evaluate(() => {
+        const found = [];
+        for (const country of COUNTRIES.values()) {
+          goTo(country);
+          for (const part of [$('where'), cityList, ...cityList.querySelectorAll('[role=option]')])
+            if (part.scrollWidth > part.clientWidth)
+              found.push(`${country.name}: ${part.textContent.trim()}`);
+        }
+        return found;
+      });
+      assert.deepEqual(cut, []);
       await page.done();
     });
 });

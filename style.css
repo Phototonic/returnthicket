@@ -195,20 +195,22 @@ h1 {
 }
 
 #trip span,
-#country,
-#ruler {
+#country {
   white-space: nowrap;
 }
 
-#ruler {
+/* app.js measures words with this */
+.ruler {
   position: absolute;
-  top: 0;
-  left: 0;
   visibility: hidden;
+  white-space: nowrap;
 }
 
-select {
+/* the two cities are buttons that look like menus, because they open a card */
+select,
+#trip button {
   height: 1.24em;
+  min-height: 0;
   margin: 0;
   padding: 0 0.62em 0 0;
   border: 0;
@@ -425,7 +427,7 @@ button {
   stroke-linejoin: round;
 }
 
-/* ---------- how it works ---------- */
+/* ---------- the two cards ---------- */
 
 dialog {
   width: min(560px, calc(100% - 28px));
@@ -453,16 +455,9 @@ dialog header {
   align-items: center;
   justify-content: space-between;
   padding: 18px 14px 12px clamp(22px, 5vw, 40px);
-  border-bottom: 1px solid #17302b1f;
 }
 
-dialog div {
-  padding: 22px clamp(22px, 5vw, 40px) 34px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-#shut {
+.shut {
   display: grid;
   place-items: center;
   width: 44px;
@@ -471,11 +466,11 @@ dialog div {
   border-radius: 50%;
 }
 
-#shut:hover {
+.shut:hover {
   background: #17302b12;
 }
 
-#shut:focus-visible {
+.shut:focus-visible {
   border-radius: 50%;
   outline-offset: 0;
 }
@@ -486,27 +481,175 @@ h2 {
   letter-spacing: -0.015em;
 }
 
+/* ---------- picking a city ---------- */
+
+#picker {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2317302b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  width: min(760px, calc(100% - 28px));
+  height: min(660px, calc(100% - 28px));
+}
+
+#where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(22px, 5vw, 40px) 18px;
+  border-bottom: 1px solid #17302b1f;
+}
+
+#where p {
+  margin: 0;
+  font: 400 clamp(18px, 5.2vw, 21px) / 1.4 var(--serif);
+}
+
+#nation {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#near {
+  display: inline-flex;
+  gap: 0.25em;
+}
+
+#near button {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline var(--pop);
+  text-underline-offset: 4px;
+}
+
+#search {
+  flex: 0 1 230px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #17302b3d;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+#search::placeholder {
+  color: #17302ba6;
+}
+
+#search:focus {
+  border-color: currentColor;
+  outline: none;
+}
+
+#cities {
+  flex: 1;
+  padding: 14px clamp(12px, calc(5vw - 10px), 30px) 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+#cities > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#cities .big {
+  padding-bottom: 14px;
+  font: 400 clamp(18px, 5.2vw, 21px) / 1.3 var(--serif);
+}
+
+#cities .big + .rest {
+  padding-top: 14px;
+  border-top: 1px solid #17302b1f;
+}
+
+#cities .found {
+  grid-template-columns: 1fr;
+}
+
+[role='option'] {
+  padding: 7px 10px;
+  border-radius: 10px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  cursor: pointer;
+}
+
+[role='option']:hover,
+[role='option'].on {
+  background: #17302b12;
+}
+
+[role='option'][aria-selected='true'] {
+  background: #17302b;
+  color: var(--paper);
+}
+
+[role='option'] small {
+  opacity: 0.7;
+  font:
+    14px 'Hedvig Letters Sans',
+    system-ui,
+    sans-serif;
+}
+
+/* easier to hit with a finger */
+@media (pointer: coarse) {
+  [role='option'] {
+    padding-block: 10px;
+  }
+}
+
+#found {
+  margin: 0;
+  padding: 22px clamp(22px, 5vw, 40px);
+}
+
+#cities:empty {
+  display: none;
+}
+
+/* it stays on the page when it's empty, or screen readers miss it */
+#found:empty {
+  padding: 0;
+}
+
+/* ---------- how it works ---------- */
+
+#sums header {
+  border-bottom: 1px solid #17302b1f;
+}
+
+#sums > div {
+  padding: 22px clamp(22px, 5vw, 40px) 34px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 h3 {
   margin: 20px 0 2px;
   font: 400 20px/1.3 var(--serif);
 }
 
-dialog p {
+#sums p {
   margin: 0;
   line-height: 1.55;
 }
 
-dialog .note {
+#sums .note {
   margin-top: 10px;
 }
 
-dialog .tiny {
+#sums .tiny {
   margin-top: 14px;
   color: #17302bb8;
   font-size: 14px;
 }
 
-dialog a {
+#sums a {
   color: inherit;
   text-decoration-color: var(--pop);
   text-underline-offset: 3px;
@@ -592,6 +735,20 @@ li b {
   #right {
     order: 3;
   }
+
+  /* fills the screen, and stays put when the keyboard comes up */
+  #picker {
+    height: calc(100% - 28px);
+    margin-top: 14px;
+  }
+
+  #search {
+    flex-basis: 100%;
+  }
+
+  #cities > div {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* a phone on its side */
@@ -624,6 +781,53 @@ li b {
   #count {
     order: 0;
     margin: 0;
+  }
+
+  /* everything above the list goes on one line */
+  #picker[open] {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  }
+
+  #picker header {
+    display: contents;
+  }
+
+  #picker h2 {
+    align-self: center;
+    padding-left: clamp(22px, 5vw, 40px);
+    font-size: 24px;
+  }
+
+  #where {
+    flex-wrap: nowrap;
+    grid-area: 1 / 2;
+    padding: 12px 12px 12px 24px;
+    border: 0;
+  }
+
+  #picker .shut {
+    grid-area: 1 / 3;
+    align-self: center;
+    margin-right: 14px;
+  }
+
+  #search {
+    flex: 0 1 200px;
+  }
+
+  #cities,
+  #found {
+    grid-area: 2 / 1 / 3 / 4;
+  }
+
+  #cities,
+  #found:not(:empty) {
+    border-top: 1px solid #17302b1f;
+  }
+
+  #found {
+    align-self: start;
   }
 }
 
