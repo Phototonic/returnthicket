@@ -44,8 +44,9 @@ function distance(from, to) {
   return 6371 * Math.acos(Math.min(1, cos));
 }
 
-// kg of CO2 for one economy seat, one way. The UK government's 2026 rates (CO2 only) come in three
-// steps: 0.13552 kg per km for short hops, 0.07435 for medium flights and 0.06926 for long ones.
+// kg of CO2 for one economy seat, one way. The UK government's 2026 rates come in three steps:
+// 0.13552 kg per km for short hops, 0.07435 for medium flights and 0.06926 for long ones. They include
+// 8% for detours and circling, and about 1% for other exhaust gases, but not contrails.
 // Used as they are, a 710 km flight would come out cleaner than a 640 km one. So this takes each rate
 // to be right for one typical flight, of 500, 1,500 and 6,500 km, and draws straight lines in between.
 // Those three lengths are this page's own round numbers.

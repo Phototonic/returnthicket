@@ -680,7 +680,10 @@ function guessHome() {
   };
   const { cities = [] } = COUNTRIES.get(navigator.language.match(/-([A-Z]{2})\b/)?.[1]) ?? {};
   const [london, newYork] = [AIRPORTS.get('LHR'), AIRPORTS.get('JFK')];
+  // two islands whose time zones are named like cities in the US
+  const islands = { 'Pacific/Chatham': 'CHT', 'Pacific/Norfolk': 'NLK' };
   const home =
+    AIRPORTS.get(islands[timeZone]) ??
     cityFor(places.join(' '), places.at(-1)) ??
     cityFor(places[0] ?? '', places[0]) ??
     [...cities].sort(biggestFirst)[0] ??

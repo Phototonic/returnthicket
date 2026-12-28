@@ -570,7 +570,7 @@ JRT -2.19 -56.09 32 Juruti
 MAB -5.37 -49.14 47 Marabá
 MTE -2.00 -54.07 27 Monte Alegre
 MEU -0.89 -52.60 7 Monte Dourado
-OBI 2.22 -55.94 28 Óbidos | Aldeia Tiriós
+OBI -1.87 -55.51 28 Óbidos
 ORX -1.71 -55.84 31 Oriximiná
 JPE -3.02 -47.32 23 Paragominas
 CKS -6.12 -50.00 42 Parauapebas

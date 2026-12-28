@@ -21,7 +21,7 @@ It needs WebGL2, which up-to-date browsers have. The only things it loads from t
 3. The weight gives the CO₂. Roots add 24%, 47% of dry wood is carbon, and each kilo of carbon came from 3.67 kg of CO₂.
 4. The same two numbers give the width of the trunk. How fast trunks grow then gives the number of years.
 
-Flights use the UK government's CO₂ rates per km. There are only three, for short, medium and long flights. The page takes them as right at 500, 1,500 and 6,500 km and fills in between, so the answer doesn't jump where one rate takes over from the next.
+Flights go by the real distance between the two airports, and the UK government's rates per km turn that into CO₂. The rates already have 8% added for detours and circling. There are only three, for short, medium and long flights. The page takes them as right at 500, 1,500 and 6,500 km and fills in between, so the answer doesn't jump where one rate takes over from the next.
 
 A tree does most of its work late. Half grown, it has soaked up only 18% of its CO₂. So planting ten trees doesn't get you there ten times sooner: a London to New York return takes the opening tree 39 years by itself, ten of them 15 years, and a hundred of them 6.
 

@@ -608,6 +608,17 @@ describe('the page', { concurrency: 4 }, () => {
       'New York',
       'World',
     ]);
+    // islands whose time zones are named like cities in the US
+    assert.deepEqual(await guess({ timezoneId: 'Pacific/Norfolk', locale: 'en-AU' }), [
+      'Norfolk Island',
+      'New York',
+      'World',
+    ]);
+    assert.deepEqual(await guess({ timezoneId: 'Pacific/Chatham', locale: 'en-NZ' }), [
+      'Chatham Islands',
+      'New York',
+      'New Zealand',
+    ]);
     assert.deepEqual(await guess({ timezoneId: 'UTC', locale: 'xx' }), [
       'London',
       'New York',

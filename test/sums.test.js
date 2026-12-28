@@ -50,11 +50,26 @@ test('wide crowns grow faster than narrow ones, between 1.5 and 2.5 cm a year', 
 
 test('distances', () => {
   const between = (a, b) => page.distance(page.AIRPORTS.get(a), page.AIRPORTS.get(b));
-  near(between('LHR', 'JFK'), 5540, 30);
-  near(between('LHR', 'SYD'), 17020, 60);
-  near(between('YVR', 'YYC'), 687, 10); // Vancouver to Calgary, which never leaves the country
+  // worked out separately, from another list of airports and the true shape of the Earth
+  const known = {
+    'LHR JFK': 5554,
+    'SIN EWR': 15345,
+    'AKL SCL': 9674,
+    'NRT SYD': 7798,
+    'ANC HEL': 6523,
+    'CPT GIG': 6096,
+    'KEF GOH': 1406,
+    'DEL BOM': 1135,
+    'YVR YYC': 689, // Vancouver to Calgary, which never leaves the country
+    'MAO OBI': 521, // Manaus to Óbidos, which one list puts in the wrong place
+  };
+  for (const [trip, km] of Object.entries(known)) near(between(...trip.split(' ')), km, km * 0.01);
   assert.equal(between('CDG', 'CDG'), 0);
   assert.equal(between('HND', 'LIM'), between('LIM', 'HND'));
+
+  // every flight gets its own distance, not the nearest of a few sizes
+  const lengths = page.CITIES.map((city) => Math.round(page.distance(page.AIRPORTS.get('LHR'), city)));
+  assert.ok(new Set(lengths).size > 3000);
 });
 
 test('flights use the UK rates, and a longer one never comes out cleaner', () => {

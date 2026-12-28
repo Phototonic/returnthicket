@@ -823,6 +823,9 @@ ZM SLI Solwezi
 const MOVED = { BSL: 'CH' };
 const TWICE = { MLH: ['BSL', 'FR'] };
 
+// OurAirports gives the code for Óbidos, in Brazil, to an airstrip 455 km away in the same district.
+const RECODED = { SNTI: 'OBI', SBTS: '' };
+
 // Airports with a new code, often because a new one was built, and their old code. People still type
 // the old ones, and the lists only have numbers for those.
 const REPLACED = {
@@ -903,7 +906,9 @@ const commas = (line) =>
   );
 const hats = (line) => line.split('^');
 
-const airports = rows('airports.csv', commas).filter((a) => a.iata_code && a.type != 'closed');
+const airports = rows('airports.csv', commas)
+  .map((a) => ({ ...a, iata_code: RECODED[a.ident] ?? a.iata_code }))
+  .filter((a) => a.iata_code && a.type != 'closed');
 const countries = Object.fromEntries(rows('countries.csv', commas).map((c) => [c.code, c.name]));
 const regions = Object.fromEntries(rows('regions.csv', commas).map((r) => [r.code, r.name]));
 
