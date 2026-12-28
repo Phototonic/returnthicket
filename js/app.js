@@ -466,7 +466,7 @@ $('many').addEventListener('change', () => {
 /* ---------- remembering your tree ---------- */
 
 // It stays in this browser. Nothing is sent anywhere.
-const MEMORY = 'long-haul-1';
+const MEMORY = 'return-thicket-1';
 let started = false;
 
 function remember() {

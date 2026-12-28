@@ -479,7 +479,7 @@ describe('the page', { concurrency: 4 }, () => {
       [{ from: 5, to: {} }, ['London', 'New York']],
     ]) {
       const old = await open({
-        prepare: `localStorage.setItem('long-haul-1', ${JSON.stringify(JSON.stringify(saved))})`,
+        prepare: `localStorage.setItem('return-thicket-1', ${JSON.stringify(JSON.stringify(saved))})`,
       });
       assert.deepEqual(await flight(old), expected);
       await old.done();
@@ -636,7 +636,7 @@ describe('the page', { concurrency: 4 }, () => {
       '{',
     ]) {
       const page = await open({
-        prepare: `localStorage.setItem('long-haul-1', ${JSON.stringify(nonsense)})`,
+        prepare: `localStorage.setItem('return-thicket-1', ${JSON.stringify(nonsense)})`,
       });
       await step(page, 9);
       const now = await look(page);
