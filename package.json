@@ -1,0 +1,11 @@
+{
+  "name": "long-haul",
+  "private": true,
+  "description": "Doodle a tree, see when it pays off your flight.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

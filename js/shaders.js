@@ -1,0 +1,499 @@
+'use strict';
+
+// The parts that run on the graphics card, as pairs of [vertex shader, fragment shader].
+// Positions are in CSS pixels with y pointing down, like the rest of the page.
+// Colours come out already multiplied by their alpha.
+
+const SHADERS = (() => {
+  const NOISE = `
+    float hash(vec2 p) {
+      p = fract(p * vec2(234.34, 435.345));
+      p += dot(p, p + 34.23);
+      return fract(p.x * p.y);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3. - 2. * f);
+      return mix(
+        mix(hash(i), hash(i + vec2(1, 0)), f.x),
+        mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x),
+        f.y);
+    }`;
+
+  // The shape of the land. scene.js has the same curves, so change both together.
+  const LAND = `
+    uniform vec2 uRes;
+    uniform float uGround, uDip;
+    float groundLine(float x) {
+      float k = x / uRes.x * 2. - 1.;
+      return uGround + uDip * k * k;
+    }
+    float farLine(float x) {
+      float k = x / uRes.x;
+      return uGround * (.795 - .062 * sin(k * 3.3 + .9) - .010 * sin(k * 8. + 2.));
+    }
+    float nearLine(float x) {
+      float k = x / uRes.x;
+      return uGround * (.885 - .050 * sin(k * 2.9 + 3.9));
+    }`;
+
+  const CLIP = `
+    vec4 clip(vec2 p) { return vec4(p.x / uRes.x * 2. - 1., 1. - p.y / uRes.y * 2., 0., 1.); }`;
+
+  // Somewhere off the page, for things that shouldn't be drawn.
+  const NOWHERE = `vec4(2., 2., 0., 1.)`;
+
+  const WHOLE_PAGE = `
+    layout(location=0) in vec2 corner;
+    uniform vec2 uRes;
+    out vec2 p;
+    void main() {
+      p = (corner * vec2(.5, -.5) + .5) * uRes;
+      gl_Position = vec4(corner, 0., 1.);
+    }`;
+
+  // Takes a point on the tree, in metres, and puts it on the page with some wind in it.
+  // uPlace: x and y of the foot of the tree, pixels per metre, full height in metres
+  // uSize: how big it is so far, 0 to 1. uGrown: which parts have appeared, 0 to 1
+  const TREE = `
+    uniform vec2 uRes;
+    uniform vec4 uPlace;
+    uniform float uGrown, uSize, uTime, uWind, uTurn, uBlow;
+    ${CLIP}
+    vec2 toPage(vec3 p) {
+      p *= uSize;
+      float y = max(p.y, 0.);
+      float sway = pow(y / uPlace.w, 1.6) * uPlace.w * uWind
+        * (sin(uTime * .9 + y * .12) * .010 + sin(uTime * 2.1 + p.x * .5 + y * .31) * .0032);
+      return vec2(
+        uPlace.x + (p.x * cos(uTurn) + p.z * sin(uTurn) + sway) * uPlace.z,
+        uPlace.y - p.y * uPlace.z);
+    }`;
+
+  // The line the plane, car or smoke follows, from 0 to 1.
+  const TRAIL = `
+    uniform vec4 uTrail;
+    uniform vec2 uTrailX;
+    vec2 trailAt(float x) {
+      return vec2(
+        mix(uTrailX.x, uTrailX.y, x),
+        mix(uTrail.x, uTrail.y, x) - uTrail.z * 4. * x * (1. - x));
+    }`;
+
+  return {
+    // Sky, sun, stars and the far hills. With uAmount below 2 it only paints a soft patch
+    // behind the sentence, so the words stay readable when a tall tree reaches them.
+    sky: [
+      WHOLE_PAGE,
+      `${NOISE}${LAND}
+      in vec2 p;
+      out vec4 o;
+      uniform float uDpr, uNight, uAmount;
+      uniform vec4 uTitle;
+      uniform vec3 uSun, uTop, uLow, uSunColour, uFar;
+      void main() {
+        float amount = 1.;
+        if (uAmount < 2.) {
+          vec2 q = (p - uTitle.xy) / uTitle.zw;
+          amount = (1. - smoothstep(.55, 1.25, length(vec2(q.x * q.x * q.x, max(q.y, 0.))))) * uAmount;
+          if (amount <= 0.) discard;
+        }
+
+        float down = p.y / uGround;
+        vec3 c = mix(uTop, uLow, smoothstep(0., .86, down));
+
+        float d = length(p - uSun.xy);
+        c = mix(c, uSunColour, .42 * exp(-d * d / (uSun.z * uSun.z * 14.)));
+        c = mix(c, uSunColour, clamp(.5 - (d - uSun.z) * uDpr, 0., 1.) * mix(.92, 1., uNight));
+
+        if (uNight > .01) {
+          // one possible star in every 34 pixel square, but none behind the words
+          vec2 q = p / 34., i = floor(q), f = fract(q) - .5;
+          float r = hash(i);
+          vec2 at = vec2(hash(i + 7.), hash(i + 13.)) - .5;
+          float star = (1. - smoothstep(.3 / 34., 1.3 / 34., length(f - at * .8))) * step(.72, r) * (1. - smoothstep(.35, .8, down));
+          vec2 z = (p - uTitle.xy) / uTitle.zw;
+          star *= smoothstep(.72, 1.05, max(abs(z.x), abs(z.y)));
+          c += star * .55 * uNight * (.6 + .4 * r);
+        }
+
+        float y = farLine(p.x);
+        vec3 hills = mix(uFar, mix(uFar, uLow, .5), clamp((p.y - y) / (uGround * .17), 0., 1.));
+        c = mix(c, hills, clamp((p.y - y) * uDpr + .5, 0., 1.));
+
+        // a little grain, or the sky shows stripes
+        o = vec4(c + (hash(p * uDpr + .5) - .5) * .012, 1.) * amount;
+      }`,
+    ],
+
+    // The near hill.
+    hill: [
+      WHOLE_PAGE,
+      `${NOISE}${LAND}
+      in vec2 p;
+      out vec4 o;
+      uniform float uDpr;
+      uniform vec3 uNear, uLow;
+      void main() {
+        float y = nearLine(p.x), a = clamp((p.y - y) * uDpr + .5, 0., 1.);
+        if (a <= 0.) discard;
+        vec3 c = mix(mix(uNear, uLow, .16), uNear * .93, clamp((p.y - y) / (uGround * .17), 0., 1.));
+        o = vec4(c + (hash(p * uDpr + .5) - .5) * .012, 1.) * a;
+      }`,
+    ],
+
+    // The dark ground at the bottom.
+    front: [
+      WHOLE_PAGE,
+      `${LAND}
+      in vec2 p;
+      out vec4 o;
+      uniform float uDpr;
+      uniform vec3 uColour;
+      void main() {
+        float a = clamp((p.y - groundLine(p.x) - 2.) * uDpr + .5, 0., 1.);
+        if (a <= 0.) discard;
+        o = vec4(uColour, 1.) * a;
+      }`,
+    ],
+
+    // Blades of grass along the ground. blade: x from 0 to 1, height, lean, width.
+    grass: [
+      `layout(location=1) in vec4 blade;
+      ${LAND}${CLIP}
+      uniform float uTime, uWind, uTall;
+      out vec2 edge;
+      void main() {
+        int k = gl_VertexID;
+        float up = k == 4 ? 1. : k > 1 ? .55 : 0.;
+        float side = k == 4 ? 0. : float(k % 2) * 2. - 1.;
+        float x = blade.x * uRes.x, tall = blade.y * uTall;
+        float bend = (blade.z + sin(uTime * 1.2 + x * .018) * .13 * uWind) * tall;
+        edge = vec2(side * (blade.w + 1.), blade.w * (1. - up * .75));
+        gl_Position = clip(vec2(x + bend * up * up + edge.x, groundLine(x) + 4. - tall * up));
+      }`,
+      `in vec2 edge;
+      out vec4 o;
+      uniform vec3 uColour;
+      uniform float uDpr;
+      void main() {
+        float a = clamp((edge.y - abs(edge.x)) * uDpr + .5, 0., 1.);
+        if (a <= 0.) discard;
+        o = vec4(uColour, 1.) * a;
+      }`,
+    ],
+
+    // One bit of branch, with rounded ends. size: radius at each end, then when each end appears.
+    wood: [
+      `layout(location=0) in vec2 corner;
+      layout(location=1) in vec3 from;
+      layout(location=2) in vec3 to;
+      layout(location=3) in vec4 size;
+      layout(location=4) in float seed;
+      ${TREE}
+      uniform float uThinnest;
+      out vec2 v, across;
+      out vec3 shape;
+      out float s;
+      void main() {
+        float grown = clamp((uGrown - size.z) / max(size.w - size.z, 1e-4), 0., 1.);
+        if (grown <= 0.) { gl_Position = ${NOWHERE}; return; }
+        vec2 A = toPage(from), B = toPage(mix(from, to, grown));
+        float thickA = pow(clamp((uGrown - size.z) / (1. - size.z), 0., 1.), 1.9);
+        float thickB = pow(clamp((uGrown - size.w) / (1. - size.w), 0., 1.), 1.9);
+        float a = max(size.x * uSize * uPlace.z * thickA, uThinnest);
+        float b = max(size.y * uSize * uPlace.z * thickB, uThinnest);
+        vec2 d = B - A;
+        float L = length(d);
+        d = L > 1e-4 ? d / L : vec2(0., -1.);
+        vec2 n = vec2(-d.y, d.x);
+        float R = max(a, b) + 1.;
+        v = vec2(corner.x < 0. ? -R : L + R, corner.y * R);
+        shape = vec3(L, a, b);
+        across = n;
+        s = seed;
+        gl_Position = clip((corner.x < 0. ? A : B) + d * corner.x * R + n * corner.y * R);
+      }`,
+      `${NOISE}
+      in vec2 v, across;
+      in vec3 shape;
+      in float s;
+      out vec4 o;
+      uniform float uDpr, uSnow, uFade;
+      uniform vec3 uBark, uLit, uWhite;
+      void main() {
+        float h = clamp(v.x / max(shape.x, 1e-4), 0., 1.), r = mix(shape.y, shape.z, h);
+        float d = length(vec2(v.x - h * shape.x, v.y)) - r, a = clamp(.5 - d * uDpr, 0., 1.);
+        if (a <= 0.) discard;
+        vec2 facing = across * clamp(v.y / r, -1., 1.);
+        float light = dot(facing, vec2(-.55, -.83)) * .5 + .5;
+        vec3 c = mix(uBark, uLit, smoothstep(.42, 1., light) * .85);
+        if (r > 2.5) c *= .9 + .2 * noise(vec2(v.y * 1.2 + s * 20., v.x * .16 + s * 9.));
+        c = mix(c, uWhite, uSnow * smoothstep(.12, .42, -facing.y));
+        o = vec4(c, 1.) * a * uFade;
+      }`,
+    ],
+
+    // One leaf. life: when it appears, when it drops, size, a random number.
+    // looks: angle, light, another random number, and one from 0 to 2 pi.
+    leaf: [
+      `layout(location=0) in vec2 corner;
+      layout(location=1) in vec3 at;
+      layout(location=2) in vec4 life;
+      layout(location=3) in vec4 looks;
+      ${TREE}
+      uniform float uSeason, uSmallest, uFall;
+      uniform vec3 uSpring[5], uSummer[5], uAutumn[5], uSpringOther[5], uSummerOther[5], uAutumnOther[5];
+      out vec2 v;
+      out vec3 colour;
+      out float roundness, alpha;
+
+      // colours run from shade to light, and some leaves take theirs from the other list
+      vec3 pick(vec3 usual[5], vec3 others[5], float light, bool other) {
+        float x = clamp(light, 0., .999) * 4.;
+        int i = int(x);
+        float f = smoothstep(.25, .75, fract(x));
+        return other ? mix(others[i], others[i + 1], f) : mix(usual[i], usual[i + 1], f);
+      }
+
+      void main() {
+        float here = smoothstep(life.x, life.x + .03, uGrown) * (1. - smoothstep(life.y, life.y + .05, uGrown));
+
+        // every leaf runs a little early or late. They let go at different times in autumn,
+        // all land before winter, and come back at the end of it
+        float season = uSeason + (life.w - .5) * .36;
+        float letGo = 2.10 + .50 * fract(life.w * 7.7);
+        float fallen = uSeason < 3.1 ? clamp((uSeason - letGo) / .36, 0., 1.) : 0.;
+        float size = here * (season < 3.1 ? 1. : smoothstep(3.36, 3.80, season));
+        if (looks.z > .992) fallen = max(fallen, fract(uTime * .075 + looks.w) * uFall);
+        if (size < .02 || fallen >= .995) { gl_Position = ${NOWHERE}; return; }
+
+        vec2 P = toPage(at);
+        P.y += mix(fallen, fallen * fallen, .6) * max(at.y * uSize * uPlace.z, 0.);
+        P.x += (sin(fallen * 10. + looks.w) * .035 * uPlace.w + fallen * .09 * uPlace.w) * fallen * uPlace.z;
+        P += vec2(uBlow * uBlow * (.7 + life.w), (-.22 + .5 * looks.z) * uBlow) * uPlace.w * uPlace.z * vec2(1., -.6);
+
+        float angle = looks.x + sin(uTime * (1.4 + looks.z * 2.) + looks.w) * .2 * uWind + (fallen + uBlow) * 8. * (looks.z - .5);
+        float tilt = mix(1., .62 + .38 * sin(uTime * (.8 + life.w * 1.5) + looks.w * 3.), .5 * uWind + .5 * step(.001, fallen));
+        float z = max(life.z * mix(.8, 1., uSize) * uPlace.z, uSmallest) * size;
+        roundness = 1. - smoothstep(.2, .8, season < 3.1 ? season : 0.); // blossom is rounder than leaves
+        vec2 e = corner * vec2(1., mix(.60, .86, roundness) * tilt) * z * 1.15, cs = vec2(cos(angle), sin(angle));
+        P += vec2(e.x * cs.x - e.y * cs.y, -(e.x * cs.y + e.y * cs.x));
+        v = corner * 1.15;
+
+        float light = looks.y + (looks.z - .5) * .2, y = season < 3.1 ? season : 0.;
+        bool other = looks.z < .26;
+        colour = mix(
+          mix(pick(uSpring, uSpringOther, light, other), pick(uSummer, uSummerOther, light, other), smoothstep(.25, .75, y)),
+          pick(uAutumn, uAutumnOther, light, other),
+          smoothstep(1.3, 1.85, y));
+        alpha = (1. - smoothstep(.86, 1., fallen)) * (1. - smoothstep(.45, 1., uBlow));
+        gl_Position = clip(P);
+      }`,
+      `in vec2 v;
+      in vec3 colour;
+      in float roundness, alpha;
+      out vec4 o;
+      void main() {
+        float m = max(0., 1. - v.x * v.x);
+        float halfWidth = mix(pow(m, .8) * (1. - .26 * v.x), sqrt(m) * .96, roundness);
+        float d = abs(v.y) - halfWidth, a = clamp(.5 - d / max(fwidth(d), 1e-4), 0., 1.) * alpha;
+        if (a <= 0.) discard;
+        o = vec4(colour * (.95 + .09 * v.x), 1.) * a;
+      }`,
+    ],
+
+    // The extra trees are all the same small picture. spot: x, y, size, haze. extra: number, random.
+    // uBox is the picture's edges in metres: left, right, bottom, top.
+    copy: [
+      `layout(location=0) in vec2 corner;
+      layout(location=1) in vec4 spot;
+      layout(location=2) in vec2 extra;
+      uniform vec2 uRes;
+      ${CLIP}
+      uniform vec4 uBox;
+      uniform float uScale, uShow, uTime, uWind;
+      uniform vec2 uUsed;
+      out vec2 v, t;
+      void main() {
+        float g = clamp(uShow - extra.x, 0., 1.);
+        g = g * g * (3. - 2. * g);
+        if (g <= 0.) { gl_Position = ${NOWHERE}; return; }
+        vec2 q = corner * .5 + .5;
+        float X = mix(uBox.x, uBox.y, q.x), Y = mix(uBox.z, uBox.w, q.y);
+        float flip = extra.y < .5 ? -1. : 1., s = spot.z * (.8 + .36 * fract(extra.y * 7.)) * g * uScale;
+        X += sin(uTime * .8 + spot.x * .02) * .012 * uWind * Y * Y / uBox.w;
+        gl_Position = clip(vec2(spot.x + X * flip * s, spot.y - Y * s));
+        v = q * uUsed;
+        t = vec2(spot.w, extra.y);
+      }`,
+      `in vec2 v, t;
+      out vec4 o;
+      uniform sampler2D uPicture;
+      uniform vec3 uHaze;
+      void main() {
+        vec4 k = texture(uPicture, v);
+        if (k.a < .01) discard;
+        o = vec4(mix(k.rgb * (.94 + .12 * fract(t.y * 13.)), uHaze * k.a, t.x), k.a);
+      }`,
+    ],
+
+    // A soft shadow under each of them.
+    copyShadow: [
+      `layout(location=0) in vec2 corner;
+      layout(location=1) in vec4 spot;
+      layout(location=2) in vec2 extra;
+      uniform vec2 uRes;
+      ${CLIP}
+      uniform float uShow, uWide;
+      out vec2 v;
+      out float a;
+      void main() {
+        float g = clamp(uShow - extra.x, 0., 1.);
+        if (g <= 0.) { gl_Position = ${NOWHERE}; return; }
+        float r = uWide * spot.z * (.8 + .36 * fract(extra.y * 7.)) * g;
+        v = corner;
+        a = g * (1. - spot.w * .8);
+        gl_Position = clip(spot.xy + vec2(r * .55, -r * .02) + corner * vec2(r, r * .115));
+      }`,
+      `in vec2 v;
+      in float a;
+      out vec4 o;
+      uniform vec3 uDark;
+      void main() {
+        float k = (1. - smoothstep(.25, 1., length(v))) * a * .42;
+        if (k <= 0.) discard;
+        o = vec4(uDark, 1.) * k;
+      }`,
+    ],
+
+    // The big tree's own shadow: its small picture, squashed flat and pushed sideways.
+    shadow: [
+      `layout(location=0) in vec2 corner;
+      uniform vec2 uRes;
+      ${CLIP}
+      uniform vec4 uBox, uAt;
+      uniform vec2 uUsed;
+      out vec2 v;
+      void main() {
+        vec2 q = corner * .5 + .5;
+        float X = mix(uBox.x, uBox.y, q.x), Y = mix(uBox.z, uBox.w, q.y);
+        gl_Position = clip(vec2(uAt.x + (X + Y * .62) * uAt.z, uAt.y - Y * uAt.w * uAt.z));
+        v = q * uUsed;
+      }`,
+      `in vec2 v;
+      out vec4 o;
+      uniform sampler2D uPicture;
+      uniform vec3 uDark;
+      uniform float uAmount;
+      void main() {
+        o = vec4(uDark, 1.) * texture(uPicture, v, 2.).a * uAmount;
+      }`,
+    ],
+
+    // The vapour trail, the car's haze or the chimney smoke. uHead is how far it has got,
+    // uPaid how much of it has been soaked up.
+    trail: [
+      `uniform vec2 uRes;
+      ${CLIP}${TRAIL}
+      out vec2 v;
+      void main() {
+        float x = float(gl_VertexID / 2) / 96., side = float(gl_VertexID % 2) * 2. - 1.;
+        vec2 a = trailAt(x), b = trailAt(x + .01), n = normalize(vec2(-(b - a).y, (b - a).x));
+        v = vec2(x, side);
+        gl_Position = clip(a + n * side * uTrail.w);
+      }`,
+      `${NOISE}
+      in vec2 v;
+      out vec4 o;
+      uniform float uHead, uPaid, uAmount, uSmoke, uHaze;
+      uniform vec3 uColour;
+      void main() {
+        float age = uHead - v.x;
+        if (age < 0.) discard;
+        // a vapour trail spreads out behind the plane, smoke spreads out from the chimney
+        float w = mix(mix(.10, .42, smoothstep(0., .8, age)), mix(.07, .62, smoothstep(0., .55, v.x)), uSmoke);
+        w = mix(w, mix(.10, .62, smoothstep(0., .38, age)), uHaze);
+        float fine = mix(1., .45, uHaze);
+        float n = noise(vec2(v.x * 34. * fine, v.y * 1.6 + 4.)) * .6 + noise(vec2(v.x * 80. * fine + 3., v.y * 3.)) * .4;
+        float wobble = (noise(vec2(v.x * 15., 1.)) - .5) * .16;
+        float left = smoothstep(-.02, .045, v.x - uPaid * 1.09 + .03 + (n - .5) * .09);
+        float d = abs(v.y + wobble) / w, a = exp(-d * d * 2.4) * (.5 + .62 * n) * left * uAmount;
+        o = vec4(uColour, 1.) * clamp(a, 0., 1.);
+      }`,
+    ],
+
+    // Specks drifting from the end of the trail to the leaves. spot: a leaf's xyz, a random number.
+    speck: [
+      `layout(location=1) in vec4 spot;
+      ${TREE}${TRAIL}
+      uniform float uFlow, uPaid, uDpr;
+      out float alpha;
+      void main() {
+        float r = fract(spot.w * 17.3), f = fract(uTime * .26 + spot.w * 3.7), t = f * f * (3. - 2. * f);
+        vec2 at = mix(trailAt(clamp(uPaid * 1.05 + r * .16 - .02, 0., 1.)), toPage(spot.xyz), t);
+        at += vec2(sin(f * 7. + spot.w * 40.), cos(f * 6. + r * 30.)) * 14. * sin(f * 3.14);
+        alpha = sin(f * 3.1416) * uFlow * .95;
+        gl_Position = clip(at);
+        gl_PointSize = (1.8 + 2.6 * r) * uDpr;
+      }`,
+      `in float alpha;
+      out vec4 o;
+      uniform vec3 uColour;
+      void main() {
+        float a = (1. - smoothstep(.3, .5, length(gl_PointCoord - .5))) * alpha;
+        if (a <= 0.) discard;
+        o = vec4(uColour, 1.) * a;
+      }`,
+    ],
+
+    // The plane, the car or the house. uAt: x, y, width, height. uPart: which third of the sheet,
+    // then the height used, then 1 for the plane, which is held by its nose and not its wheels.
+    stamp: [
+      `layout(location=0) in vec2 corner;
+      uniform vec2 uRes;
+      ${CLIP}
+      uniform vec4 uAt, uPart;
+      uniform float uAngle;
+      out vec2 v;
+      void main() {
+        vec2 q = corner * .5 + .5;
+        vec2 p = (q - vec2(uPart.w > .5 ? .88 : .5, uPart.w > .5 ? .5 : 1.)) * uAt.zw;
+        float a = cos(uAngle), b = sin(uAngle);
+        gl_Position = clip(uAt.xy + vec2(p.x * a - p.y * b, p.x * b + p.y * a));
+        v = vec2(uPart.x + q.x * uPart.y, q.y * uPart.z);
+      }`,
+      `in vec2 v;
+      out vec4 o;
+      uniform sampler2D uPicture;
+      void main() {
+        o = texture(uPicture, v);
+        if (o.a < .004) discard;
+      }`,
+    ],
+
+    // Falling snow.
+    flake: [
+      `uniform vec2 uRes;
+      ${CLIP}
+      uniform float uTime, uDpr, uGround;
+      out float alpha;
+      float rnd(float n) { return fract(sin(n * 91.7) * 4375.5); }
+      void main() {
+        float i = float(gl_VertexID), r = rnd(i + 1.), y = fract(rnd(i + 5.) + uTime * (.018 + .03 * r));
+        float x = fract(rnd(i + 9.) + sin(uTime * .4 + i) * .012 + uTime * .006);
+        gl_Position = clip(vec2(x * uRes.x, y * uGround * 1.02));
+        gl_PointSize = (1.6 + 2.8 * r) * uDpr;
+        alpha = .9 * smoothstep(0., .08, y);
+      }`,
+      `in float alpha;
+      out vec4 o;
+      uniform float uSnow;
+      void main() {
+        float a = (1. - smoothstep(.25, .5, length(gl_PointCoord - .5))) * alpha * uSnow;
+        if (a <= 0.) discard;
+        o = vec4(a);
+      }`,
+    ],
+  };
+})();
