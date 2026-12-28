@@ -462,7 +462,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     assert.equal(await count(), '1', 'it replaces the number that was there');
     assert.equal(await button(), 'Plant a tree');
     assert.equal(await page.textContent('#price'), 'US$1');
-    assert.match(await page.getAttribute('#buy', 'href'), /:1\?/);
+    assert.match(await page.getAttribute('#buy', 'href'), /:1$/);
     assert.match(
       await page.textContent('#sooner'),
       /^You’d still be 5 trees short of paying off your tab\. /,

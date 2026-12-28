@@ -354,13 +354,8 @@ describe('the page', { concurrency: 4 }, () => {
       rel,
       textContent,
     ]);
-    assert.deepEqual(link, [
-      await page.evaluate(() => plantLink(10)),
-      '_blank',
-      'noopener',
-      'Plant 10 trees',
-    ]);
-    assert.match(link[0], /^https:\/\/onetreeplanted\.org\/.*\b10\b/);
+    const checkout = 'https://onetreeplanted.org/cart/31367539621950:10'; // and nothing after it
+    assert.deepEqual(link, [checkout, '_blank', 'noopener', 'Plant 10 trees']);
     await page.keyboard.press('Escape');
 
     await page.selectOption('#what', 'drive');

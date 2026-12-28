@@ -56,7 +56,7 @@ So the page works the year out again with trees that take a third longer and tre
 
 ## Real trees
 
-The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own basket with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid.
+The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid.
 
 It has four stars out of four from [Charity Navigator](https://www.charitynavigator.org/ein/464664562) and [checks on each project for three years](https://onetreeplanted.org/pages/faq), but doesn't publish how many of its trees survive. That's why the card says "plant 10 trees" and never says that the flight is cancelled out. Across [176 planted sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948), 18% of the young trees were dead after a year and 44% after five.
 
