@@ -1,5 +1,15 @@
-# The typefaces come along with the page, or the words would first show up in another one.
+# Nothing runs or loads that isn't from this site, and no other site can put the page in a frame.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# The typefaces come along with the pages, or the words would first show up in another one.
 /
+  Link: </fonts/HedvigLettersSerif.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Link: </fonts/HedvigLettersSans.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+/how-many-trees
   Link: </fonts/HedvigLettersSerif.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
   Link: </fonts/HedvigLettersSans.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 

@@ -159,6 +159,20 @@ describe('the visitors', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('can tell that you were away, even if the page was open all along', async () => {
+    const guests = { pigeon: 40, jay: 39 };
+    const page = await visit({ groves: [{ years: 2, trees: 3 }], guests, now: MORNING });
+    await settle(page);
+    const { been } = await peek(page);
+    const shy = fans('quiet');
+    assert.ok(!been.some((kind) => shy.includes(kind)));
+    await wait(page, 6 * 24);
+    await settle(page);
+    const fresh = (await peek(page)).been.slice(been.length);
+    assert.ok(shy.includes(fresh[0]), `${fresh} came while nobody was looking`);
+    await page.done();
+  });
+
   it('don’t mind if you never look after anything', async () => {
     const guests = { pigeon: 320, jay: 310 };
     const page = await visit({ groves: [{ years: 2, trees: 3 }], guests, away: 300, now: MORNING });
@@ -306,7 +320,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     const turn = () =>
       page.evaluate(() => {
         const run = (seconds) => {
-          for (let t = 0; t < seconds; t += 1 / 20) tick(1 / 20);
+          for (let t = 0; t < seconds; t += 1 / 10) tick(1 / 10);
         };
         const names = () => yard.here.filter(({ leaving }) => !leaving).map(({ who }) => who.kind);
         yard.wait = Infinity; // nobody new for now
@@ -320,7 +334,7 @@ describe('the visitors', { concurrency: 4 }, () => {
         return { before, gone, after: names(), all: yard.here.length };
       });
     const seen = new Set();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       const { before, gone, after, all } = await turn();
       assert.equal(before.length, 2);
       assert.equal(gone.length, 1, 'one at a time');

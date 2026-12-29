@@ -10,6 +10,7 @@ const path = require('node:path');
 const { database, settings, worker } = require('./local.js');
 
 const DAY = 24 * 60 * 60 * 1000;
+const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', name), 'utf8');
 const drawing = { strokes: [[[0, 0.1], [0.05, 6]], [[-2, 6], [0, 11], [2, 6]]], floor: 0.1 }; // prettier-ignore
 const email = 'someone@example.com';
 
@@ -18,7 +19,7 @@ function start(extra) {
   const env = { ...settings(database()), ...extra };
   const send = async (what, details, options) => {
     const body = typeof details == 'string' ? details : JSON.stringify(details);
-    const headers = { 'CF-Connecting-IP': '192.0.2.1' };
+    const headers = { 'CF-Connecting-IP': '192.0.2.1', Origin: 'https://example.com' };
     const request = new Request(`https://example.com${what}`, { method: 'POST', headers, body, ...options });
     const answer = await (await worker).fetch(request, env);
     const text = await answer.text();
@@ -70,13 +71,40 @@ test('never keeps the email, or where anybody flew', async () => {
 });
 
 test('doesn’t plant twice when something is sent twice', async () => {
-  const { plant, owe } = start();
+  const { ask, plant, owe } = start();
   const id = randomUUID();
-  await plant({ id });
-  assert.equal((await plant({ id })).groves.length, 1);
+  const [first] = (await plant({ id })).groves;
+  assert.deepEqual((await plant({ id })).groves, [first]);
   const flight = randomUUID();
   await owe({ id: flight });
   assert.equal((await owe({ id: flight })).tab.length, 1);
+
+  // the last number they sent is the one that counts, and nothing else changes
+  assert.deepEqual((await plant({ id, trees: 7 })).groves, [{ ...first, trees: 7 }]);
+  const { tab } = await owe({ id: flight, kind: 'drive', kg: 1659 });
+  assert.deepEqual(tab.map(({ kind, kg }) => [kind, kg]), [['drive', 1659]]); // prettier-ignore
+
+  // it's under another email now, so it isn't theirs to change
+  const stranger = { email: 'stranger@example.com' };
+  assert.equal((await plant({ ...stranger, id, trees: 500 })).status, 400);
+  assert.equal((await owe({ ...stranger, id: flight, kg: 1 })).status, 400);
+  const mine = await ask('open');
+  assert.deepEqual([mine.groves[0].trees, mine.tab[0].kg], [7, 1659]);
+  assert.equal((await ask('open', stranger)).groves.length, 0);
+});
+
+test('only listens to its own page', async () => {
+  const { send, rows } = start();
+  const from = async (Origin) => {
+    const headers = { 'Content-Type': 'text/plain', ...(Origin && { Origin }) };
+    const body = JSON.stringify({ email, id: randomUUID(), drawing, trees: 500 });
+    return send('/api/plant', body, { headers });
+  };
+  for (const other of ['https://elsewhere.example', 'http://example.com', 'https://example.com:8080', 'null'])
+    assert.equal((await from(other)).status, 403, other);
+  assert.equal(rows('groves').length, 0);
+  assert.equal((await from('https://example.com')).status, 200);
+  assert.equal((await from()).status, 200, 'this isn’t a browser, so nobody was tricked into it');
 });
 
 test('names trees and waters them once a day', async () => {
@@ -243,7 +271,7 @@ test('says so when there’s no more room', async () => {
 
 test('turns down nonsense', async () => {
   const { send, ask, plant, owe, rows } = start();
-  const huge = { ...drawing, strokes: [Array.from({ length: 4000 }, (_, i) => [i / 7, 1.123])] };
+  const huge = { ...drawing, strokes: [Array.from({ length: 1000 }, (_, i) => [i / 7, 1.123])] };
   const nonsense = [
     ask('open', { email: 'not an email' }),
     ask('open', { email: undefined }),
@@ -261,6 +289,9 @@ test('turns down nonsense', async () => {
     plant({ drawing: { strokes: [[[1, 2, 3]]], floor: 0 } }),
     plant({ drawing: { strokes: [[[1, '2']]], floor: 0 } }),
     plant({ drawing: { strokes: drawing.strokes } }),
+    plant({ drawing: { strokes: [[[0, 0], [1e9, 1]]], floor: 0 } }), // prettier-ignore
+    plant({ drawing: { strokes: [[[0, 0], [1, -200]]], floor: 0 } }), // prettier-ignore
+    plant({ drawing: { ...drawing, floor: 1e9 } }),
     plant({ drawing: huge }),
     owe({ kg: -5 }),
     owe({ kg: 0.5 }),
@@ -309,13 +340,50 @@ test('slows people down', async () => {
       return { success: left-- > 0 };
     },
   };
-  const { ask } = start({ LIMIT });
+  const { ask, plant } = start({ LIMIT });
   assert.equal((await ask('open')).status, 200);
   assert.equal((await ask('open')).status, 200);
   const third = await ask('open');
   assert.equal(third.status, 429);
   assert.match(third.error, /in a minute/);
   assert.deepEqual(new Set(asked), new Set(['192.0.2.1']));
+
+  // planting has a limit of its own
+  assert.equal((await plant()).status, 200);
+  const strict = start({ PLANTING: { limit: async () => ({ success: false }) } });
+  assert.equal((await strict.ask('open')).status, 200);
+  assert.equal((await strict.plant()).status, 429);
+});
+
+test('knows that a whole home shares the first half of its long addresses', async () => {
+  const keys = [];
+  const LIMIT = {
+    async limit({ key }) {
+      keys.push(key);
+      return { success: true };
+    },
+  };
+  const { send } = start({ LIMIT });
+  const homes = [
+    ['2001:db8:1:2:a:b:c:d', '2001:db8:1:2:ffff::1', '2001:db8:1:2::'],
+    ['2001:db8:1:3::1'],
+    ['2001:db8::1', '2001:db8::2'],
+  ];
+  for (const addresses of homes)
+    for (const address of addresses)
+      await send('/api/open', { email }, { headers: { 'CF-Connecting-IP': address } });
+  assert.deepEqual(keys, [...Array(3).fill('2001:db8:1:2'), '2001:db8:1:3', '2001:db8', '2001:db8']);
+});
+
+test('says so when the free plan has had enough for the day', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const enough = Error('D1_ERROR: Your account has exceeded D1’s free tier daily row write limit. Upgrade');
+  const tired = { prepare: () => ({ bind: () => ({}) }), batch: () => Promise.reject(enough) };
+  const { status, error } = await start({ DB: tired }).ask('open');
+  assert.equal(status, 503);
+  assert.match(error, /Try again tomorrow/);
+  // the page says the same when it's Cloudflare that turns it away
+  assert.equal(read('store.js').match(/^const TOO_BUSY = '(.+)';/m)[1], error);
 });
 
 test('keeps quiet about what broke', async (t) => {
@@ -333,7 +401,6 @@ test('keeps quiet about what broke', async (t) => {
 
 test('has the same limits as the page', async () => {
   const { LIMITS } = await import('../server/worker.mjs');
-  const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', name), 'utf8');
   const page = read('store.js') + read('shaders.js') + read('scene.js') + read('state.js');
   for (const [name, limit] of Object.entries(LIMITS)) {
     const there = page.match(new RegExp(`^const ${name} = (\\d+);`, 'm'))?.[1];

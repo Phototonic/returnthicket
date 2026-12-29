@@ -243,8 +243,8 @@ function seat(list, geo, most, keep = new Map()) {
 
 // Works out who should be here right now and where: first the new ones, then whoever has gone for the
 // fewest turns, then the ones who like what's on the menu, and then whoever feels like it today. Anybody
-// else leaves.
-function gather() {
+// else leaves. If it's only about a turn, nobody who's here already has to get up for somebody else.
+function gather(isTurn = false) {
   if (!thicket.open || !thicket.sign) return;
   if (!thicket.groves.length) {
     // there's nothing left to sit about in
@@ -254,8 +254,11 @@ function gather() {
   }
   const { guests, menu } = thicket.book;
   const slot = slotOf(rightNow());
+  const present = yard.here.filter((guest) => !guest.leaving);
   const isNew = ({ kind }) => slotOf(guests[kind]) == slot;
-  const score = (who) => 100 * isNew(who) - 2 * (yard.turns.get(who.kind) ?? 0) + (who.likes == menu);
+  const stays = (who) => isTurn && present.some((guest) => guest.who == who);
+  const score = (who) =>
+    100 * isNew(who) + 50 * stays(who) - 2 * (yard.turns.get(who.kind) ?? 0) + (who.likes == menu);
   const around = VISITORS.filter(
     ({ kind, likes }) => guests[kind] && !yard.out.has(kind) && (likes != 'dark' || state.dark),
   );
@@ -263,7 +266,6 @@ function gather() {
   const most = Math.max(roomFor(allTrees()), list.filter(isNew).length);
 
   const geo = lookAround();
-  const present = yard.here.filter((guest) => !guest.leaving);
   const plan = seat(list, geo, most);
   const chosen = list.filter(({ kind }) => plan.has(kind));
   const gentle = seat(chosen, geo, most, new Map(present.map(({ who, spot }) => [who.kind, spot])));
@@ -349,7 +351,7 @@ function goForTurns(dt) {
     if (left > dt) yard.out.set(kind, left - dt);
     else isBack = yard.out.delete(kind);
   }
-  if (isBack) gather();
+  if (isBack) gather(true);
   if (still || (yard.stir -= dt) > 0) return;
   const isFree = ({ who, button, trip, since, leaving, isNew }) =>
     trip >= 1 &&
@@ -365,7 +367,7 @@ function goForTurns(dt) {
   const { kind } = free[Math.floor(Math.random() * free.length)].who;
   yard.turns.set(kind, (yard.turns.get(kind) ?? 0) + 1);
   yard.out.set(kind, 9 + 12 * Math.random());
-  gather();
+  gather(true);
 }
 
 /* ---------- moving about ---------- */
@@ -620,6 +622,7 @@ function tickVisitors(dt) {
   const slot = groves.length ? slotOf(rightNow()) : '';
   if (slot != yard.slot) {
     yard.slot = slot;
+    if (daysAway() >= LONG_GONE) countDays(); // the page can stay open all the while
     setLight();
     if (slot && !nextOne()) keepBook().catch(quietly); // or else that waits until they're here
     if (yard.begun) gather();
@@ -825,11 +828,18 @@ addEventListener('keydown', (e) => {
 /* ---------- opening and closing ---------- */
 
 function openYard() {
-  const { seen } = thicket.book;
   closeYard();
-  yard.away = seen ? Math.round((Date.parse(localDay()) - Date.parse(seen)) / DAY) : 0;
-  yard.extra = yard.away >= 2 * LONG_GONE ? 2 : yard.away >= LONG_GONE ? 1 : 0;
+  countDays();
   Object.assign(yard, { wait: 5 + 7 * Math.random(), stir: 25 + 25 * Math.random() });
+}
+
+const daysAway = () => {
+  const { seen } = thicket.book;
+  return seen ? Math.round((Date.parse(localDay()) - Date.parse(seen)) / DAY) : 0;
+};
+function countDays() {
+  yard.away = daysAway();
+  yard.extra = yard.away >= 2 * LONG_GONE ? 2 : yard.away >= LONG_GONE ? 1 : 0;
 }
 
 function closeYard() {

@@ -139,11 +139,16 @@ function verdict() {
     percent < 1 ? Math.max(0.1, Math.round(percent * 10) / 10) : Math.min(99, Math.round(percent));
   const big = `Covers ${shown}%`;
   const done = Math.floor(today() + tree.years);
-  if (count > 1) return [big, `${count} trees, fully grown by ${done}. Still not enough.`];
+  const enough = Math.ceil(owed.kg / tree.kg);
+  if (count > 1) return [big, `${count} trees, fully grown by ${done}.\nIt takes ${digits(enough)} of them.`];
 
-  const km = say(share * owed.all);
+  const far = unbroken(`${say(share * owed.all)} km`);
+  const more =
+    enough <= MANY.at(-1)
+      ? `${capital(inWords(enough))} of them would do it.`
+      : `It would take ${digits(enough)} of them.`;
   if (percent < 2) {
-    let use = `It gets you ${km} km down the road.`;
+    let use = `It gets you ${far} down the road.`;
     if (what == 'fly') {
       const minutes = Math.max(1, Math.round(share * owed.hours * 60));
       use = `It’s good for ${plural(minutes, 'minute')} of the flight.`;
@@ -154,13 +159,12 @@ function verdict() {
         hours < 48 ? plural(Math.max(1, Math.round(hours)), 'hour') : plural(Math.round(share * 365), 'day');
       use = `It gets you ${far} into the year.`;
     }
-    return [big, `That’s a twig. ${use}`];
+    return [big, `That’s a twig. ${use}\n${more}`];
   }
-  if (what == 'live') return [big, `By ${done} it gets you to ${dayOfYear(share)}. Then hold your breath.`];
-  return [
-    big,
-    `By ${done} it gets you ${km} km. ${what == 'fly' ? 'Bring a parachute.' : 'Bring good shoes.'}`,
-  ];
+  if (what == 'live')
+    return [big, `By ${done} it gets you to ${dayOfYear(share)}. Then hold your breath.\n${more}`];
+  const bring = what == 'fly' ? 'Bring a parachute.' : 'Bring good shoes.';
+  return [big, `By ${done} it gets you ${far}. ${bring}\n${more}`];
 }
 
 const write = (id, text) => {
@@ -201,12 +205,12 @@ function setMode(mode) {
     grow: 'Skip',
     grown: state.mine ? 'Draw another' : 'Draw your own',
   }[mode];
-  go.classList.toggle('off', mode == 'hand');
-  go.classList.toggle('skip', mode == 'grow');
+  go.classList.toggle('skip', mode == 'hand' || mode == 'grow');
   $('dot').classList.toggle('off', mode != 'empty');
   $('undo').hidden = !(mode == 'draw' || (mode == 'empty' && state.before));
+  $('mine').classList.toggle('short', !$('undo').hidden); // on a phone there isn't room for both
   $('dial').classList.toggle('off', mode != 'grown');
-  $('save').classList.toggle('off', mode != 'grown');
+  $('share').classList.toggle('off', mode != 'grown');
   $('tag').classList.toggle('off', mode != 'grown');
   if (mode == 'grown') fillTag();
   tell();
@@ -555,6 +559,7 @@ function skip() {
 
 $('go').onclick = () => {
   if (state.mode == 'draw') grow(state.strokes);
+  else if (state.mode == 'hand') state.hand.time = Infinity;
   else if (state.mode == 'grow') skip();
   else if (state.mode == 'empty') drawForMe();
   else {
@@ -564,6 +569,9 @@ $('go').onclick = () => {
 };
 $('undo').onclick = undo;
 $('sun').onclick = nextSeason;
+
+// Opened straight from a folder, the link to the other page needs the whole file name.
+if (!SERVER) $('table').href += '.html';
 
 $('why').onclick = () => {
   $('sums').showModal();
@@ -722,87 +730,10 @@ function recall() {
   }
 }
 
-const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(Number.isFinite);
+const isNear = (x) => Number.isFinite(x) && Math.abs(x) < 200; // in metres. The server says the same
+const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(isNear);
 const isDrawing = (d) =>
   Array.isArray(d) && d.length > 0 && d.every((s) => Array.isArray(s) && s.every(isPoint));
-
-/* ---------- saving a picture ---------- */
-
-async function picture() {
-  const { width, height, dpr, ground, dip, words } = view;
-  render();
-  const sheet = document.createElement('canvas');
-  sheet.width = canvas.width;
-  sheet.height = canvas.height;
-  const pen = sheet.getContext('2d');
-  pen.drawImage(canvas, 0, 0);
-  pen.scale(dpr, dpr);
-
-  // the person
-  const you = $('you').cloneNode(true);
-  you.querySelectorAll('#can, #drops').forEach((thing) => thing.remove()); // style.css hides them here
-  you.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  you.setAttribute('width', 70);
-  you.setAttribute('height', 172);
-  you.removeAttribute('style');
-  const image = new Image();
-  const soil = state.dark ? '#0c1a18' : '#17302b';
-  image.src = 'data:image/svg+xml,' + encodeURIComponent(you.outerHTML.replaceAll('var(--ground)', soil));
-  await image.decode();
-  const at = new DOMMatrix($('you').style.transform);
-  pen.drawImage(image, at.e, at.f, 70 * at.a, 172 * at.d);
-
-  // the sentence, broken into lines
-  const serif = getComputedStyle($('big')).fontFamily;
-  const chosen = (id) => $(id).selectedOptions[0].text;
-  let sentence = `Draw a tree to soak up ${chosen('what')}`;
-  if (state.what == 'fly') sentence += ` from ${state.from.name} to ${state.to.name} in ${chosen('seat')}`;
-  if (state.what == 'live') sentence += ` in ${$('the').hidden ? '' : 'the '}${chosen('land')}`;
-  if (state.what == 'jets') sentence += `, courtesy of ${chosen('who')}`;
-  const size = clamp(width * 0.032, 21, 38);
-  pen.textAlign = 'center';
-  pen.fillStyle = state.dark ? '#fdf3e4' : '#17302b';
-  pen.font = `${size}px ${serif}`;
-  const lines = [''];
-  for (const word of sentence.split(' ')) {
-    const longer = `${lines[lines.length - 1]} ${word}`.trim();
-    if (pen.measureText(longer).width > Math.min(width - 44, size * 21)) lines.push(word);
-    else lines[lines.length - 1] = longer;
-  }
-  const under = $('amount').offsetHeight + 6; // the small line goes below it
-  lines.forEach((line, i) => {
-    pen.fillText(line, width / 2, words - under - (lines.length - 1 - i) * size * 1.26 - size * 0.25);
-  });
-  pen.globalAlpha = 0.86;
-  pen.font = getComputedStyle($('amount')).font;
-  pen.fillText($('amount').textContent, width / 2, words - 6);
-  pen.globalAlpha = 1;
-
-  // the answer
-  const [big, sub] = verdict();
-  const y = ground + dip + (height - ground - dip) * 0.42;
-  pen.fillStyle = '#fdf3e4';
-  pen.font = `${clamp(width * 0.05, 34, 56)}px ${serif}`;
-  pen.fillText(big, width / 2, y);
-  pen.font = `${clamp(width * 0.018, 14, 18)}px ${getComputedStyle(document.body).fontFamily}`;
-  pen.globalAlpha = 0.8;
-  sub.split('\n').forEach((line, i) => pen.fillText(line, width / 2, y + 34 + i * 24));
-  return new Promise((done) => sheet.toBlob(done, 'image/png'));
-}
-
-$('save').onclick = async () => {
-  const button = $('save');
-  button.disabled = true;
-  try {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(await picture());
-    link.download = 'my-tree.png';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  } finally {
-    button.disabled = false;
-  }
-};
 
 /* ---------- time passes ---------- */
 
@@ -954,7 +885,14 @@ const savedCity = (saved) =>
 
 function start() {
   guessHome();
-  const memory = recall();
+  const linked = linkedQuestion();
+  const memory = { ...recall(), ...linked };
+  try {
+    // so that a reload brings back whatever you've changed it to since
+    if (linked) history.replaceState(null, '', location.pathname + location.hash);
+  } catch {
+    // not every page is allowed to do that
+  }
   for (const id of ['what', 'seat', 'land', 'who']) {
     const saved = plain(`${memory[id]}`); // some countries have had their accents put right since
     const option = [...$(id).options].find((o) => plain(o.value) == saved);
@@ -969,7 +907,8 @@ function start() {
     $('head').inert = true;
     write('big', 'No WebGL here');
     write('sub', 'This page needs a browser with graphics switched on.');
-    for (const id of ['ink', 'sun', 'you', 'dial', 'save', 'mine', 'right']) $(id).setAttribute('hidden', '');
+    for (const id of ['ink', 'sun', 'you', 'dial', 'share', 'mine', 'right'])
+      $(id).setAttribute('hidden', '');
     return;
   }
   makeGL();
@@ -995,7 +934,8 @@ function start() {
   requestAnimationFrame(frame);
 
   thicket.email = recallText(LOGIN);
-  if (location.hash == '#thicket') visitThicket();
+  if (location.hash == '#thicket') visitThicket().then(askAgain);
+  else askAgain();
 }
 
 start();

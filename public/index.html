@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Return Thicket</title>
+  <title>Return Thicket: draw a tree to soak up your flight</title>
   <meta name="description" content="Doodle a tree, watch a real-looking one grow into its shape, and see which year it would finish soaking up a flight, 10,000 km of driving or a year of living.">
+  <link rel="canonical" href="https://returnthicket.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <!-- for people who put it on their phone's home screen -->
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="apple-mobile-web-app-title" content="Return Thicket">
 
   <!-- what other sites and apps show when somebody shares a link to this page -->
   <meta property="og:type" content="website">
@@ -19,10 +23,18 @@
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="stylesheet" href="style.css">
+  <noscript><style>#stage > :not(noscript) { display: none }</style></noscript>
 </head>
 <body>
 
 <main id="stage">
+  <noscript>
+    <div id="no-script">
+      <h1>Draw a tree to soak up your flight</h1>
+      <p>That takes JavaScript, and it’s switched off in this browser. You can still read <a href="how-many-trees">how many trees a flight takes</a>.</p>
+    </div>
+  </noscript>
+
   <!-- the scene, a button that sits exactly on the sun, and the layer you draw on -->
   <canvas id="gl" role="img" aria-label="A quiet landscape with a tree on a hill"></canvas>
   <button id="sun" type="button" aria-label="Change the season"></button>
@@ -61,7 +73,6 @@
 
   <!-- app.js fills in the countries, and picker.js the two cities -->
   <header id="head">
-    <h1 class="there" id="when"></h1>
     <h1 class="here">
       Draw a tree to soak&nbsp;up
       <select id="what" aria-label="What to soak up">
@@ -85,6 +96,7 @@
       <span id="country" hidden>in <span id="the">the </span><select id="land" aria-label="Country"></select></span>
       <span id="flyer" hidden>courtesy of <select id="who" aria-label="Whose jets"></select></span>
     </h1>
+    <h1 class="there" id="when"></h1>
     <div id="small">
       <p id="amount"></p>
       <p id="company" class="there" hidden><button id="guests" type="button" aria-haspopup="dialog"></button> so far</p>
@@ -100,12 +112,12 @@
         </svg>
         <span>How it works</span>
       </button>
-      <button id="save" class="quiet here" type="button" aria-label="Save a picture">
+      <button id="share" class="quiet here" type="button" aria-label="Share" aria-haspopup="dialog">
         <svg viewBox="0 0 20 20" aria-hidden="true">
-          <title>Save a picture</title>
-          <path d="M10 2.5v10M6 8.8l4 4 4-4M3.5 17h13"/>
+          <title>Share</title>
+          <path d="M10 12V2.5M6.3 6 10 2.3 13.7 6M6.8 8.7H4.2v8.6h11.6V8.7h-2.6"/>
         </svg>
-        <span>Save</span>
+        <span>Share</span>
       </button>
       <button id="mine" class="quiet here" type="button" aria-label="My thicket">
         <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -121,9 +133,9 @@
         </svg>
         <span>Account</span>
       </button>
-      <button id="back" class="quiet there" type="button" aria-label="Back to drawing">
+      <button id="back" class="quiet there" type="button" aria-label="Draw a tree">
         <svg viewBox="0 0 20 20" aria-hidden="true">
-          <title>Back to drawing</title>
+          <title>Draw a tree</title>
           <path d="M3.4 16.6l.8-3.5 9.5-9.5a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1l-9.5 9.5z"/>
         </svg>
         <span>Draw</span>
@@ -202,6 +214,25 @@
   <p id="found" aria-live="polite"></p>
 </dialog>
 
+<!-- showing your tree to somebody. share.js looks after this one -->
+<dialog id="brag" aria-labelledby="brag-title">
+  <header>
+    <h2 id="brag-title">Show it off</h2>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div>
+    <img id="shot" alt="">
+    <button id="send" class="main" type="button">Share the picture</button>
+    <button id="keep" type="button">Save the picture</button>
+    <p id="pass-on"><a id="link" target="_blank" rel="noopener"></a> <button id="copy" type="button" aria-live="polite">Copy</button></p>
+    <p class="tiny">The link asks your friends the same thing. They’ll have to draw their own tree.</p>
+  </div>
+</dialog>
+
 <!-- cards.js looks after all the cards from here on. This one is the same tag, close up. It has a few
      faces, and shows one at a time -->
 <dialog id="order" aria-labelledby="order-title">
@@ -213,7 +244,8 @@
   <h2 id="order-title" tabindex="-1"></h2>
   <p id="price"></p>
   <div id="plant">
-    <p class="here">This one took eight seconds. Real ones take decades, and plenty of them die young, so it won’t cancel <span id="trip-name"></span>. It’s still <span id="extra"></span> than there would have been.</p>
+    <p class="here">This one took eight seconds. Real ones take decades, so it won’t cancel <span id="trip-name"></span>. It’s still <span id="extra"></span> than there would have been.</p>
+    <p class="here"><span id="odds"></span> <button id="enough" type="button"></button></p>
     <p class="there steps">
       <button id="fewer" type="button" aria-label="Fewer trees">−</button>
       <label><input id="how-many" type="number" inputmode="numeric" min="1" max="500" enterkeyhint="done" aria-label="How many trees"> <span id="how-many-unit"></span></label>
@@ -234,11 +266,11 @@
       <label for="new-email">Your email, so you can find them again</label>
       <input id="new-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     </p>
-    <p class="here"><label><input id="on-tab" type="checkbox"> <span id="on-tab-name"></span></label></p>
+    <p id="for-tab"><label><input id="on-tab" type="checkbox"> <span id="on-tab-name"></span></label></p>
     <p class="oops" role="alert"></p>
     <button id="watch" class="main" type="button">Watch them grow</button>
     <p class="plain"><button id="not-now" type="button">Not this time</button></p>
-    <p id="no-password" class="tiny">There’s no password and nothing gets sent to you. That does mean anyone who types your email can open your thicket.</p>
+    <p id="no-password" class="tiny">The site only keeps a scrambled version of it. There’s no password and nothing gets sent to you. That does mean anyone who types your email can open your thicket.</p>
     <p id="into" class="tiny">They’ll go under <span id="whose-now"></span>. <button id="not-me" type="button">Not you?</button></p>
   </div>
   <div id="care">
@@ -336,7 +368,7 @@
     </p>
     <p class="oops" role="alert"></p>
     <button id="enter" class="main" type="button">Show me my trees</button>
-    <p class="tiny">No trees yet? Grow one, then tap the tag on it.</p>
+    <p class="tiny">No trees yet? Grow one, then tap the tag on it. Planted some already? <button id="add-some" type="button">Add them here</button></p>
   </div>
   <div id="account">
     <p>You’re logged in as <b id="whose"></b>. There’s no password, so anyone who types that email can see your thicket, and change it too.</p>
@@ -380,9 +412,9 @@
     <p>A broadleaf trunk gets about 1.5 to 2 cm bigger around every year, or <a href="https://rfs.org.uk/learning/tremendous-trees/tree-age/">nearer 2.5 cm out in the open</a>, where it has room to spread. So wide crowns get the fast pace here and skinny ones the slow pace. That’s this page’s shortcut, not a law of nature. Wide trees finish sooner, but they need more land.</p>
 
     <h3>What it has to soak up</h3>
-    <p>Flights are one seat, there and back, with no stops. The page works out the real distance between the two airports, and turns it into CO₂ with <a href="https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026">the UK government’s rates per km for 2026</a>. Those only come in short, medium and long, so it blends them to suit the distance. Short hops are the worst per km, because so much of the flight is take-off and climbing. Contrails and other effects add about 70% more warming. They’re left out because no tree can soak up a contrail.</p>
+    <p>Flights are one seat, there and back, with no stops. The page works out the real distance between the two airports, and turns it into CO₂ with <a href="https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026">the UK government’s rates per km for 2026</a>. Those only come in short, medium and long, so it blends them to suit the distance. Short hops are the worst per km, because so much of the flight is take-off and climbing. Contrails and other effects add about 70% more warming. They’re left out because no tree can soak up a contrail. Here’s <a id="table" href="how-many-trees">how many trees some well-known routes take</a>.</p>
     <p>The rates also go by how much room you take up. On a long flight a first class seat counts for four in economy, a business class one for nearly three and premium economy for 1.6. On a medium one, business and first both count for one and a half. On the shortest hops nobody gets much more room than anyone else, so every seat counts the same.</p>
-    <p>Driving is <a href="https://bloccarbon.com/factors/average-car">the average British car</a>. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
+    <p>Driving is the average British car, from the same government file. A year of living is CO₂ per person in 2024, from <a href="https://github.com/owid/co2-data">Our World in Data</a>. It includes imported goods but not international flights, which only show up in the world average.</p>
     <p>For nearly half the countries, such as <span id="example">Iceland</span>, the source leaves the imports out, so the figure is only the CO₂ released inside the country. That’s usually too low. Where both figures exist, counting imports makes about three in four of them higher.</p>
 
     <h3>Planting real ones</h3>
@@ -390,7 +422,7 @@
 
     <h3 id="about-thicket">Your thicket</h3>
     <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
-    <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. Watering them does nothing for the CO₂. You do get flowers.</p>
+    <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. The tag tells you the later one before you pay. Watering them does nothing for the CO₂. You do get flowers.</p>
     <p>They keep the hours of real trees, going by the time and the season where you are. The number climbs by day, slips back a little at night and hardly moves in winter. That comes from <a href="https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004">a tower in an oak and maple forest in Massachusetts</a>, which has followed what the leaves take in, hour by hour, since 1991. Trees breathe <a href="https://doi.org/10.1093/treephys/tpz034">a bit over half of that</a> back out, day and night. The tower can’t tell their breath from the soil’s, so that part is worked out instead of measured. Whatever the season, a whole year adds up to a whole year.</p>
     <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. The first one finds you in a few minutes. The next one takes hours and the last ones days, so meeting all 24 takes a month or two. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look. It gets dark at eight in the evening.</p>
     <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted and when, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
@@ -425,6 +457,7 @@
 <script src="js/cards.js"></script>
 <script src="js/visitors.js"></script>
 <script src="js/picker.js"></script>
+<script src="js/share.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

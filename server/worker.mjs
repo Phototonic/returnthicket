@@ -7,7 +7,7 @@ export const LIMITS = {
   MOST_TREES: 500,
   MOST_ON_TAB: 200,
   LONGEST_NAME: 18,
-  LONGEST_DRAWING: 60000, // as text
+  LONGEST_DRAWING: 20000, // as text
   DAYS_KEPT: 30,
 };
 const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_DRAWING, DAYS_KEPT } = LIMITS;
@@ -36,7 +36,10 @@ const check = (ok, words = 'The server didn’t understand that. Reload the page
 const isText = (x) => typeof x == 'string';
 const isWhole = (x, most) => Number.isInteger(x) && x >= 1 && x <= most;
 const isId = (id) => isText(id) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
-const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(Number.isFinite);
+// In metres. The page shows about 16 of them above the ground, so nobody gets this far, and a much bigger
+// tree could crash the page of whoever opens it.
+const isNear = (x) => Number.isFinite(x) && Math.abs(x) < 200;
+const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(isNear);
 const isLine = (line) => Array.isArray(line) && line.every(isPoint);
 
 // It's the visitor's own date, which can be a day off from the one here.
@@ -83,11 +86,22 @@ async function scramble(email, key) {
   return Array.from(code, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// Stops people from trying out thousands of emails.
-async function slowDown(request, env) {
-  const key = request.headers.get('CF-Connecting-IP');
-  if (!env.LIMIT || !key) return;
-  const { success } = await env.LIMIT.limit({ key });
+// Browsers say which site is asking, so no other site can get its visitors to plant junk in here.
+function checkOrigin(request) {
+  const from = request.headers.get('Origin');
+  if (from && from != new URL(request.url).origin)
+    throw new Trouble('Only the page itself can do that.', 403);
+}
+
+// Stops people from trying out thousands of emails. Planting takes up room, so that has a tighter limit of
+// its own.
+async function slowDown(request, env, what) {
+  const limit = what == 'plant' ? env.PLANTING : env.LIMIT;
+  const address = request.headers.get('CF-Connecting-IP');
+  if (!limit || !address) return;
+  // whoever has the long kind of address has billions of them, and they all start with the same four parts
+  const key = address.includes(':') ? address.split('::')[0].split(':').slice(0, 4).join(':') : address;
+  const { success } = await limit.limit({ key });
   if (!success) throw new Trouble('Easy there. Try again in a minute.', 429);
 }
 
@@ -117,26 +131,28 @@ async function everything(db, owner) {
   return { now, groves: there(groves), tab: there(tab), removed, book };
 }
 
+// Whether there's room for this one, which can be there already.
 const room = (table, most) =>
-  `(SELECT count(*) FROM ${table} WHERE owner = ?2 AND removed IS NULL) < ${most}`;
+  `(SELECT count(*) FROM ${table} WHERE owner = ?2 AND removed IS NULL AND id != ?1) < ${most}`;
 
 // The six things the page can ask for. Each gets the database, the owner and what the page sent, and
 // whatever it did, the page gets the whole thicket back.
 const actions = {
   async open() {},
 
-  // The page makes up the ids. Sending the same one twice does nothing the second time, so a shaky
-  // connection can't plant everything twice.
+  // The page makes up the ids. The same one again is somebody trying again, maybe with another number, so a
+  // shaky connection can't plant everything twice.
   async plant(db, owner, { id, drawing, trees }) {
     check(isId(id) && isWhole(trees, MOST_TREES));
     const { strokes, floor } = drawing ?? {};
-    check(Array.isArray(strokes) && strokes.length && strokes.every(isLine) && Number.isFinite(floor));
+    check(Array.isArray(strokes) && strokes.length && strokes.every(isLine) && isNear(floor));
     const text = JSON.stringify({ strokes, floor });
     check(text.length <= LONGEST_DRAWING, 'That drawing is too much to keep. Try one with fewer lines.');
     await db
       .prepare(
         `INSERT INTO groves (id, owner, drawing, trees, planted) SELECT ?1, ?2, ?3, ?4, ?5
-        WHERE ${room('groves', MOST_GROVES)} ON CONFLICT DO NOTHING`,
+        WHERE ${room('groves', MOST_GROVES)} ON CONFLICT DO UPDATE
+        SET trees = ?4, removed = NULL WHERE owner = ?2`,
       )
       .bind(id, owner, text, trees, Date.now())
       .run();
@@ -147,7 +163,8 @@ const actions = {
     await db
       .prepare(
         `INSERT INTO tab (id, owner, kind, kg, added) SELECT ?1, ?2, ?3, ?4, ?5
-        WHERE ${room('tab', MOST_ON_TAB)} ON CONFLICT DO NOTHING`,
+        WHERE ${room('tab', MOST_ON_TAB)} ON CONFLICT DO UPDATE
+        SET kind = ?3, kg = ?4, removed = NULL WHERE owner = ?2`,
       )
       .bind(id, owner, kind, kg, Date.now())
       .run();
@@ -219,14 +236,18 @@ function checkFit({ groves, tab, removed }, what, { id, remove }) {
   if (groves.some(isIt) || tab.some(isIt)) return;
   const old = removed.find(isIt);
   if (remove === false && !old) throw new Trouble('Too late. That was deleted for good.', 410);
-  const words =
-    what == 'plant' || old?.trees
-      ? `That’s ${MOST_GROVES} lots of trees, and this thicket has no room for more. Good problem to have.`
-      : `That’s ${MOST_ON_TAB} things on one tab. Consider a holiday at home.`;
+  const isTrees = what == 'plant' || !!old?.trees;
+  check(isTrees ? groves.length >= MOST_GROVES : tab.length >= MOST_ON_TAB); // or else it's somebody else's
+  const words = isTrees
+    ? `That’s ${MOST_GROVES} lots of trees, and this thicket has no room for more. Good problem to have.`
+    : `That’s ${MOST_ON_TAB} things on one tab. Consider a holiday at home.`;
   throw new Trouble(words, 409);
 }
 
 /* ---------- the server ---------- */
+
+// The page says the same when it's Cloudflare itself that can't take any more.
+const TOO_BUSY = 'Too many visitors today, so the server has clocked off. Try again tomorrow.';
 
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -237,7 +258,8 @@ export default {
     if (request.method != 'POST' || !Object.hasOwn(actions, what ?? ''))
       return new Response('Nothing here.', { status: 404 });
     try {
-      await slowDown(request, env);
+      checkOrigin(request);
+      await slowDown(request, env, what);
       const details = await read(request);
       const owner = await scramble(tidy(details.email), env.EMAIL_KEY);
       await actions[what](env.DB, owner, details);
@@ -247,6 +269,8 @@ export default {
     } catch (error) {
       if (error instanceof Trouble) return reply({ error: error.message }, error.status);
       console.error(JSON.stringify({ what, message: error.message, stack: error.stack }));
+      // the free plan has had enough for one day
+      if (/free tier daily/.test(error.message)) return reply({ error: TOO_BUSY }, 503);
       return reply({ error: 'Something broke on our side. Try again in a minute.' }, 500);
     }
   },

@@ -6,6 +6,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { doodle, draw, flight, look, loop, open, pick, setSlider, step } = require('./browser.js');
+const { say } = require('./visit.js');
 
 describe('the page', { concurrency: 4 }, () => {
   it('grows a tree by itself and gives an answer', async () => {
@@ -300,12 +301,15 @@ describe('the page', { concurrency: 4 }, () => {
     await plant([doodle[0], loop(640, 380, 80, 70)]);
     assert.match(
       await answer('fly', { from: 'London', to: 'Sydney' }),
-      /^By 20\d\d it gets you [\d,]+ km\. Bring a parachute\.$/,
+      /^By 20\d\d it gets you [\d,]+\skm\. Bring a parachute\.\n(\w+) of them would do it\.$/,
     );
-    assert.match(await answer('drive'), /^By 20\d\d it gets you [\d,]+ km\. Bring good shoes\.$/);
+    assert.match(
+      await answer('drive'),
+      /^By 20\d\d it gets you [\d,]+\skm\. Bring good shoes\.\n\w+ of them would do it\.$/,
+    );
     assert.match(
       await answer('live', { land: 'United Kingdom' }),
-      /^By 20\d\d it gets you to \d+\s(January|February|March)\. Then hold your breath\.$/,
+      /^By 20\d\d it gets you to \d+\s(January|February|March)\. Then hold your breath\.\n\w+ of them would do it\.$/,
     );
 
     const twig = [
@@ -316,13 +320,56 @@ describe('the page', { concurrency: 4 }, () => {
     await plant([twig]);
     assert.match(
       await answer('fly', { from: 'London', to: 'Sydney' }),
-      /^That’s a twig\. It’s good for \d+ minutes? of the flight\.$/,
+      /^That’s a twig\. It’s good for \d+ minutes? of the flight\.\nIt would take [\d,]{3,} of them\.$/,
     );
-    assert.match(await answer('drive'), /^That’s a twig\. It gets you [\d.]+ km down the road\.$/);
+    assert.match(
+      await answer('drive'),
+      /^That’s a twig\. It gets you [\d.]+\skm down the road\.\nIt would take [\d,]{3,} of them\.$/,
+    );
     assert.match(
       await answer('live', { land: 'India' }),
-      /^That’s a twig\. It gets you \d+ (hour|day)s? into the year\.$/,
+      /^That’s a twig\. It gets you \d+ (hour|day)s? into the year\.\nIt would take [\d,]{3,} of them\.$/,
     );
+    await page.done();
+  });
+
+  it('knows how many trees would do it, when one doesn’t', async () => {
+    const page = await open();
+    await step(page, 9);
+    const wrong = await page.evaluate(() => {
+      const wrong = [];
+      const seen = new Set();
+      const numbers = Array.from({ length: 11 }, (_, i) => inWords(i));
+      for (const size of [0.9, 0.7, 0.5, 0.35, 0.25]) {
+        grow(DOODLES[1].map((line) => line.map(([x, y]) => [x * size, y * size])), true); // prettier-ignore
+        for (const what of ['fly', 'drive', 'live']) {
+          $('what').value = what;
+          ask();
+          const [big, sub] = verdict();
+          const said = sub.match(/(\S+) of them would do it\.$|It would take (\S+) of them\.$/)?.slice(1);
+          if (big.startsWith('Paid off')) {
+            if (said) wrong.push(sub);
+            continue;
+          }
+          const word = said.find(Boolean).toLowerCase();
+          const count = numbers.includes(word) ? numbers.indexOf(word) : +word.replace(',', '');
+          seen.add(count);
+          if (count * state.tree.kg < debt().kg) wrong.push(`${sub} But that’s not enough`);
+          if ((count - 1) * state.tree.kg >= debt().kg) wrong.push(`${sub} But fewer would do`);
+          // the slider says the same thing
+          for (let i = 1; i < 17; i++) {
+            $('many').value = i;
+            const [big, sub] = verdict();
+            const paid = big.startsWith('Paid off');
+            if (paid != howMany() >= count) wrong.push(`${big} with ${howMany()}, and it takes ${count}`);
+            if (!paid && !sub.endsWith(`It takes ${digits(count)} of them.`)) wrong.push(sub);
+          }
+          $('many').value = 0;
+        }
+      }
+      return [wrong, seen.size > 5];
+    });
+    assert.deepEqual(wrong, [[], true]);
     await page.done();
   });
 
@@ -624,6 +671,7 @@ describe('the page', { concurrency: 4 }, () => {
     await step(page, 12);
     for (const [button, card] of [
       ['#why', '#sums'],
+      ['#share', '#brag'],
       ['#from', '#picker'],
       ['#tag', '#order'],
     ]) {
@@ -634,6 +682,7 @@ describe('the page', { concurrency: 4 }, () => {
         () => page.mouse.click(20, 400), // outside it
       ]) {
         await page.click(button);
+        if (card == '#brag') await page.waitForFunction(() => $('brag').open, null, { polling: 50 });
         assert.ok(await isOpen());
         await close();
         assert.ok(!(await isOpen()));
@@ -645,7 +694,10 @@ describe('the page', { concurrency: 4 }, () => {
   it('saves a picture', async () => {
     const page = await open({ width: 900, height: 700, deviceScaleFactor: 2 });
     await step(page, 9);
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+    await page.click('#share');
+    await say(page, 'Show it off');
+    assert.match(await page.getAttribute('#shot', 'alt'), /^The picture\. Paid off in 20\d\d\./);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#keep')]);
     assert.equal(download.suggestedFilename(), 'my-tree.png');
     const file = fs.readFileSync(await download.path());
     assert.equal(file.toString('latin1', 1, 4), 'PNG');
@@ -659,11 +711,13 @@ describe('the page', { concurrency: 4 }, () => {
     assert.ok(colours > 2000, `the picture has only ${colours} colours, so something is missing`);
 
     // the picture writes the sentence out itself, so check that it says the same as the page
-    const written = await page.evaluate(async () => {
+    const [written, sizes] = await page.evaluate(async () => {
       const lines = [];
+      const sizes = {};
       const { fillText } = CanvasRenderingContext2D.prototype;
       CanvasRenderingContext2D.prototype.fillText = function (line, ...at) {
         lines.push(line);
+        sizes[line] = parseFloat(this.font);
         fillText.call(this, line, ...at);
       };
       $('what').value = 'live';
@@ -674,12 +728,14 @@ describe('the page', { concurrency: 4 }, () => {
       $('what').value = 'jets';
       ask();
       await picture();
-      return [living, lines.join(' ')];
+      return [[living, lines.join(' ')], sizes];
     });
     assert.match(
       written[0],
-      /^Draw a tree to soak up a year of living in the Bahamas \d\.\d tonnes of CO₂ (Covers|Paid off)/,
+      /^Draw a tree to soak up a year of living in the Bahamas \d\.\d tonnes of CO₂ (Covers|Paid off).+ returnthicket\.com$/,
     );
+    const headline = Object.keys(sizes).find((line) => /^(Covers|Paid off)/.test(line));
+    assert.ok(sizes[headline] >= 38, `"${headline}" is ${sizes[headline]} pixels high`);
     const name = await page.evaluate(() => JET_SET[0].name);
     assert.match(
       written[1],
@@ -687,6 +743,130 @@ describe('the page', { concurrency: 4 }, () => {
         `^Draw a tree to soak up a year of private jets, courtesy of ${name} At least .+ AD One tree`,
       ),
     );
+    await page.done();
+  });
+
+  it('shares the picture where that’s possible, and has a link that asks the same question', async () => {
+    const page = await open({
+      width: 390,
+      height: 844,
+      prepare: () => {
+        window.sent = [];
+        navigator.canShare = ({ files }) => files.length == 1;
+        navigator.share = async (what) => {
+          sent.push([Object.keys(what), what.files[0].name, what.files[0].type, what.files[0].size > 1e4]);
+          if (sent.length > 1)
+            throw new DOMException('', sent.length == 2 ? 'AbortError' : 'NotAllowedError');
+        };
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: async (text) => (copied = text) },
+        });
+        window.copied = '';
+      },
+    });
+    await step(page, 9);
+    const share = async () => {
+      await page.click('#share');
+      await page.waitForFunction(() => brag.open, null, { polling: 50 });
+    };
+    await share();
+    await page.click('#send');
+    assert.deepEqual(await page.evaluate(() => sent), [[['files'], 'my-tree.png', 'image/png', true]]);
+
+    // it only saves it instead when that went wrong, and not because you changed your mind
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    await page.click('#send');
+    await page.waitForTimeout(200);
+    assert.equal(downloads, 0);
+    await Promise.all([page.waitForEvent('download'), page.click('#send')]);
+
+    await page.click('#copy');
+    await say(page, 'Copied');
+    assert.equal(await page.evaluate(() => copied), 'https://returnthicket.com/?from=LHR&to=JFK');
+    await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error('no'))));
+    await page.click('#copy');
+    const link = 'returnthicket.com/?from=LHR&to=JFK';
+    await page.waitForFunction((link) => `${getSelection()}` == link, link, { polling: 50 });
+    assert.equal(await page.textContent('#link'), link);
+    await page.keyboard.press('Escape');
+    // Firefox can refuse the next picture as long as the old one is still in there
+    await page.waitForFunction(() => !$('shot').hasAttribute('src'), null, { polling: 50 });
+
+    // whoever opens it gets the same question, and nothing else of yours
+    const where = page.url();
+    const question = () => ({
+      ...{ what: state.what, from: state.from.name, to: state.to.name, seat: state.seat },
+      ...{ land: $('land').value, who: $('who').value, amount: $('amount').textContent },
+    });
+    const asks = [
+      ['fly', { from: 'Auckland', to: 'Singapore', seat: 'business' }],
+      ['fly', { from: 'Kuala Lumpur', to: 'Bali' }],
+      ['drive', {}],
+      ['live', { land: 'Côte d’Ivoire' }],
+      ['live', { land: 'Bosnia and Herzegovina' }],
+      ['jets', { who: 'Taylor Swift' }],
+    ];
+    for (const [what, { from, to, seat, land, who }] of asks) {
+      await page.selectOption('#what', what);
+      if (from) await pick(page, 'from', from);
+      if (to) await pick(page, 'to', to);
+      if (what == 'fly') await page.selectOption('#seat', seat ?? 'economy');
+      if (land) await page.selectOption('#land', land);
+      if (who) await page.selectOption('#who', who);
+      await step(page, 1);
+      await share();
+      const { search } = new URL(await page.getAttribute('#link', 'href'));
+      await page.keyboard.press('Escape');
+      const mine = await page.evaluate(question);
+
+      const friend = await open({ where: where + search });
+      const theirs = await friend.evaluate(question);
+      const same = { fly: ['from', 'to', 'seat'], live: ['land'], jets: ['who'], drive: [] }[what];
+      for (const key of ['what', 'amount', ...same]) assert.equal(theirs[key], mine[key], `${search} ${key}`);
+      assert.equal(friend.url(), where, 'the address is clean again');
+
+      // what they change it to is still there after a reload
+      await step(friend, 9);
+      await friend.selectOption('#what', what == 'drive' ? 'live' : 'drive');
+      await friend.reload();
+      assert.equal((await friend.evaluate(question)).what, what == 'drive' ? 'live' : 'drive');
+      await friend.done();
+    }
+
+    // and nonsense does no harm
+    for (const search of [
+      '?from=XXX&to=<b>',
+      '?from=LHR&to=LHR',
+      '?live=Atlantis',
+      '?jets=Nobody&many=99',
+      '?utm_source=x',
+    ]) {
+      const friend = await open({ where: where + search });
+      const theirs = await friend.evaluate(question);
+      assert.deepEqual([theirs.from, theirs.to, theirs.seat], ['London', 'New York', 'economy'], search);
+      assert.match(theirs.amount, /CO₂/);
+      await step(friend, 9);
+      assert.equal((await look(friend)).mode, 'grown');
+      await friend.done();
+    }
+    await page.done();
+  });
+
+  it('keeps the keyboard on the button while a tree gets drawn and grown', async () => {
+    const page = await open();
+    await step(page, 9);
+    await page.focus('#go');
+    const press = async () => {
+      await page.keyboard.press('Enter');
+      await step(page, 0.1);
+      await page.waitForTimeout(60); // browsers only let go of a hidden button once they've drawn the page
+      return page.evaluate(() => [state.mode, document.activeElement.id]);
+    };
+    assert.deepEqual(await press(), ['empty', 'go']);
+    assert.deepEqual(await press(), ['hand', 'go'], 'it draws one for you');
+    assert.deepEqual(await press(), ['grow', 'go'], 'unless you skip that');
+    assert.deepEqual(await press(), ['grown', 'go'], 'and this');
     await page.done();
   });
 
@@ -698,7 +878,7 @@ describe('the page', { concurrency: 4 }, () => {
       await page.keyboard.press('Tab');
       reached.add(await page.evaluate(() => document.activeElement.id));
     }
-    for (const id of ['sun', 'what', 'from', 'to', 'why', 'save', 'many', 'go', 'tag'])
+    for (const id of ['sun', 'what', 'from', 'to', 'why', 'share', 'mine', 'many', 'go', 'tag'])
       assert.ok(reached.has(id), `the Tab key never gets to #${id}`);
     await page.focus('#sun');
     await page.keyboard.press('Enter');
@@ -826,6 +1006,7 @@ describe('the page', { concurrency: 4 }, () => {
     [360, 640],
     [390, 844],
     [844, 390],
+    [667, 375],
     [768, 1024],
     [1280, 800],
     [1920, 1080],
@@ -851,7 +1032,7 @@ describe('the page', { concurrency: 4 }, () => {
         }
         await step(page, 8);
         const problems = await page.evaluate(() => {
-          const ids = ['head', 'big', 'sub', 'count', 'many', 'why', 'save', 'go', 'tag'];
+          const ids = ['head', 'big', 'sub', 'count', 'many', 'why', 'share', 'mine', 'go', 'tag'];
           const boxes = ids.map((id) => [id, $(id).getBoundingClientRect()]);
           const found = [];
           boxes.forEach(([id, a], i) => {

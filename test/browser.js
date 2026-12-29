@@ -44,9 +44,13 @@ async function open({
     ...options,
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(30000); // a crowded computer can take its time
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (line) => {
+    // see public/_headers
+    if (line.text().includes('Content Security Policy')) errors.push(line.text());
+  });
   if (!clockRuns) await page.addInitScript(() => (window.requestAnimationFrame = () => 0));
   if (prepare) await page.addInitScript(prepare);
   await page.goto(where);

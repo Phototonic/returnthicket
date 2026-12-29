@@ -31,7 +31,7 @@ const nursery = new Map();
 function treeFrom(drawing) {
   const key = JSON.stringify(drawing);
   if (!nursery.has(key)) {
-    const usable = isDrawing(drawing?.strokes) && Number.isFinite(drawing.floor);
+    const usable = isDrawing(drawing?.strokes) && isNear(drawing.floor);
     const { strokes, floor } = usable ? drawing : { strokes: DOODLES[0], floor: 0 };
     nursery.set(key, loadTree(growShape(strokes, () => floor) ?? growShape(DOODLES[0], () => 0)));
   }
@@ -48,6 +48,8 @@ function fillThicket({ now, groves, tab, removed, book }) {
     return Object.assign(before.get(kept.id) ?? fresh, kept);
   });
   Object.assign(thicket, { tab, removed, book: book ?? newBook() });
+  const waiting = [basket.id, keptBasket()?.id];
+  if ([...groves, ...removed].some(({ id }) => waiting.includes(id))) dropBasket(); // they got here
   for (const kind of yard.unsaved) thicket.book.guests[kind] ??= now;
   keepOnlyRoutes([...tab, ...removed].map(({ id }) => id));
   const same = thicket.groves.findIndex(({ id }) => id == inTheMiddle);
@@ -134,6 +136,9 @@ const trunkOf = (grove) => view.width / 2 + (grove.x - between(thicket.at, 'x'))
 
 /* ---------- coming and going ---------- */
 
+// The browser's back button doesn't care whether there's a card open, and a card belongs to one of the views.
+const closeCards = () => document.querySelectorAll('dialog[open]').forEach((card) => card.close());
+
 // Why it takes longer in here than the drawing page said it would.
 const ODDS = 'Nearly half of planted trees die young, so each one counts for just over half.';
 
@@ -155,6 +160,7 @@ function enterThicket(planted) {
   Object.assign(thicket, { open: true, goal: 0, look: 0, rewind: null, at: thicket.chosen });
   const note = planted && owed() ? { text: ODDS, left: 6.5 } : null;
   Object.assign(thicket, { tagged: 0, note, flown: null });
+  closeCards();
   document.body.classList.add('thicket');
   thicket.season = state.heading % 4;
   goToSeason(seasonAt(rightNow(), thicket.lat), still || !state.time);
@@ -191,6 +197,7 @@ function leaveThicket() {
   if (!thicket.open) return;
   thicket.open = false;
   thicket.held = null;
+  closeCards();
   document.body.classList.remove('thicket');
   $('you').classList.remove('pour', 'pace');
   ink.style.cursor = '';
@@ -336,6 +343,7 @@ function fillYears() {
 
 // Everything that changes when there are other trees, or another one is in the middle.
 function fillControls() {
+  if (!thicket.open) return; // the drawing page has the tag back
   const { groves, chosen } = thicket;
   const grove = chosenGrove();
   const longest = Math.max(30, ...groves.map(({ tree, age }) => Math.ceil(tree.years - 1 - age)));

@@ -88,7 +88,8 @@ const GIVE_OR_TAKE = 1 / 3;
 function leeway(lots, kg) {
   const wait = (pace) => {
     const paced = lots.map((lot) => ({ ...lot, tree: { ...lot.tree, years: lot.tree.years * pace } }));
-    return yearsToSoak(paced, kg);
+    // quick ones go in with more of their work behind them, so they can end up a touch short of it all
+    return yearsToSoak(paced, Math.min(kg, soakedUp(paced, untilGrown(paced))));
   };
   return (wait(1 + GIVE_OR_TAKE) - wait(1 - GIVE_OR_TAKE)) / 2;
 }
@@ -457,19 +458,30 @@ function growBranches(shape, body, random) {
     if (path.length > 2) follow(tip, path, 0);
   }
 
-  while (limbs.length) {
-    // join up whichever limb is nearest to the tree so far
-    let best = [1e9];
-    limbs.forEach((limb, l) => {
-      for (let j = 0; j < limb.length; j += 2)
-        for (let i = 0; i < n; i += 2) {
-          const cost =
-            Math.hypot(X[i] - limb[j][0], Y[i] - limb[j][1]) + Math.max(0, Y[i] - limb[j][1]) * 0.8;
-          if (cost < best[0]) best = [cost, l, j, i];
-        }
-    });
-    const [, which, spot, from] = best;
-    const limb = limbs.splice(which, 1)[0];
+  // Join up whichever limb is nearest to the tree so far, one after the other. They all remember the best
+  // place they've seen, so they only have to look at what has grown since.
+  const loose = limbs.map((limb) => ({ limb, cost: 1e9, spot: 0, from: 0 }));
+  let seen = 0;
+  const lookAgain = (one) => {
+    let { limb, cost, spot, from } = one;
+    for (let j = 0; j < limb.length; j += 2) {
+      const [x, y] = limb[j];
+      for (let i = seen; i < n; i += 2) {
+        const dx = X[i] - x;
+        const dy = Y[i] - y;
+        if (dx > cost || -dx > cost || dy > cost || -dy > cost) continue; // most of them are nowhere near
+        const next = Math.hypot(dx, dy) + Math.max(0, dy) * 0.8;
+        if (next < cost || (next == cost && j < spot)) [cost, spot, from] = [next, j, i];
+      }
+    }
+    Object.assign(one, { cost, spot, from });
+  };
+  while (loose.length) {
+    loose.forEach(lookAgain);
+    seen = n + (n % 2);
+    const next = loose.reduce((a, b) => (b.cost < a.cost ? b : a));
+    loose.splice(loose.indexOf(next), 1);
+    const { limb, spot, from } = next;
     const joint = follow(from, [[X[from], Y[from]], limb[spot]], 0);
     const towards = (random() - 0.5) * 0.5 * strokeLength(limb);
     if (spot < limb.length - 2) follow(joint, limb.slice(spot), towards);
@@ -622,7 +634,10 @@ function growBranches(shape, body, random) {
 }
 
 function growShape(strokes, floorAt) {
-  let drawn = strokes.filter((s) => strokeLength(s) > 0).map((s) => resample(s, 0.12));
+  // a point every 12 cm, or fewer if it's a scribble of more than 5 km. That would take forever
+  const long = strokes.reduce((sum, s) => sum + strokeLength(s), 0);
+  const step = Math.max(0.12, long / 42000);
+  let drawn = strokes.filter((s) => strokeLength(s) > 0).map((s) => resample(s, step));
   if (!drawn.length) return null;
   // some people draw the ground too: ignore long flat strokes at the bottom
   const tallest = Math.max(...drawn.map((s) => bounds(s)[3]));
@@ -638,6 +653,7 @@ function growShape(strokes, floorAt) {
   const { size, cell, left, bottom, cols, rows, depth } = shape;
   const body = findCrown(shape, floorAt);
   const { top, baseX, baseY, height, crownY, widest } = body;
+  if (height < 2.5 * cell) return null; // it's under the ground, or as good as
   const { X, Y, Z, parent, along, n, deepest, touch, area } = growBranches(shape, body, random);
 
   const crownHeight = top - crownY;

@@ -56,9 +56,24 @@ So the page works the year out again with trees that take a third longer and tre
 
 ## Real trees
 
-The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid.
+The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid. So it asks when you come back, and if your phone has dropped the page in the meantime, it still remembers for a week.
 
 It has four stars out of four from [Charity Navigator](https://www.charitynavigator.org/ein/464664562) and [checks on each project for three years](https://onetreeplanted.org/pages/faq), but doesn't publish how many of its trees survive. That's why the card says "plant 10 trees" and never says that the flight is cancelled out. Across [176 planted sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948), 18% of the young trees were dead after a year and 44% after five.
+
+The drawing page is about your drawing, so every tree lives there. The card with the price counts the dead ones too. Before anyone pays, it says how many trees the flight really takes.
+
+## Showing it off
+
+The share button takes a picture of your tree, with the answer and the address on it, to save or send. Under it is a link that asks the next person the same question:
+
+| Link ends in | Question |
+| --- | --- |
+| `?from=LHR&to=JFK&seat=business` | London to New York and back, in business class |
+| `?drive=10000` | 10,000 km of driving |
+| `?live=France` | A year of living in France |
+| `?jets=Taylor+Swift` | A year of Taylor Swift's jets |
+
+There's also a page without a scene, `how-many-trees`, for whoever would rather have a table. Search engines would, because they can't draw.
 
 ## Your thicket
 
@@ -110,24 +125,28 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 
 Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
 
+The server doesn't listen to other websites. From one address it takes 60 requests a minute, and up to 12 lots of trees.
+
 ## Private jets
 
 The flights and their CO₂ come from [an open record of the world's private jets](https://doi.org/10.5281/zenodo.24051265) by Gössling, Humpe and Leitão ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), the one behind [their study](https://www.nature.com/articles/s43247-024-01775-z). `tools/jets.js` adds up a year for each person. As a check, these two jets of Elon Musk's come to 5,508 tonnes for 2023, and Oxfam [published 5,497](https://www.oxfam.org/en/press-releases/billionaires-emit-more-carbon-pollution-90-minutes-average-person-does-lifetime).
 
 | Who | Jets | Year | Who says so |
 | --- | --- | --- | --- |
-| Elon Musk | N628TS, N272BG | 2024 | [AeroCorner](https://aerocorner.com/blog/elon-musk-private-jets/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/elon-musk/) |
-| Jeff Bezos | N11AF, N756LB | 2025 | [AeroCorner](https://aerocorner.com/blog/jeff-bezos-private-jets/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/jeff-bezos/) |
-| Bill Gates | N887WM | 2024 | [AeroCorner](https://aerocorner.com/blog/bill-gates-private-jets/), the owner on [FlightAware](https://flightaware.com/resources/registration/N887WM) |
-| Mark Zuckerberg | N68885, N3880 | 2025 | [AeroCorner](https://aerocorner.com/blog/mark-zuckerberg-private-jets/), [Celebplanes](https://www.celebplanes.com/celebrity/mark-zuckerberg) |
-| Kylie Jenner | N810KJ | 2025 | [AeroCorner](https://aerocorner.com/blog/kylie-jenner-private-jet/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/kylie-jenner/) |
-| Oprah Winfrey | N540W | 2025 | [AeroCorner](https://aerocorner.com/blog/oprah-winfrey-private-jet/), [SuperYachtFan](https://www.superyachtfan.com/private-jet/owner/oprah-winfrey/) |
-| Kim Kardashian | N1980K | 2025 | [AeroCorner](https://aerocorner.com/blog/kim-kardashian-private-jet/), the owner on [FlightAware](https://www.flightaware.com/resources/registration/N1980K) |
-| Taylor Swift | N621MM, N898TS | 2022 | [AeroCorner](https://aerocorner.com/blog/taylor-swifts-private-jet/), [KSDK](https://www.ksdk.com/article/news/local/taylor-swift-private-jet-sold-carshield-saint-peters/63-cad64b35-54cf-4618-8b9d-fefda9cd9213) |
+| Elon Musk | N628TS, N272BG | 2024 | [The War Zone](https://www.twz.com/spacex-appears-to-be-flying-this-slick-looking-737), and the register on FlightAware ([first](https://flightaware.com/resources/registration/N628TS), [second](https://flightaware.com/resources/registration/N272BG)) |
+| Jeff Bezos | N11AF, N756LB | 2025 | Business Insider on [the first](https://www.aol.com/jeff-bezos-appears-taken-delivery-103141920.html), the register on the second (see below) |
+| Bill Gates | N887WM | 2024 | Gates's office told [Benzinga](https://www.benzinga.com/news/24/12/42592124/bill-gates-owns-4-private-jets-valued-at-194m-flying-more-than-once-a-day-on-average-he-has-one-of-the-highest-carbon-footprints) there's one Gulfstream, and [the register](https://www.regosearch.com/aircraft/us/887WM) has this one under Gates's company |
+| Mark Zuckerberg | N68885, N3880 | 2025 | [Simple Flying](https://simpleflying.com/mark-zuckerberg-private-jet-fleet-guide/) |
+| Kylie Jenner | N810KJ | 2025 | [SlashGear](https://www.slashgear.com/2012639/celebrities-who-own-bombardier-global-7500-private-jet/), [Simple Flying](https://simpleflying.com/kylie-jenner-private-jet/) |
+| Oprah Winfrey | N540W | 2025 | [SlashGear](https://www.slashgear.com/2268558/expensive-jets-owned-by-famous-actors-hollywood-directors/), [Simple Flying](https://simpleflying.com/oprah-winfrey-private-jet-2025/) |
+| Kim Kardashian | N1980K | 2025 | [Simple Flying](https://simpleflying.com/most-expensive-celebrity-private-jets-flying-2026-price-tag/) names the company, and the register on [FlightAware](https://www.flightaware.com/resources/registration/N1980K) says it owns this one |
+| Taylor Swift | N621MM, N898TS | 2022 | [Business Insider](https://ca.news.yahoo.com/taylor-swifts-private-jets-spent-090401492.html), [KSDK](https://www.ksdk.com/article/news/local/taylor-swift-private-jet-sold-carshield-saint-peters/63-cad64b35-54cf-4618-8b9d-fefda9cd9213) |
 
-- **Each year is the latest one with a decent record.** Musk's N628TS nearly disappears from it in 2025, Gates's N887WM stops halfway through 2025, and Swift's drop out for months at a time from 2023 on.
+On paper these jets belong to companies with names like Falcon Landing, which shares SpaceX's address, and Poplar Glen, [which is Bezos's](https://www.aol.com/jeff-bezos-selling-one-private-192229877.html). N756LB has the same [serial number](https://www.regosearch.com/aircraft/us/756LB) as Poplar Glen's old [N758PB](https://uk.flightaware.com/resources/registration/N758PB), so it's the same plane with a new number. Zuckerberg's N3880 is the shakiest. It has the same paint, owner on paper, operator and home as N68885, but nobody has confirmed it.
+
+- **Each year is the latest one with a decent record.** Musk's N628TS nearly disappears from it in 2025, and Swift's drop out for months at a time from 2023 on. Gates's N887WM turned into [N887GV](https://flightaware.com/resources/registration/N887GV) in June 2025, and that number isn't in the record.
 - **Nobody outside knows who was on board.** Jets get lent out and flown empty. Musk's N272BG is also a SpaceX shuttle: 49 of its 156 flights in 2024 went from one of the company's sites to another. It's still in because it belongs to the same company as N628TS.
-- **The totals are on the low side.** Trackers miss flights, and some jets aren't counted: Musk's newest two, which aren't in the record, Winfrey's previous one (N54QW), and two more of Bezos's that seem to have changed hands, because their home airports changed in 2025.
+- **The totals are on the low side.** Trackers miss flights: Business Insider [counted 355](https://finance.yahoo.com/news/elon-musks-private-jet-travels-100002235.html) by Musk's two jets by the middle of December 2024, and this record has 336 for the whole year. Some jets also aren't counted: Musk's newest two, which aren't in the record, Winfrey's previous one (N54QW), and two more of Bezos's that seem to have changed hands, because their home airports changed in 2025.
 - **Old lists get this wrong.** Many still give Gates a second jet, N194WM. It was passed to a trust in 2022, [one tracker](https://www.celebplanes.com/celebrity/melinda-french-gates) now has it as Melinda French Gates's, and away from Seattle the two jets keep different habits. So it isn't in. Before you add a jet, check that its flights look like its owner's.
 - **Some big names can't be done.** Airliner-sized jets, like Donald Trump's and Drake's, aren't in the record.
 - **What people say about it goes on their card too.** [Gates](https://www.cnbc.com/2023/02/07/private-jet-use-and-climate-campaigning-not-hypocritical-bill-gates-.html), [Bezos](https://www.cnbc.com/amp/2021/11/05/why-bill-gates-and-jeff-bezos-buy-carbon-offsets-how-they-work.html) and [Swift](https://kleinmanenergy.upenn.edu/news-insights/carbon-offsets-taylors-version/) have said they offset theirs. For the others I found nothing either way.
@@ -159,7 +178,7 @@ The flights and their CO₂ come from [an open record of the world's private jet
 | The hours trees keep | [Harvard Forest HF004](https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004) (CC0) | `public/js/hours.js` |
 | How much they breathe out again | [Collalti and Prentice 2019](https://doi.org/10.1093/treephys/tpz034) | `public/js/hours.js` |
 | Flying, and what each seat counts for, 2026 | [UK government](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026) | `public/js/tree.js` |
-| Driving, 2026 | [The average British car](https://bloccarbon.com/factors/average-car) | `public/js/app.js` |
+| Driving an average British car, 2026 | The same file | `public/js/app.js` |
 | CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
@@ -169,7 +188,7 @@ The flights and their CO₂ come from [an open record of the world's private jet
 | How the branches find their way | [Runions et al. 2007](https://doi.org/10.2312/NPH/NPH07/063-070) | `public/js/tree.js` |
 | The two typefaces | [Hedvig Letters](https://github.com/KanonFoundry/HedvigLetters), under the SIL Open Font License that comes with them | `public/fonts/` |
 
-The rows with a year in them will go out of date, and so will the private jets. If you change one, change the "How it works" text in `public/index.html` too.
+The rows with a year in them will go out of date, and so will the private jets. If you change one, change the "How it works" text in `public/index.html` too, and whatever `test/plain.test.js` then says about `public/how-many-trees.html`.
 
 ## What's in each file
 
@@ -177,9 +196,14 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | --- | --- |
 | `public/index.html` | The page and the "How it works" text |
 | `public/style.css` | How the page looks around the scene |
+| `public/how-many-trees.html` | The answer in a table, with no drawing needed |
+| `public/404.html` | What you get at a wrong address |
+| `public/plain.css` | How those two look |
+| `public/robots.txt`, `public/sitemap.xml` | What search engines want to know |
+| `public/icon.svg`, `public/icon.png` | The icon in the tab, and the one on a phone's home screen. `tools/link.js` makes the second one |
 | `public/fonts/` | The two typefaces, and their licence |
 | `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
-| `public/_headers` | Has Cloudflare tell browsers to fetch the typefaces early, and to hang on to them |
+| `public/_headers` | What Cloudflare tells browsers: only load things from this site, fetch the typefaces early, and hang on to them |
 | `public/js/data.js` | CO₂ per person |
 | `public/js/jets.js` | A year of private jets for eight famous people |
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
@@ -196,6 +220,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
 | `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
 | `public/js/picker.js` | The card where you pick a city |
+| `public/js/share.js` | The picture to save or send, and links with a question filled in |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |
 | `server/worker.mjs` | The server, which only looks after thickets |
 | `server/migrations/` | The tables in its database |
@@ -203,7 +228,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `tools/cities.js` | Makes `public/js/cities.js`. How to run it is at the top of the file |
 | `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
 | `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
-| `tools/link.js` | Takes the picture for shared links |
+| `tools/link.js` | Takes the picture for shared links, and makes the icon for home screens |
 
 ## Putting it online
 
@@ -214,8 +239,11 @@ It isn't online yet. It's made for [Cloudflare's free plan](https://developers.c
 3. `npx cf deploy --secrets-file <that file>` puts it online at a test address and makes the database.
 4. `npx cf d1 list` shows the database's ID. `npx cf d1 migrations apply <that ID> --dir server/migrations` makes the tables.
 5. If all is well, add `domains: ['your.domain']` under `name` in `cloudflare.config.ts` and do step 3 again.
+6. In Cloudflare's dashboard, turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, whoever ends up on the `http` address can't share a picture.
+7. To make `www` work too, add a proxied `AAAA` record for it that points to `100::`, and [a rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/) that sends everybody to the address without it.
+8. Google finds the page by itself. It's quicker if you hand in `sitemap.xml` at [Search Console](https://search.google.com/search-console).
 
-Shared links only get their picture and title once it's at returnthicket.com, because those lines at the top of `public/index.html` need the full address. If it moves in somewhere else, change them.
+Some lines need the full address, so they only work at returnthicket.com. They're at the top of `public/index.html` and `public/how-many-trees.html`, in `public/robots.txt` and `public/sitemap.xml`, and `SITE` in `public/js/share.js`. If it moves in somewhere else, change them all.
 
 ## Tests
 
@@ -229,6 +257,7 @@ npm test
 
 - `test/sums.test.js` checks the sums and grows a lot of odd drawings.
 - `test/page.test.js` opens the page in Chromium and tries every control. Other browsers aren't covered.
+- `test/plain.test.js` works out every number on the page with the table again, and checks what search engines get.
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
 - `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
 - `test/server.test.js` sends the server everything it should and shouldn't get.

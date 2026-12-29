@@ -44,6 +44,21 @@ function database() {
   };
 }
 
+// The headers that Cloudflare sends along with each file, out of public/_headers.
+const rules = fs.readFileSync(path.join(root, 'public', '_headers'), 'utf8').split('\n');
+function headersFor(pathname) {
+  const headers = {};
+  let applies = false;
+  for (const line of rules) {
+    if (line.startsWith('/'))
+      applies = line.endsWith('*') ? pathname.startsWith(line.slice(0, -1)) : pathname == line;
+    if (!applies || !line.startsWith('  ')) continue;
+    const [name, ...value] = line.trim().split(': ');
+    headers[name] = [headers[name], value.join(': ')].filter(Boolean).join(', ');
+  }
+  return headers;
+}
+
 const worker = import('../server/worker.mjs').then((module) => module.default);
 const settings = (DB) => ({ DB, EMAIL_KEY: 'only for the tests' });
 
@@ -54,6 +69,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.jpg': 'image/jpeg',
+  '.png': 'image/png',
 };
 
 // The whole site on this computer: the files in public/, and the server for everything under /api/.
@@ -62,17 +78,22 @@ async function serve(env = settings(database())) {
   const server = http.createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) {
-      const file = path.join(root, 'public', pathname == '/' ? 'index.html' : path.normalize(pathname));
-      const there = fs.existsSync(file) && fs.statSync(file).isFile();
-      response.writeHead(there ? 200 : 404, { 'Content-Type': TYPES[path.extname(file)] ?? 'text/plain' });
-      response.end(there ? fs.readFileSync(file) : 'Nothing here.');
+      // like Cloudflare, it finds pages without their .html, and has one for wrong addresses
+      const name = pathname == '/' ? 'index' : path.normalize(pathname);
+      const files = ['', '.html'].map((end) => path.join(root, 'public', name + end));
+      const found = files.find((file) => fs.existsSync(file) && fs.statSync(file).isFile());
+      const file = found ?? path.join(root, 'public', '404.html');
+      const type = TYPES[path.extname(file)] ?? 'text/plain';
+      response.writeHead(found ? 200 : 404, { 'Content-Type': type, ...headersFor(pathname) });
+      response.end(fs.readFileSync(file));
       return;
     }
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const { method, headers } = request;
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
-    const answer = await fetch(new Request(`http://localhost${request.url}`, { method, headers, body }), env);
+    const address = `http://${headers.host}${request.url}`;
+    const answer = await fetch(new Request(address, { method, headers, body }), env);
     response.writeHead(answer.status, Object.fromEntries(answer.headers));
     response.end(Buffer.from(await answer.arrayBuffer()));
   });

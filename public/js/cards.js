@@ -77,24 +77,42 @@ $('yours').onclick = () => {
 
 /* ---------- planting ---------- */
 
-// What's about to be planted. It gets its ids early, so that pressing a button twice doesn't plant
-// everything twice.
-const basket = { count: 1, drawing: null, id: '', tripId: '' };
+// What's about to be planted, and the trip it's for if there is one: { kind, kg, name }. It keeps its ids
+// until the trees are in the ground, so that trying again doesn't plant everything twice.
+const basket = {
+  count: 1,
+  drawing: null,
+  trip: null,
+  id: '',
+  tripId: '', // for on the tab
+  tried: '', // the email it was last sent under, if nobody knows whether that worked
+  at: 0, // when they opened the card
+};
+
+function fillBasket(count, drawn) {
+  const { what } = state;
+  const drawing = shorten(drawn); // so the sums on the tag are about exactly what gets planted
+  const isSame = basket.tried && JSON.stringify(drawing) == JSON.stringify(basket.drawing);
+  if (!isSame) Object.assign(basket, { id: newId(), tripId: newId(), tried: '' });
+  const isTrip = !thicket.open && what != 'jets';
+  const trip = isTrip ? { kind: what, kg: Math.round(debt().kg), name: tripName() } : null;
+  Object.assign(basket, { count, drawing, trip, at: Date.now() });
+}
 
 function openPlant(count, drawing) {
-  Object.assign(basket, { count, drawing, id: newId(), tripId: newId() });
+  fillBasket(count, drawing);
   $('how-many').value = count;
   fillPlant();
   turnTag('plant');
 }
 
 function fillPlant() {
-  const { count } = basket;
+  const { count, trip } = basket;
   const trees = count == 1 ? 'a tree' : `${count} trees`;
   write('order-title', thicket.open ? 'Return the thicket' : `Plant ${trees} for real`);
   write('price', count == 1 ? dollars(TREE_PRICE) : `${dollars(count * TREE_PRICE)}, a dollar each`);
-  write('trip-name', { fly: 'the flight', drive: 'the driving', live: 'the year', jets: '' }[state.what]);
   write('extra', count == 1 ? 'one more tree' : `${count} more trees`);
+  if (trip) fillOdds();
   write('buy', `Plant ${trees}`);
   $('buy').href = plantLink(count);
 
@@ -103,6 +121,32 @@ function fillPlant() {
   $('greater').classList.toggle('off', count == MOST_TREES);
   if (thicket.open) write('sooner', difference(count, basket.drawing) + moreCompany(count));
 }
+
+// The drawing page pretends that nothing ever dies, and your thicket doesn't. So before anybody pays, this
+// says how many trees it really takes, or when they'd really be done. In the thicket it comes to the same.
+function fillOdds() {
+  const { count, trip, drawing } = basket;
+  const tree = treeFrom(drawing);
+  const name = { fly: 'the flight', drive: 'the driving', live: 'the year' }[trip.kind];
+  const takes = treesShort([], trip.kg, tree);
+  const isEnough = count >= takes;
+  const isClose = takes <= 20;
+  let line = `, so paying off ${name} takes\xa0${digits(takes)}.`;
+  if (!isClose)
+    line = `, so paying off ${name} takes ${digits(takes)} like this one. Drawing a bigger one is cheaper.`;
+  if (isEnough) {
+    const year = Math.floor(workNow() + yearsToSoak([{ tree, trees: count, worked: 0 }], trip.kg));
+    line = `. Counting that in, ${name} is paid off in ${year}.`;
+  }
+  write('trip-name', name);
+  write('odds', `Nearly half of planted trees die young${line}`);
+  $('enough').hidden = isEnough || !isClose;
+  write('enough', `Make it ${takes}`);
+}
+$('enough').onclick = () => {
+  step(treesShort([], basket.trip.kg, treeFrom(basket.drawing)));
+  $('order-title').focus(); // this button is gone now
+};
 
 const TOO_MANY = `${MOST_TREES} at a time, please. You can do this again.`;
 
@@ -165,6 +209,37 @@ $('redraw').onclick = () => {
   setMode('empty');
 };
 
+/* ---------- while they're paying ---------- */
+
+// Phones like to drop a page while you're in another one. So whatever somebody has gone off to pay for is
+// written down, and when they come back it asks again.
+const keepBasket = () => keepText(BASKET, JSON.stringify(basket));
+function dropBasket() {
+  basket.tried = '';
+  keepText(BASKET, '');
+}
+function keptBasket() {
+  try {
+    return JSON.parse(recallText(BASKET));
+  } catch {
+    return null; // there's nothing there, or it isn't ours
+  }
+}
+
+// After a week it doesn't bring it up anymore.
+function askAgain() {
+  const kept = keptBasket();
+  if (!kept || document.querySelector('dialog[open]')) return;
+  const isIn = thicket.groves.some(({ id }) => id == kept.id);
+  if (isIn || !(Date.now() - kept.at < 7 * DAY) || !isDrawing(kept.drawing?.strokes)) {
+    dropBasket();
+    return;
+  }
+  Object.assign(basket, kept);
+  askWhether();
+  $('order-title').focus(); // or browsers would put a ring around the button that closes it
+}
+
 /* ---------- once they're planted ---------- */
 
 // "London to New York", and which seat if it wasn't a cheap one
@@ -182,14 +257,21 @@ const tripName = () => {
 };
 
 function openDone(title) {
+  const { count, trip, tried } = basket;
   write('order-title', title);
-  $('number').value = basket.count;
+  $('number').value = count;
+  $('new-email').value ||= tried;
   fillDone();
-  const name = { fly: 'the flight', drive: 'the driving', live: 'the year of living', jets: '' }[state.what];
-  write('on-tab-name', `Put ${name} on my tab too`);
-  $('on-tab').checked = !Object.values(routes).includes(tripName());
+  $('for-tab').hidden = !trip;
+  if (trip) {
+    const name = { fly: 'the flight', drive: 'the driving', live: 'the year of living' }[trip.kind];
+    write('on-tab-name', `Put ${name} on my tab too`);
+    $('on-tab').checked = !Object.values(routes).includes(trip.name);
+  }
+  keepBasket();
   turnTag('done');
 }
+const askWhether = () => openDone(basket.count == 1 ? 'Did you plant it?' : 'Did you plant them?');
 
 function fillDone() {
   const one = $('number').value == 1;
@@ -201,9 +283,16 @@ function fillDone() {
   $('no-password').hidden = !!thicket.email;
 }
 $('number').addEventListener('input', fillDone);
-$('buy').onclick = () => openDone(basket.count == 1 ? 'Did you plant it?' : 'Did you plant them?');
+$('buy').onclick = askWhether;
 $('already').onclick = () => openDone('Nice. How many?');
-$('not-now').onclick = () => order.close();
+$('not-now').onclick = () => {
+  dropBasket();
+  order.close();
+};
+// Closing it is an answer too, unless some of it may have got through already.
+order.addEventListener('close', () => {
+  if (!$('done').hidden && !basket.tried) dropBasket();
+});
 $('not-me').onclick = () => {
   logOut();
   fillDone();
@@ -216,16 +305,23 @@ $('watch').onclick = () =>
     if (!Number.isInteger(trees) || trees < 1) throw new Trouble('How many was it? At least one, please.');
     if (trees > MOST_TREES) throw new Trouble(TOO_MANY);
     const email = thicket.email || typedEmail($('new-email'));
+    // under another email they're other trees
+    if (basket.tried && basket.tried != email) Object.assign(basket, { id: newId(), tripId: newId() });
+    Object.assign(basket, { count: trees, tried: email });
+    keepBasket();
+    const { id, tripId, drawing, trip } = basket; // by the time there's an answer it can be another one
+    const isForTab = trip && $('on-tab').checked;
     const before = thicket.payday;
-    let answer = await store.plant(email, basket.id, basket.drawing, trees);
-    if (!thicket.open && $('on-tab').checked) {
-      answer = await store.owe(email, basket.tripId, state.what, Math.round(debt().kg));
-      keepRoute(basket.tripId, tripName());
+    let answer = await store.plant(email, id, drawing, trees);
+    if (isForTab) {
+      answer = await store.owe(email, tripId, trip.kind, trip.kg);
+      keepRoute(tripId, trip.name);
     }
     logIn(email);
     fillThicket(answer);
+    if (!order.open || $('done').hidden || basket.id != id) return; // they've moved on
     order.close();
-    const at = thicket.groves.findIndex(({ id }) => id == basket.id);
+    const at = thicket.groves.findIndex((grove) => grove.id == id);
     if (!thicket.open) {
       thicket.chosen = at;
       enterThicket(true);
@@ -366,13 +462,13 @@ function fillTab() {
     wait == Infinity ? 'Plant more' : wait < 0.003 ? 'Plant more anyway' : 'Speed it up';
 
   $('flights').replaceChildren(
-    ...tab.toReversed().map((thing) => {
+    ...[...tab].reverse().map((thing) => {
       const name = nameOnTab(thing);
       const row = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Take off';
-      button.setAttribute('aria-label', `Take ${name} off the tab`);
+      button.setAttribute('aria-label', `Take off ${name}`);
       button.onclick = () =>
         attempt(button, async () => {
           fillThicket(await store.care(thicket.email, thing.id, { remove: true }));
@@ -466,13 +562,26 @@ $('enter').onclick = () =>
     const email = typedEmail($('email'));
     const answer = await store.open(email);
     if (!answer.groves.length && !answer.tab.length && !answer.removed.length)
-      throw new Trouble('There are no trees under that email. Check the spelling, or plant some first.');
+      throw new Trouble('There are no trees under that email. Check the spelling, or see below.');
     logIn(email);
     fillThicket(answer);
     door.close();
     enterThicket(false);
   });
 onEnter('email', 'enter');
+
+// For somebody who has paid and then finds that the page knows nothing about it.
+$('add-some').onclick = () => {
+  const { tree, strokes, what } = state;
+  $('new-email').value ||= $('email').value;
+  door.close();
+  fillBasket(
+    what == 'jets' ? 1 : howMany(),
+    tree ? { strokes, floor: tree.y } : { strokes: DOODLES[0], floor: 0 },
+  );
+  openDone('Nice. How many?');
+};
+
 door.addEventListener('close', () => {
   if (!thicket.open) setAddress(''); // they didn't get in
 });
@@ -512,6 +621,7 @@ function fillAccount() {
 $('log-out').onclick = () => {
   door.close();
   leaveThicket();
+  dropBasket();
   logOut();
 };
 

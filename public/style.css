@@ -598,10 +598,11 @@ option {
 /* ---------- the panel ---------- */
 
 #panel {
+  --side: minmax(192px, 1fr);
   position: absolute;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(20rem, 50vw, 30rem)) minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, clamp(20rem, 50vw, 30rem)) var(--side);
   align-items: end;
   height: var(--panel);
   padding: 0 clamp(18px, 3vw, 40px) 18px;
@@ -616,7 +617,6 @@ option {
 /* two buttons on the right */
 .thicket #panel {
   --side: minmax(232px, 1fr);
-  grid-template-columns: var(--side) minmax(0, clamp(20rem, 50vw, 30rem)) var(--side);
 }
 
 #left {
@@ -749,6 +749,48 @@ option {
   transform: scale(1.2);
 }
 
+/* the ring goes around the handle. Around the whole slider it would cross out the number */
+[type='range']:focus-visible {
+  outline: none;
+}
+
+[type='range']:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+[type='range']:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+/* ---------- without JavaScript ---------- */
+
+#no-script {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  height: 78%;
+  padding: 0 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#no-script h1 {
+  font: 400 clamp(32px, 5vw, 48px) / 1.12 var(--serif);
+  letter-spacing: -0.015em;
+}
+
+#no-script p {
+  max-width: 27em;
+  margin: 0;
+}
+
+#no-script a {
+  color: inherit;
+}
+
 /* ---------- buttons ---------- */
 
 button {
@@ -802,11 +844,17 @@ button {
   color: var(--paper);
 }
 
+/* it isn't hidden, or anyone who gets here with a keyboard would have to start again at the top */
 @keyframes late {
   from {
-    visibility: hidden;
     opacity: 0;
+    pointer-events: none;
   }
+}
+
+/* the way back to your trees, so it always says so */
+#mine {
+  white-space: nowrap;
 }
 
 #left svg {
@@ -916,12 +964,15 @@ dialog .tiny {
 /* buttons that look like words */
 .plain button,
 .tiny button,
+#enough,
+#keep:not(.main),
 dialog li button {
   text-decoration: underline var(--pop);
   text-underline-offset: 4px;
 }
 
-.tiny button {
+.tiny button,
+#enough {
   min-height: 0;
   padding: 0;
 }
@@ -1090,6 +1141,63 @@ dialog li button {
 
 ::placeholder {
   color: #17302ba6;
+}
+
+/* ---------- showing it off ---------- */
+
+#brag {
+  width: min(400px, calc(100% - 28px));
+}
+
+#brag header {
+  padding-left: clamp(20px, 5vw, 32px);
+}
+
+#brag > div {
+  display: grid;
+  justify-items: center;
+  padding: 0 clamp(20px, 5vw, 32px) 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+}
+
+#shot {
+  display: block;
+  max-width: 100%;
+  max-height: 42vh;
+  border-radius: 14px;
+}
+
+#brag .main {
+  margin-top: 18px;
+}
+
+#brag p {
+  margin: 14px 0 0;
+}
+
+#pass-on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 6px 0 16px;
+  border: 1px solid #17302b3d;
+  border-radius: 22px;
+}
+
+#link {
+  overflow: hidden;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#brag .tiny {
+  text-wrap: balance;
 }
 
 /* ---------- your tab, and your account ---------- */
@@ -1489,6 +1597,17 @@ ol b {
   #left span {
     display: none;
   }
+
+  #left #mine:not(.short) {
+    grid-auto-flow: column;
+    gap: 5px;
+    width: auto;
+    padding: 0 6px;
+  }
+
+  #mine:not(.short) span {
+    display: inline;
+  }
 }
 
 @media (max-width: 699px) {
@@ -1571,7 +1690,7 @@ ol b {
   }
 
   #left button {
-    width: 40px;
+    width: 36px;
   }
 
   #right button {
@@ -1580,6 +1699,18 @@ ol b {
 
   #right .main {
     padding: 0 17px;
+  }
+}
+
+/* the smallest ones only have room for its picture */
+@media (max-width: 345px), (max-width: 640px) and (max-height: 520px) {
+  #left #mine:not(.short) {
+    width: 36px;
+    padding: 0;
+  }
+
+  #mine:not(.short) span {
+    display: none;
   }
 }
 
@@ -1620,12 +1751,48 @@ ol b {
     margin-top: 0;
   }
 
+  /* the answer gets the whole width, and everything you can tap goes on one line below it */
+  #panel,
+  .thicket #panel {
+    grid-template: auto minmax(0, 1fr) 44px / auto minmax(0, 1fr) auto;
+    gap: 0 16px;
+    align-items: center;
+    padding-bottom: 6px;
+  }
+
+  #mid {
+    display: contents;
+  }
+
+  #big,
+  #sub {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
   #big {
     font-size: calc(30px * var(--fit, 1));
   }
 
-  #sub {
+  #sub,
+  .thicket #sub {
+    align-self: start;
+    margin-top: 3px;
     font-size: 14px;
+  }
+
+  #left {
+    grid-area: 3 / 1;
+  }
+
+  .dial {
+    grid-area: 3 / 2;
+    justify-self: center;
+    width: min(100%, 460px);
+  }
+
+  #right {
+    grid-area: 3 / 3;
   }
 
   #tag {

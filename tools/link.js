@@ -1,12 +1,15 @@
 'use strict';
 
 // Makes public/link.jpg, the picture that shows up when somebody shares a link to the page. It's the page
-// itself, posing. Needs Playwright, like the tests do: node tools/link.js
+// itself, posing. Also makes public/icon.png, which is what the page looks like on a phone's home screen.
+// Needs Playwright, like the tests do: node tools/link.js
 
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
+const site = path.join(__dirname, '..', 'public');
 const [width, height] = [1200, 630];
 // The tree always stands in the middle, so this is a wider page with its right side cut off. The top goes
 // too, because the trees on a high page are bigger.
@@ -39,7 +42,7 @@ const style = `
     timezoneId: 'Europe/London',
   });
   await tab.addInitScript(() => (window.requestAnimationFrame = () => 0)); // it holds still
-  await tab.goto(pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).href);
+  await tab.goto(pathToFileURL(path.join(site, 'index.html')).href);
   await tab.addStyleTag({ content: style });
   await tab.evaluate((top) => {
     stage.insertAdjacentHTML(
@@ -73,9 +76,17 @@ const style = `
     },
     [width, height],
   );
-  require('node:fs').writeFileSync(
-    path.join(__dirname, '..', 'public', 'link.jpg'),
-    Buffer.from(small, 'base64'),
-  );
+  fs.writeFileSync(path.join(site, 'link.jpg'), Buffer.from(small, 'base64'));
+
+  // the tree from icon.svg on a hill at sunset, 180 pixels wide
+  await tab.setViewportSize({ width: 90, height: 90 });
+  await tab.setContent(`
+    <style>
+      body { margin: 0; height: 90px; overflow: hidden; background:
+        radial-gradient(120px 60px at 50% 136%, #17302b 99%, transparent), linear-gradient(#f3a78d, #fdecd8) }
+      svg { position: absolute; left: 14px; top: 8px; width: 62px }
+    </style>
+    ${fs.readFileSync(path.join(site, 'icon.svg'), 'utf8')}`);
+  await tab.screenshot({ path: path.join(site, 'icon.png') });
   await browser.close();
 })();

@@ -4,7 +4,7 @@
 
 const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { look, open, pick, step } = require('./browser.js');
+const { look, open, pick, setSlider, step } = require('./browser.js');
 const { serve } = require('./local.js');
 const { arrive, say, settle, visit } = require('./visit.js');
 
@@ -46,6 +46,18 @@ async function plant(page, { trees = 5, email, tab = true } = {}) {
   await page.click('#watch');
   await arrive(page);
 }
+
+// Nobody goes shopping during the tests.
+const stayHere = () =>
+  addEventListener('click', (e) => {
+    if (e.target.closest('a')) e.preventDefault();
+  });
+// what the open card asks, and the number that's filled in
+const question = (page) =>
+  page.evaluate(() => {
+    const card = document.querySelector('dialog[open]');
+    return card && [card.querySelector('h2').textContent, $('done').hidden ? '' : $('number').value];
+  });
 
 // Has the next animal turn up right now. That takes hours, and the server has a clock of its own.
 const bring = (page) =>
@@ -233,6 +245,85 @@ for (const [kept, where] of [
       await page.done();
     });
 
+    it('asks again if the page was gone by the time you had paid', async () => {
+      const page = await start({ prepare: stayHere });
+      const trees = async () => (await peek(page)).groves.map(({ trees }) => trees);
+      await step(page, 9);
+      await setSlider(page, 6);
+      await page.click('#tag');
+      await page.click('#buy');
+      assert.deepEqual(await question(page), ['Did you plant them?', '10']);
+      await page.reload();
+      assert.deepEqual(await question(page), ['Did you plant them?', '10']);
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'order-title');
+      assert.equal(await page.textContent('#on-tab-name'), 'Put the flight on my tab too');
+      await page.fill('#new-email', 'eleven@example.com');
+      await page.click('#watch');
+      await arrive(page);
+      await step(page, 9);
+      assert.deepEqual(await trees(), [10]);
+      await page.click('#fly');
+      assert.deepEqual(await flights(page), ['London to New York']);
+
+      // that's all settled then
+      await page.reload();
+      await arrive(page);
+      await step(page, 9);
+      assert.equal(await question(page), null);
+
+      // in the thicket too
+      await page.click('#more');
+      await page.fill('#how-many', '1');
+      await page.click('#buy');
+      await page.reload();
+      await arrive(page);
+      assert.deepEqual(await question(page), ['Did you plant it?', '1']);
+      assert.ok(!(await page.isVisible('#for-tab')), 'there’s no flight with this one');
+      await page.click('#watch');
+      await say(page, 'Planted');
+      assert.deepEqual(await trees(), [10, 1]);
+
+      // once you've said no, or after a week, it doesn't bring it up again
+      const answers = [
+        () => page.click('#not-now'),
+        () => page.keyboard.press('Escape'),
+        () => page.evaluate(() => ((basket.at -= 8 * DAY), keepBasket())),
+      ];
+      for (const answer of answers) {
+        await page.click('#more');
+        await page.click('#buy');
+        await answer();
+        await page.waitForFunction(() => !order.open || basket.at < Date.now() - DAY, null, { polling: 50 });
+        await page.reload();
+        await arrive(page);
+        assert.equal(await question(page), null);
+        await step(page, 9);
+      }
+      assert.deepEqual(await trees(), [10, 1]);
+      await page.done();
+    });
+
+    it('lets you add trees that it has never heard of', async () => {
+      const page = await start();
+      await step(page, 9);
+      await page.click('#mine');
+      await page.fill('#email', 'eight@example.com');
+      await page.click('#enter');
+      await say(page, 'no trees under that email');
+      await page.click('#add-some');
+      assert.deepEqual(await question(page), ['Nice. How many?', '1']);
+      assert.equal(await page.inputValue('#new-email'), 'eight@example.com');
+      await page.fill('#number', '3');
+      await page.setChecked('#on-tab', false);
+      await page.click('#watch');
+      await arrive(page);
+      await step(page, 9);
+      const now = await peek(page);
+      assert.deepEqual([now.sign, now.hash], ['3 trees', '#thicket']);
+      assert.equal(await tabOf(page), 0);
+      await page.done();
+    });
+
     it('remembers which animals have been, and what’s on the menu for them', async () => {
       const page = await start();
       await plant(page, { trees: 1, email: 'seven@example.com' });
@@ -312,6 +403,118 @@ for (const [kept, where] of [
   });
 
 describe('the thicket', { concurrency: 4 }, () => {
+  it('says before you pay what your thicket will say afterwards', async () => {
+    const page = await open();
+    await step(page, 9);
+    // which doodle, how big, what for, how far along the slider, and whether to let it fix the number
+    const tries = [
+      [0, 1, 'fly', 0, false],
+      [0, 1, 'fly', 0, true],
+      [1, 0.8, 'fly', 6, false],
+      [2, 1.1, 'drive', 1, true],
+      [0, 0.7, 'live', 4, false],
+      [1, 1.2, 'live', 9, false],
+      [0, 0.5, 'fly', 0, true],
+    ];
+    const seen = new Set();
+    for (const [i, [doodle, size, what, slider, fix]] of tries.entries()) {
+      await page.selectOption('#what', what);
+      await page.evaluate(
+        ([doodle, size]) =>
+          grow(
+            DOODLES[doodle].map((line) => line.map(([x, y]) => [x * size, y * size])),
+            true,
+          ),
+        [doodle, size],
+      );
+      await setSlider(page, slider);
+      await step(page, 1);
+      await page.click('#tag');
+      if (fix && (await page.isVisible('#enough'))) {
+        const more = (await page.textContent('#enough')).match(/^Make it (\d+)$/)[1];
+        await page.click('#enough');
+        assert.equal(await page.textContent('#order-title'), `Plant ${more} trees for real`);
+      }
+      const before = await page.textContent('#odds');
+      const count = await page.evaluate(() => basket.count);
+      await page.click('#already');
+      await page.fill('#new-email', `try${i}@example.com`);
+      await page.click('#watch');
+      await arrive(page);
+      await step(page, 12);
+      const after = (await peek(page)).sub[1];
+      const year = before.match(/paid off in (20\d\d)\.$/)?.[1];
+      const takes = Number(before.match(/takes[ \xa0]([\d,]+)/)?.[1].replace(',', ''));
+      seen.add(year ? 'enough' : takes > 20 ? 'far too few' : 'too few');
+      if (year) assert.ok(after.startsWith(`Paid off in ${year}, give or take`), `${before} Then: ${after}`);
+      else assert.ok(after.startsWith(`You’re ${takes - count} tree`), `${before} Then: ${after}`);
+      assert.equal(await page.isVisible('#enough'), false);
+      await page.evaluate(() => (leaveThicket(), logOut()));
+      await step(page, 1);
+    }
+    assert.equal(seen.size, 3, [...seen].join());
+    await page.done();
+  });
+
+  it('closes whatever card is open when you go back', async () => {
+    const page = await open();
+    await plant(page, { email: 'someone@example.com' });
+    await step(page, 9);
+    for (const button of ['#me', '#fly', '#more', '#tag']) {
+      await page.click(button);
+      if (button == '#tag') await page.fill('#name', 'Greta');
+      await page.goBack();
+      await page.waitForFunction(() => !document.body.classList.contains('thicket'), null, { polling: 50 });
+      await step(page, 1);
+      assert.equal((await peek(page)).card, undefined, button);
+      assert.match(await page.textContent('#tag'), /for real/, 'the drawing page has the tag back');
+      await page.goForward();
+      await arrive(page);
+      await step(page, 5);
+    }
+    await page.done();
+  });
+
+  it('works in browsers from a few years ago', async () => {
+    const page = await open({
+      where: server.address,
+      prepare: () => {
+        delete AbortSignal.timeout;
+        delete AbortSignal.any;
+        delete Promise.withResolvers;
+        delete Object.groupBy;
+        delete crypto.randomUUID;
+        for (const name of ['toReversed', 'toSorted', 'toSpliced', 'with']) delete Array.prototype[name];
+      },
+    });
+    await plant(page, { email: 'nine@example.com' });
+    await step(page, 9);
+    await page.click('#fly');
+    await page.click('#put-on');
+    await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
+    await page.click('#flights li:first-child button');
+    await page.waitForFunction(() => $('flights').children.length == 1, null, { polling: 50 });
+    await page.keyboard.press('Escape');
+    await page.click('#me');
+    assert.ok(await page.isVisible('#gone button'));
+    await page.done();
+  });
+
+  it('opens whatever people send in under your email', async () => {
+    const strange = [
+      { strokes: [[[0, -9], [1, -8]]], floor: 0 }, // prettier-ignore
+      { strokes: [[[0, 0], [1e9, 1]]], floor: 0 }, // prettier-ignore
+      { strokes: [[]], floor: 0 },
+      { strokes: 'a tree' },
+      null,
+    ];
+    const page = await visit({ groves: strange.map((drawing) => ({ drawing })) });
+    const heights = await page.evaluate(() => thicket.groves.map(({ tree }) => Math.round(tree.height)));
+    assert.equal(heights.length, 5);
+    assert.equal(new Set(heights).size, 1, 'they get the first doodle instead');
+    await page.done();
+  });
+
   it('counts up while you watch, and looks ahead', async () => {
     const page = await visit({
       groves: [
@@ -609,7 +812,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     }
     for (const id of ['sun', 'why', 'me', 'back', 'years', 'fly', 'more', 'water', 'tag'])
       assert.ok(reached.has(id), `the Tab key never gets to #${id}`);
-    for (const id of ['undo', 'go', 'save', 'mine', 'many', 'what', 'older', 'newer'])
+    for (const id of ['undo', 'go', 'share', 'mine', 'many', 'what', 'older', 'newer'])
       assert.ok(!reached.has(id), `#${id} shouldn’t be there`);
 
     await page.focus('#years');
@@ -696,6 +899,59 @@ describe('the thicket', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('plants once, however often you have to try, and counts the last number', async () => {
+    const page = await open({ where: server.address });
+    let lose = true;
+    await page.route('**/api/plant', async (route) => {
+      if (!lose) return route.continue();
+      await route.fetch(); // they do get planted
+      await route.abort();
+    });
+    const trees = async () => (await peek(page)).groves.map(({ trees }) => trees);
+    const tryIt = async (number) => {
+      await page.fill('#number', number);
+      await page.click('#watch');
+    };
+    await step(page, 9);
+    await page.click('#tag');
+    await page.click('#already');
+    await page.fill('#new-email', 'ten@example.com');
+    await tryIt('7');
+    await say(page, 'Check your connection');
+    await page.keyboard.press('Escape');
+    await page.click('#tag');
+    await page.click('#already');
+    await tryIt('8');
+    await say(page, 'Check your connection');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    assert.deepEqual(await question(page), ['Did you plant them?', '8']);
+    assert.equal(await page.inputValue('#new-email'), 'ten@example.com');
+    lose = false;
+    await tryIt('9');
+    await arrive(page);
+    assert.deepEqual(await trees(), [9]);
+
+    // it can take a while, and then you may have moved on
+    await step(page, 9);
+    let answer;
+    await page.unroute('**/api/plant');
+    await page.route('**/api/plant', (route) => (answer = () => route.continue()));
+    await page.click('#more');
+    await page.click('#already');
+    await tryIt('2');
+    await page.keyboard.press('Escape');
+    await page.click('#back');
+    await step(page, 1);
+    answer();
+    await page.waitForFunction(() => thicket.groves.length == 2, null, { polling: 50 });
+    await step(page, 1);
+    const now = await peek(page);
+    assert.deepEqual([now.there, now.card], [false, undefined]);
+    assert.deepEqual(await trees(), [9, 2]);
+    await page.done();
+  });
+
   it('works for as long as it’s open when the browser keeps nothing', async () => {
     const page = await open({
       prepare: () =>
@@ -722,6 +978,7 @@ describe('the thicket', { concurrency: 4 }, () => {
     [390, 664], // the same phone with the browser's own bars showing
     [360, 640],
     [844, 390],
+    [667, 375],
   ])
     it(`fits a screen of ${width} by ${height}`, async () => {
       const page = await visit({

@@ -185,6 +185,17 @@ test('says how far off the year could be', () => {
   const older = [...fresh, { tree: two, trees: 5, worked: 12 }];
   assert.ok(page.leeway(older, 770) < page.leeway(fresh, 770));
   near(page.leeway([{ tree: one, trees: 100, worked: 40 }], 770), 0, 1e-6); // paid off already
+  // plant exactly as many small ones as it says you're short, and it still knows
+  for (const size of [0.3, 0.4, 0.5, 0.7, 1])
+    for (let kg = 60; kg < 3000; kg += 170) {
+      const doodle = page.DOODLES[0].map((line) => line.map(([x, y]) => [x * size, y * size]));
+      const tree = page.growShape(doodle, flat);
+      const planted = [{ tree, trees: 1, worked: 0 }];
+      const short = page.treesShort(planted, kg, tree);
+      if (short) planted.push({ tree, trees: short, worked: 0 });
+      const [years, off] = [page.yearsToSoak(planted, kg), page.leeway(planted, kg)];
+      assert.ok(off > 0 && off < years, `${kg} kg in ${years} years, give or take ${off}`);
+    }
 });
 
 const [north, south, tropics] = [51, -37, 1].map(page.almanac);
@@ -444,6 +455,26 @@ test('random scribbles still grow, on flat ground and on a slope', () => {
   }
 });
 
+test('nothing anybody draws takes forever', () => {
+  const random = page.seeded(3);
+  const spot = (far) => [(random() - 0.5) * 2 * far, random() * far];
+  const drawings = {
+    'a hundred kilometres of zigzag': [Array.from({ length: 1000 }, (_, i) => [i % 2 ? 100 : 0, i / 10])],
+    'leaf by leaf': Array.from({ length: 300 }, () => {
+      const [x, y] = spot(8);
+      return Array.from({ length: 6 }, (_, i) => [x + i / 9, y + Math.sin(i) / 9]);
+    }),
+    'lines all over': Array.from({ length: 300 }, () => [spot(30), spot(30)]),
+  };
+  for (const name in drawings) {
+    const began = performance.now();
+    assertHealthy(page.growShape(drawings[name], flat), name);
+    const took = performance.now() - began;
+    assert.ok(took < 10000, `${name} took ${took} ms`); // it's a second at most, and it was a minute
+  }
+  assert.equal(page.growShape([[[0, -9], [1, -8]]], flat), null, 'it’s under the ground'); // prettier-ignore
+});
+
 test('every animal has a story, a source for it, and somewhere to be', () => {
   const { LIKES, MENU, VISITORS } = new Function(`${site('js', 'animals.js')}
     return { LIKES, MENU, VISITORS };`)();
@@ -509,7 +540,10 @@ test('every animal has what it needs to move', () => {
 test('everything the page loads is its own, and the picture for links is there', () => {
   const html = site('index.html');
   const loaded = [
-    ...[...html.matchAll(/<link [^>]*href="([^"]+)"/g), ...html.matchAll(/<script src="([^"]+)"/g)],
+    ...[
+      ...html.matchAll(/<link rel="(?!canonical)[^>]*href="([^"]+)"/g),
+      ...html.matchAll(/<script src="([^"]+)"/g),
+    ],
     ...site('style.css').matchAll(/url\('([^']+)'\)/g),
   ].map(([, file]) => file);
   assert.ok(loaded.length > 18 && loaded.some((file) => file.endsWith('.woff2')));
