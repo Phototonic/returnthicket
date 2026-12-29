@@ -179,7 +179,7 @@ On paper these jets belong to companies with names like Falcon Landing, which sh
 | How much they breathe out again | [Collalti and Prentice 2019](https://doi.org/10.1093/treephys/tpz034) | `public/js/hours.js` |
 | Flying, and what each seat counts for, 2026 | [UK government](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026) | `public/js/tree.js` |
 | Driving an average British car, 2026 | The same file | `public/js/app.js` |
-| CO₂ per person, 2024 | [Our World in Data](https://github.com/owid/co2-data), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
+| CO₂ per person, 2024 | [Our World in Data](https://ourworldindata.org/datasets/emissions/owid-co2), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
 | How the animals get about | One link for each, in the file and in the list of arrivals | `public/js/animals.js` |

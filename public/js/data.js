@@ -3,7 +3,7 @@
 // Tonnes of CO2 per person in 2024 from fossil fuels and industry. Cleared land isn't counted, and
 // international flights and shipping only count in the world average.
 // Source: Our World in Data, from the Global Carbon Budget 2026 (CC BY 4.0),
-// https://github.com/owid/co2-data
+// https://ourworldindata.org/datasets/emissions/owid-co2
 
 // These include the goods people import, and leave out the ones they sell abroad.
 // Column consumption_co2_per_capita.
