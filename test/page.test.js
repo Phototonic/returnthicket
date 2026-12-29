@@ -987,7 +987,13 @@ describe('the page', { concurrency: 4 }, () => {
   });
 
   it('says so when there are no graphics', async () => {
+    const context = (await open({ where: 'about:blank', night: null })).context();
+    await context.route('**/*.woff2', async (route) => {
+      await new Promise((ready) => setTimeout(ready, 300));
+      await route.continue();
+    });
     const page = await open({
+      context,
       prepare: () => {
         const real = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
@@ -999,6 +1005,14 @@ describe('the page', { concurrency: 4 }, () => {
     assert.match(await page.textContent('#trip'), /London\s+to\s+New York/);
     assert.ok(!(await page.isVisible('#go')));
     assert.ok(await page.isVisible('#why'));
+    // the menus are as wide as their words, even though the typefaces took a moment
+    const [now, right] = await page.evaluate(() => {
+      const widths = () => [...document.querySelectorAll('select')].map((menu) => menu.offsetWidth);
+      const now = widths();
+      fitMenus();
+      return [now, widths()];
+    });
+    assert.deepEqual(now, right);
     await page.done();
   });
 

@@ -904,6 +904,7 @@ function start() {
   if (!gl) {
     fillSentence();
     fitMenus();
+    document.fonts.ready.then(fitMenus);
     $('head').inert = true;
     write('big', 'No WebGL here');
     write('sub', 'This page needs a browser with graphics switched on.');
