@@ -9,8 +9,11 @@ export default defineConfig(({ mode }) => {
   return {
     worker: {
       name: 'return-thicket',
+      domains: ['returnthicket.com'],
       entrypoint,
       compatibilityDate: '2026-12-28',
+      // The database can't leave the EU, so the server runs near it, in Frankfurt.
+      placement: { region: 'aws:eu-central-1' },
       env: {
         DB: bindings.d1({ name: 'return-thicket', id: local ? LOCAL : undefined }),
         // What emails get scrambled with. The real one is only ever in Cloudflare's settings.
