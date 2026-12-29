@@ -391,17 +391,6 @@ body:not(.thicket) #can,
   width: 100%;
 }
 
-.wing {
-  transform-origin: 50% 50%;
-  animation: flap 0.26s ease-in-out infinite alternate;
-}
-
-@keyframes flap {
-  to {
-    transform: scaleX(0.42);
-  }
-}
-
 /* the way to the trees on either side */
 #along {
   position: absolute;
@@ -1280,10 +1269,6 @@ ul li button {
 
 #to-come svg {
   filter: brightness(0) opacity(0.2);
-}
-
-#to-come .wing {
-  animation: none;
 }
 
 #to-come + .tiny {

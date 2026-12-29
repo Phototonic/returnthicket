@@ -1,8 +1,8 @@
 'use strict';
 
 // The animals that drop in on your thicket: who comes, where they sit, what they think, and the card with
-// everybody who has been. animals.js has who they are. None of this does anything for the trees, and
-// nobody minds if you stay away.
+// everybody who has been. animals.js has who they are and moves.js how they move. None of this does anything
+// for the trees, and nobody minds if you stay away.
 
 const layer = $('visitors');
 const thought = $('thought');
@@ -18,16 +18,18 @@ function isNight(time = Date.now()) {
   return hour >= 20 || hour < 6;
 }
 
-// Somebody new can turn up once a day and once a night. A night belongs to the day it started on.
+// Whoever is new stays for the rest of the day or the night. A night belongs to the day it started on.
 const slotOf = (time) => `${new Date(time - 6 * HOUR).toDateString()} ${isNight(time) ? 'night' : 'day'}`;
 
-/* ---------- who comes ---------- */
+/* ---------- who comes, and when ---------- */
 
 const LONG_GONE = 5; // days away before the shy ones dare to come
 
-// The same words always give the same order, so a reload doesn't change who's there.
+// The same words always give the same numbers, so a reload doesn't change who's there.
+const luck = (words) => seeded([...words].reduce((sum, c) => Math.imul(sum, 31) + c.charCodeAt(0), 7));
+
 function shuffled(list, words) {
-  const random = seeded([...words].reduce((sum, c) => Math.imul(sum, 31) + c.charCodeAt(0), 7));
+  const random = luck(words);
   const drawn = new Map(list.map((one) => [one, random()]));
   return [...list].sort((a, b) => drawn.get(a) - drawn.get(b));
 }
@@ -41,54 +43,67 @@ function isTempted({ likes }) {
   return likes == 'anything' || likes == book.menu;
 }
 
-// Who's new. It's one at a time, or a few if you've been away. The number of trees has nothing to do with
-// it, so one is enough to meet everybody. "after" is what you've just put out for them, if anything.
-function newcomers(after) {
-  if (!thicket.groves.length) return []; // nobody comes for an empty hill
-  const { guests } = thicket.book;
-  const times = Object.values(guests);
-  if (!times.length) return ['pigeon']; // always the first to turn up anywhere
-  const slot = slotOf(rightNow());
-  // the second one doesn't have to wait, so that there's something to see on the first day
-  if (times.length > 1 && times.some((time) => slotOf(time) == slot)) return [];
-
-  // whoever likes what you've just done goes first, and then the ones who are hard to catch
-  const rank = ({ likes }) => [after, 'quiet', 'dark'].indexOf(likes) + 1 || 4;
-  const strangers = VISITORS.filter((one) => !guests[one.kind] && isTempted(one));
-  return shuffled(strangers, slot + thicket.groves[0].id)
-    .sort((a, b) => rank(a) - rank(b))
-    .filter(({ likes }, i) => likes != 'quiet' || i == 0) // and only one of the shy ones at a time
-    .slice(0, yard.away >= 2 * LONG_GONE ? 3 : yard.away >= LONG_GONE ? 2 : 1)
-    .map(({ kind }) => kind);
+// When the next new one is due. The first one finds a new thicket in three minutes, and then it takes longer
+// every time: seven hours or so for the second, a day for the tenth and two for the last. The number of
+// trees has nothing to do with it, so one is enough to meet everybody.
+function dueAt() {
+  const { groves, book } = thicket;
+  const times = Object.values(book.guests);
+  if (!groves.length || times.length == VISITORS.length) return Infinity;
+  if (!times.length) return groves[0].planted + HOUR / 20;
+  const late = 0.75 + 0.5 * luck(groves[0].id + times.length)();
+  return Math.max(...times) + (5 + 1.9 * times.length) * late * HOUR;
 }
 
-// Asks somebody in, and writes them down straight away, so that a reload doesn't bring somebody else.
-// They still have to get here. If it can't be saved, it goes along with the next lot.
-async function invite({ menu, after = menu } = {}) {
+// Who that would be right now, if there's anybody.
+function nextOne() {
+  const { groves, book } = thicket;
+  const { guests, menu } = book;
+  if (rightNow() < dueAt() && !(yard.extra && groves.length)) return null;
+  const met = Object.keys(guests).length;
+  if (!met) return VISITORS[0]; // a pigeon is always the first to turn up anywhere
+  const strangers = VISITORS.filter((who) => !guests[who.kind] && isTempted(who));
+  // the ones who are hard to catch go first, and then whoever you've put something out for
+  const rank = ({ likes }) => ({ quiet: 0, dark: 1, flowers: 2, [menu]: 2 })[likes] ?? 3;
+  return shuffled(strangers, groves[0].id + met).sort((a, b) => rank(a) - rank(b))[0];
+}
+
+// They go in the book straight away, so that a reload doesn't bring somebody else, and then they still have
+// to get here. If you've been away for a while, a few more follow. Only the first of those can be shy.
+function bringIn({ kind }) {
+  if (rightNow() < dueAt()) yard.extra--;
+  yard.away = 0;
+  thicket.book.guests[kind] = rightNow();
+  yard.unsaved.push(kind);
+  gather();
+  const guest = yard.here.find(({ who, leaving }) => who.kind == kind && !leaving);
+  if (guest && still) think(guest);
+  else if (guest) guest.isNew = true;
+  fillCompany();
+  keepBook().catch(quietly);
+}
+
+// Saves who's new, what's on the menu and that you've been here today. If that doesn't work, the new ones go
+// along with the next lot.
+async function keepBook(menu) {
   const { book, email } = thicket;
-  if (menu) book.menu = menu;
-  const came = newcomers(after);
   const seen = localDay();
-  const news = came.length || menu || book.seen != seen;
-  for (const kind of came) book.guests[kind] = rightNow();
-  book.seen = seen;
-  yard.coming.push(...came);
-  yard.unsaved.push(...came);
-  if (!news) return;
-  const saving = yard.unsaved.slice(0, 5); // the server doesn't take more than that at once
-  await store.welcome(email, { seen, came: saving, menu });
-  yard.unsaved = yard.unsaved.filter((kind) => !saving.includes(kind));
+  if (!yard.unsaved.length && !menu && seen == book.seen) return;
+  Object.assign(book, { seen, menu: menu ?? book.menu });
+  const came = yard.unsaved.slice(0, 5); // the server doesn't take more than that at once
+  await store.welcome(email, { seen, came, menu });
+  yard.unsaved = yard.unsaved.filter((kind) => !came.includes(kind));
 }
 
 const quietly = (error) => {
   if (!(error instanceof Trouble)) throw error;
 };
 
-// Everybody who has been, the latest first. The ones who are nearly here don't count yet.
+// Everybody who has been, the latest first. Whoever is nearly here doesn't count yet.
 const met = () => {
   const { guests } = thicket.book;
   const isNear = (who) => yard.here.some((guest) => guest.who == who && guest.isNew);
-  const been = VISITORS.filter((who) => guests[who.kind] && !yard.coming.includes(who.kind) && !isNear(who));
+  const been = VISITORS.filter((who) => guests[who.kind] && !isNear(who));
   return been.sort((a, b) => guests[b.kind] - guests[a.kind]);
 };
 
@@ -226,8 +241,9 @@ function seat(list, geo, most, keep = new Map()) {
   return seated;
 }
 
-// Works out who should be here right now and where: first the new ones, then the ones who like what's
-// on the menu, then whoever feels like it today. Anybody else leaves.
+// Works out who should be here right now and where: first the new ones, then whoever has gone for the
+// fewest turns, then the ones who like what's on the menu, and then whoever feels like it today. Anybody
+// else leaves.
 function gather() {
   if (!thicket.open || !thicket.sign) return;
   if (!thicket.groves.length) {
@@ -236,12 +252,12 @@ function gather() {
     Object.assign(yard, { here: [], full: [], news: null });
     return;
   }
-  const { book } = thicket;
+  const { guests, menu } = thicket.book;
   const slot = slotOf(rightNow());
-  const isNew = ({ kind }) => slotOf(book.guests[kind]) == slot;
-  const score = (who) => isNew(who) * 2 + (who.likes == book.menu);
+  const isNew = ({ kind }) => slotOf(guests[kind]) == slot;
+  const score = (who) => 100 * isNew(who) - 2 * (yard.turns.get(who.kind) ?? 0) + (who.likes == menu);
   const around = VISITORS.filter(
-    ({ kind, likes }) => book.guests[kind] && !yard.coming.includes(kind) && (likes != 'dark' || state.dark),
+    ({ kind, likes }) => guests[kind] && !yard.out.has(kind) && (likes != 'dark' || state.dark),
   );
   const list = shuffled(around, slot).sort((a, b) => score(b) - score(a));
   const most = Math.max(roomFor(allTrees()), list.filter(isNew).length);
@@ -255,83 +271,179 @@ function gather() {
 
   yard.full = list.filter(({ kind }) => !seated.has(kind));
 
-  for (const guest of present) if (!seated.has(guest.who.kind)) guest.leaving = yard.shown ? 0.001 : 1;
+  for (const guest of present) if (!seated.has(guest.who.kind)) guest.leaving = yard.shown ? 1e-6 : 1;
+  // when you open your thicket they're all there already, except for one who's always late. That's never
+  // the snail, or you'd have to wait until Thursday
+  const last = chosen.findLast(({ kind }) => kind != 'snail');
   let late = 0;
   for (const who of chosen) {
     const spot = seated.get(who.kind);
     const guest = present.find((one) => one.who == who);
-    if (guest) guest.spot = spot;
-    else yard.here.push(join(who, spot, yard.begun && !still ? -0.3 * late++ : 1));
+    if (guest) moveOver(guest, spot);
+    else if (still || (!yard.begun && who != last)) yard.here.push(join(who, spot));
+    else yard.here.push(join(who, spot, 0.8 + 0.9 * late++));
   }
   yard.begun = true;
 }
 
-// Puts one of them on the page. "trip" is how much of the way here they've done, 0 to 1.
-function join(who, spot, trip) {
+// Puts one of them on the page: there already, or on its way after a wait of so many seconds.
+function join(who, spot, wait) {
   const button = document.createElement('button');
   button.type = 'button';
   button.setAttribute('aria-label', who.name);
   button.innerHTML = `<svg viewBox="${who.box}" aria-hidden="true">${who.art}</svg>`;
   button.classList.toggle('floats', FLOATING.includes(who.sits));
+  const svg = button.firstElementChild;
+  const isThere = wait == null;
   const guest = {
     who,
     spot,
-    trip,
     button,
-    svg: button.firstElementChild,
-    unit: 0, // the size it was last drawn at
-    clock: Math.random() * 60, // its own time, so that they don't all move together
-    rest: 2 + 6 * Math.random(), // seconds until it next moves for no reason
-    act: '', // what it's doing until then: peck, hop, turn
-    done: 0, // how far along that is, 0 to 1
-    hops: 0, // how many hops are left, when there's something to hop about
-    calm: 0, // how far a flying one has slowed down, so that you can read what it thinks
-    remarks: slotOf(thicket.book.guests[who.kind]) == slotOf(rightNow()) ? 0 : 1, // what it says next
-    leaving: 0, // how far gone it is
+    svg,
+    rig: still ? null : takeApart(svg, who), // see moves.js
+    trip: isThere ? 1 : 0, // how much of the way here it has done
+    wait: wait ?? 0, // seconds until it sets off
+    leaving: 0, // how far gone it is, 0 to 1
+    takes: 0, // how many seconds the trip takes, in or out
+    edge: 0, // x of where that starts or ends
+    from: null, // where it was before, if it only has to come from another place on the page
+    start: null, // where it was when it left
+
+    unit: 0, // how big it was last drawn: pixels for every centimetre
+    px: 0, // and for every step in the drawing
+    wide: 0,
+    tall: 0,
     x: 0,
     y: 0,
+    size: 1, // it starts out smaller when it comes from far away
+    vx: 0, // how fast it's going, in pixels a second
+    vy: 0,
+    flip: false, // whether it looks to the right
+    face: 0, // the same, but it takes a moment to turn round: 1 is left and -1 is right
+    course: null, // which way it's heading, for the ones you see from above
+
+    clock: Math.random() * 60, // its own time, so that they don't all move together
+    beat: 0, // how many times its wings have beaten
+    held: 0, // how much it's just gliding, 0 to 1
+    since: isThere ? 99 : 0, // seconds since it got here
+    rest: 2 + 6 * Math.random(), // seconds until it next does something for no reason
+    act: '', // what that is, from ACTS in moves.js
+    did: '', // what it was last time
+    done: 0, // how far along it is, 0 to 1
+    hops: 0, // how many hops are left, when there's something to hop about
+    calm: 0, // how far a flying one has slowed down, so that you can read what it thinks
+    anchor: null, // and where it was when it did
+    dot: null, // the last of the dots behind it
+    isNew: false, // whether it's on its way here for the very first time
+    remarks: slotOf(thicket.book.guests[who.kind]) == slotOf(rightNow()) ? 0 : 1, // what it says next
   };
   button.onclick = () => think(guest);
   layer.append(button);
   return guest;
 }
 
+// Now and then one of them goes off for a bit, and somebody who's still circling takes the place.
+function goForTurns(dt) {
+  let isBack = false;
+  for (const [kind, left] of yard.out) {
+    if (left > dt) yard.out.set(kind, left - dt);
+    else isBack = yard.out.delete(kind);
+  }
+  if (isBack) gather();
+  if (still || (yard.stir -= dt) > 0) return;
+  const isFree = ({ who, button, trip, since, leaving, isNew }) =>
+    trip >= 1 &&
+    since > 9 &&
+    !leaving &&
+    !isNew &&
+    who.kind != 'snail' &&
+    !isOver(button) &&
+    !button.matches(':focus');
+  const free = yard.here.filter((guest) => guest != yard.talker && isFree(guest));
+  yard.stir = free.length ? 40 + 40 * Math.random() : 4;
+  if (!free.length || yard.out.size) return;
+  const { kind } = free[Math.floor(Math.random() * free.length)].who;
+  yard.turns.set(kind, (yard.turns.get(kind) ?? 0) + 1);
+  yard.out.set(kind, 9 + 12 * Math.random());
+  gather();
+}
+
 /* ---------- moving about ---------- */
 
-// How long it takes them to get here, in seconds.
-const PACE = { fly: 2.3, float: 5, walk: 3.2, hop: 4, waddle: 5, crawl: 7 };
+// One of the flowers under the tree in the middle, or nothing if there aren't any.
+function flowerAt(n) {
+  const grove = chosenGrove();
+  const count = Math.min(6, Math.floor(grove.blooms));
+  if (count < 1) return null;
+  const [far, tall, , random] = gfx.bed.slice((n % count) * 4);
+  const scale = zoom();
+  const x = trunkOf(grove) + far * scale;
+  const high = tall * scale + 3;
+  return { x: x + (random - 0.5) * 0.5 * high, y: groundY(x) + 4 - high, isRight: far > 0 };
+}
+
+// Whoever likes flowers is around the top of the tree most of the time, and at a flower now and then.
+function nearFlowers({ who, spot, px }, { scale, trunk }, t) {
+  const { side } = spot;
+  const high = clamp(chosenGrove().tall + 0.28, 0.62, 1.25) * scale;
+  const middle = { x: trunk - side * 0.3 * scale, y: groundY(trunk) - high };
+
+  if (who.kind == 'hummingbird') {
+    // it stays in one place for a bit, and then it's at the next one before you know it
+    const stay = 2.7;
+    const place = (n) => {
+      const flower = n % 3 == 2 && !still && flowerAt(Math.floor(n / 3));
+      // the drawing is 112 wide, and the tip of its bill is 54 to the side of the middle and 12 up
+      if (flower) {
+        const { x, y, isRight } = flower;
+        return { x: x + (isRight ? -54 : 54) * px, y: y + 12 * px, flip: isRight };
+      }
+      const random = luck(`${n}`);
+      const [across, up] = [random() - 0.5, random() - 0.6];
+      return { x: middle.x + across * 0.4 * scale, y: middle.y + up * 0.3 * scale, flip: side > 0 };
+    };
+    const [last, next] = [place(Math.floor(t / stay) - 1), place(Math.floor(t / stay))];
+    const far = ease((t % stay) / 0.45);
+    const x = lerp(last.x, next.x, far) + 1.5 * Math.sin(t * 2.9);
+    return { x, y: lerp(last.y, next.y, far) + 2 * Math.sin(t * 2.1), flip: next.flip };
+  }
+
+  const x = middle.x - side * (13 * Math.sin(t * 0.9) + 16 * Math.sin(t * 0.37));
+  const y = middle.y - 9 * Math.sin(t * 1.3) - 5 * Math.sin(t * 2.9);
+  const flower = !still && flowerAt(Math.floor(t / 17) * 2 + 1);
+  if (!flower) return { x, y };
+  // nine seconds in the air, and then a rest on one of them
+  const sat = ease(((t % 17) - 9) / 1.9) * ease((17 - (t % 17)) / 1.6);
+  return { x: lerp(x, flower.x, sat), y: lerp(y, flower.y, sat), sat };
+}
 
 // A flying visitor's place on its round, and which way it's going.
 function roundOf(guest, geo) {
-  const { who, spot, clock } = guest;
-  const { width, words, narrow, person, trunk, unit, scale } = geo;
+  const { who, spot, wide, clock } = guest;
+  const { width, words, narrow, person } = geo;
   const { side } = spot;
   const t = still ? 0.7 : clock;
+  if (who.sits == 'flowers') return nearFlowers(guest, geo, t);
 
   if (who.sits == 'moon') {
     const [moonX, moonY, r] = view.sun;
-    const half = 0.55 * who.wide * unit;
-    const far = r + half + 3 * Math.sin(t * 2.7);
+    const half = 0.55 * wide;
+    const far = r + half + 3 * Math.sin(t * 2.7) + 2.5 * Math.sin(t * 7.1);
     // clear of the words and the edge
     const [x, y] = [Math.max(moonX, r + 2 * half + 7), Math.max(moonY, words + r + 2 * half + 7)];
-    return { x: x + far * Math.cos(t * 0.8), y: y + far * Math.sin(t * 0.8), turn: 14 * Math.sin(t * 1.9) };
-  }
-
-  if (who.sits == 'flowers') {
-    const high = clamp(chosenGrove().tall + 0.28, 0.62, 1.25) * scale;
-    const x = trunk - side * (0.3 * scale + 6 * Math.sin(t * 0.9) + 9 * Math.sin(t * 0.37));
-    const y = groundY(x) - high - 5 * Math.sin(t * 1.3) - 3 * Math.sin(t * 3.1);
-    return { x, y, turn: 9 * Math.sin(t * 1.1), flip: side > 0 };
+    const a = t * 0.9 + 0.25 * Math.sin(t * 1.7);
+    return { x: x + far * Math.cos(a), y: y + far * Math.sin(a), turn: 10 };
   }
 
   // between the words and the lowest a bird can go without hitting anybody
-  const tall = who.sits == 'sky' ? 0.5 * who.wide * unit : 0;
+  const tall = 0.5 * wide;
   const top = words + 10 + tall * 0.6;
   const floor = Math.max(top, Math.min(person.top - yard.hat - 16, yard.ceiling) - tall * 0.6);
   const middle = lerp(top, floor, 0.45);
   const high = Math.min((floor - top) / 2, 44);
   const across = narrow ? width * 0.16 : clamp(width * 0.1, 60, 130);
   const x = width * (narrow ? 0.5 - 0.2 * side : 0.5 + 0.31 * side);
+  const most = Math.min(x, width - x) - wide / 2 - 6; // how far it can go without touching the edge
   if (who.moves == 'float')
     return {
       x: x + across * 0.6 * Math.sin(t * 0.21),
@@ -339,105 +451,88 @@ function roundOf(guest, geo) {
       turn: 5 * Math.sin(t * 0.6),
     };
   if (who.kind == 'bat') {
-    const wobble = 4 * Math.sin(t * 7) + 3 * Math.sin(t * 4.3);
+    // all over the place
+    const far = Math.min(across, most / 1.2);
+    const [dx, dy] = [
+      0.22 * Math.sin(t * 2.3) + 0.12 * Math.sin(t * 4.1),
+      5 * Math.sin(t * 5.2) + 4 * Math.sin(t * 3.4),
+    ];
     return {
-      x: x + across * Math.sin(t * 0.8),
-      y: middle + high * 0.7 * Math.sin(t * 1.7) + wobble,
-      turn: 10 * Math.cos(t * 0.8),
+      x: x + far * (0.85 * Math.sin(t * 0.8) + dx),
+      y: middle + high * 0.7 * Math.sin(t * 1.7) + dy,
     };
   }
-  // a figure of eight
-  const speed = who.kind == 'swift' ? 0.75 : 0.5;
-  const a = t * speed;
-  const [dx, dy] = [-across * Math.sin(a), 2 * high * 0.8 * Math.cos(2 * a)];
-  const at = { x: x + across * Math.cos(a), y: middle + high * 0.8 * Math.sin(2 * a), trail: true };
-  // the swift is drawn from above, with its head up, and the tern from the side
-  if (who.kind == 'swift') return { ...at, turn: (Math.atan2(dy, dx) * 180) / Math.PI + 90 };
-  return { ...at, flip: dx > 0, turn: (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI / 2.4 };
-}
-
-// Where one of them is right now: the middle of its feet, or of all of it for the ones in the air.
-function whereabouts(guest, geo) {
-  const { who, spot, trip, clock } = guest;
-  const { unit, width, words } = geo;
-  const wide = who.wide * unit;
-  const floats = FLOATING.includes(who.sits);
-  let home;
-  if (floats) {
-    home = roundOf(guest, geo);
-    if (guest.calm > 0) {
-      const { x, y } = guest.anchor;
-      const [cx, cy] = still ? [x, y] : [x + 13 * Math.cos(clock * 2.2), y + 6 * Math.sin(clock * 2.2)];
-      const calm = ease(guest.calm);
-      home.x = lerp(home.x, cx, calm);
-      home.y = lerp(home.y, cy, calm);
-    }
-  } else {
-    home = { flip: spot.flip, turn: 0, ...spot.at(geo, wide) };
-    // it does 25 metres a day, and this is that
-    if (who.kind == 'snail') home.x -= Math.min(wide * 0.4, ((clock % 3600) * 25 * geo.scale) / 86400);
-  }
-  if (trip >= 1) return { size: 1, show: 1, ...home };
-
-  const left = 1 - Math.max(0, trip);
-  if (who.kind == 'snail') return { size: 1, ...home, show: 1 - left }; // nobody ever sees one arrive
-  if (who.moves == 'float')
-    return {
-      size: 1,
-      show: 1,
-      ...home,
-      x: home.x + left ** 1.5 * width * 0.5,
-      y: home.y - left ** 1.5 * 0.7 * words,
-    };
-  if (who.moves == 'fly') {
-    // it swoops in from the side it has its back to
-    const from = home.flip ? -wide : width + wide;
-    const high = Math.min(words + 14, home.y - 30);
-    const t = 1 - left ** 1.7;
-    const u = 1 - t;
-    const bend = (a, b, c, d) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
-    const x = bend(from, lerp(from, home.x, 0.55), home.x + (from - home.x) * 0.16, home.x);
-    const y = bend(high, high - 10, home.y - (floats ? 0 : 70), home.y);
-    const turn = floats ? home.turn * t : -12 * Math.sin(Math.PI * t) + (home.turn ?? 0);
-    return { ...home, x, y, turn, size: lerp(0.45, 1, t), show: 1, trail: true };
-  }
-
-  // the others come in from the nearest side, on foot
-  const from = home.x < width / 2 ? -wide : width + wide;
-  const x = lerp(home.x, from, left);
-  const step = trip * PACE[who.moves];
-  const lift = { walk: 3 * Math.abs(Math.sin(step * 9)), hop: 15 * unit * Math.abs(Math.sin(step * 5)) };
-  return {
-    x,
-    y: groundY(x) + 4 - (lift[who.moves] ?? 0),
-    flip: from < home.x,
-    turn: { waddle: 8 * Math.sin(step * 8), crawl: 2.5 * Math.sin(step * 4) }[who.moves] ?? 0,
-    size: 1,
-    show: 1,
+  // a figure of eight, and the swift does it twice as fast
+  const isSwift = who.kind == 'swift';
+  const a = t * (isSwift ? 1 : 0.5);
+  const far = Math.min(across * (isSwift ? 1.35 : 1), most);
+  const [dx, dy] = [-far * Math.sin(a), 1.6 * high * Math.cos(2 * a)];
+  const at = {
+    x: x + far * Math.cos(a),
+    y: middle + high * 0.8 * Math.sin(2 * a),
+    trail: true,
+    flip: dx > 0,
   };
+  // the swift is drawn from above, with its head up, and the tern from the side
+  const slope = isSwift ? Math.atan2(dx, -dy) : Math.atan2(dy, Math.abs(dx)) / 2.4;
+  return { ...at, flip: !isSwift && dx > 0, turn: still || isSwift ? (slope * 180) / Math.PI : 0 };
 }
 
-// A peck, a hop or a look over the shoulder, now and then.
-function fidget(guest, dt) {
-  const { who } = guest;
-  const none = { turn: 0, lift: 0, flip: false };
-  if (guest.hops > 0) {
-    guest.hops = Math.max(0, guest.hops - dt * 2.6);
-    return { ...none, lift: 14 * Math.abs(Math.sin(Math.PI * guest.hops)) };
+// Where one of them belongs: the middle of its feet, or of all of it for the ones who never land.
+function homeOf(guest, geo) {
+  const { who, spot, clock, wide } = guest;
+  if (!FLOATING.includes(who.sits)) {
+    const { x, y } = spot.at(geo, wide);
+    // it does 25 metres a day, and this is that
+    const crept = who.kind == 'snail' ? Math.min(wide * 0.4, ((clock % 3600) * 25 * geo.scale) / 86400) : 0;
+    return { x: x - crept, y, flip: !!spot.flip, on: GROUND.includes(spot) ? 'ground' : 'perch' };
   }
-  if (!guest.act) {
-    if ((guest.rest -= dt) > 0 || who.moves == 'crawl') return none;
-    const acts = { fly: ['peck', 'peck', 'hop', 'turn'], waddle: ['rock', 'turn'] }[who.moves];
-    guest.act = (acts ?? ['hop', 'turn'])[Math.floor(Math.random() * (acts ?? [1, 1]).length)];
-    guest.done = 0;
+  const home = { ...roundOf(guest, geo), on: 'air' };
+  if (guest.calm > 0) {
+    // it stays more or less where it was while you're reading what it thinks
+    const { x, y } = guest.anchor;
+    const calm = ease(guest.calm);
+    const [dx, dy] = still ? [0, 0] : [5 * Math.cos(clock * 2.2), 4 * Math.sin(clock * 2.2)];
+    home.x = lerp(home.x, x + dx, calm);
+    home.y = lerp(home.y, y + dy, calm);
+    home.sat = 0;
   }
-  const { act } = guest;
-  guest.done += dt / { peck: 0.9, hop: 0.35, turn: 1.8, rock: 1.4 }[act];
-  const wave = Math.sin(Math.PI * Math.min(1, guest.done));
-  if (guest.done >= 1) Object.assign(guest, { act: '', rest: 3 + 7 * Math.random() });
-  if (act == 'peck') return { ...none, turn: -17 * Math.sin(2 * Math.PI * guest.done) ** 2 };
-  if (act == 'rock') return { ...none, turn: 6 * Math.sin(4 * Math.PI * guest.done) };
-  return act == 'hop' ? { ...none, lift: 9 * wave } : { ...none, flip: true };
+  return home;
+}
+
+// When they have to sit somewhere else they go there the way they'd come in, only from closer by.
+function moveOver(guest, spot) {
+  if (guest.spot == spot) return;
+  guest.spot = spot;
+  if (still || yard.shown < 1 || guest.trip < 1 || FLOATING.includes(guest.who.sits)) return;
+  const { x, y } = guest;
+  Object.assign(guest, { from: { x, y }, trip: 0, takes: 0, wait: 0, act: '' });
+}
+
+// Where it is right now, and how it holds itself.
+function whereabouts(guest, geo, dt, isBusy) {
+  const { who, button } = guest;
+  const move = who.moves;
+  if (guest.leaving) {
+    if (!guest.start) {
+      const { x, y, flip, size, trip, spot } = guest;
+      guest.start = { x, y, flip, size, on: trip < 1 ? 'air' : homeOf(guest, geo).on };
+      setOff(guest, guest.start, geo, true);
+      if (trip >= 1 && SIGN.includes(spot)) yard.push -= 44;
+      button.disabled = true;
+    }
+    guest.leaving = Math.min(1, guest.leaving + dt / guest.takes);
+    return GO[move](guest, guest.start, geo, guest.leaving, dt);
+  }
+  const home = homeOf(guest, geo);
+  if (guest.trip < 1) {
+    if (!guest.takes) setOff(guest, home, geo, false);
+    guest.wait -= dt;
+    if (guest.wait <= 0) guest.trip = Math.min(1, guest.trip + dt / guest.takes);
+    return COME[move](guest, home, geo, guest.trip, dt);
+  }
+  const pose = home.on == 'air' ? keepFlying(guest, home, dt, isBusy) : sitThere(guest, dt, isBusy);
+  return { ...home, pose };
 }
 
 // Whether the mouse is on something. A finger leaves that behind wherever it last was, so it doesn't count.
@@ -448,67 +543,72 @@ function moveGuest(guest, geo, dt) {
   const { who, svg, button } = guest;
   const { unit } = geo;
   const floats = FLOATING.includes(who.sits);
-  const talking = yard.talker == guest;
+  const isBusy = yard.talker == guest || isOver(button);
   guest.clock += dt;
-  const busy = talking || isOver(button);
-  if (floats && busy && guest.trip >= 1) {
+  if (floats && isBusy && guest.trip >= 1) {
     const edge = guest.wide / 2 + 15;
     guest.anchor ??= { x: clamp(guest.x, edge, geo.width - edge), y: guest.y };
     guest.calm = Math.min(1, guest.calm + dt * 2);
   } else if (guest.calm > 0 && (guest.calm -= dt) <= 0) Object.assign(guest, { calm: 0, anchor: null });
 
-  const wasOnTheWay = guest.trip < 1;
-  if (wasOnTheWay) guest.trip = still ? 1 : Math.min(1, guest.trip + dt / PACE[who.moves]);
-  if (guest.leaving) guest.leaving = still ? 1 : Math.min(1, guest.leaving + dt / 1.3);
-
   if (Math.abs(guest.unit / unit - 1) > 0.004 || !guest.unit) {
     const [, , w, h] = who.box.split(' ').map(Number);
-    Object.assign(guest, { unit, wide: who.wide * unit, tall: (who.wide * unit * h) / w });
+    const wide = who.wide * unit;
+    Object.assign(guest, { unit, wide, px: wide / w, tall: (wide * h) / w });
     svg.setAttribute('width', guest.wide.toFixed(1));
     svg.setAttribute('height', guest.tall.toFixed(1));
   }
 
-  const at = whereabouts(guest, geo);
-  const small = still || floats || guest.trip < 1 || talking ? null : fidget(guest, dt);
-  if (small) {
-    at.y -= small.lift;
-    at.turn += small.turn;
-    if (small.flip) at.flip = !at.flip;
+  const wasOnTheWay = guest.trip < 1;
+  const at = still ? homeOf(guest, geo) : whereabouts(guest, geo, dt, isBusy);
+  if (still && guest.leaving) guest.leaving = 1;
+  if (!still) {
+    const { pose } = at;
+    dress(guest, pose);
+    at.y -= (pose.lift ?? 0) * guest.px;
+    if (pose.flip) at.flip = !at.flip;
+    // how fast it's going, unless the whole page has just changed size
+    const [dx, dy] = [at.x - guest.x, at.y - guest.y];
+    const isJump = !guest.face || Math.hypot(dx, dy) > 0.3 * geo.width;
+    guest.vx = isJump ? 0 : towards(guest.vx, dx / Math.max(dt, 1e-3), 10, dt);
+    guest.vy = isJump ? 0 : towards(guest.vy, dy / Math.max(dt, 1e-3), 10, dt);
+    guest.course ??= at.turn ?? 0;
+    if (who.flight?.heads) at.turn = courseOf(guest, dt);
+    // up in the air it looks where it's going, if you can see that from the side
+    const { blur, spread } = who.wings ?? { spread: true };
+    if (at.on == 'air' && !blur && Math.abs(guest.vx) > 14) at.flip = guest.vx > 0 && !spread;
   }
-  if (guest.leaving) {
-    // whoever can fly flies off, and the others are just gone
-    const gone = guest.leaving ** 2;
-    if (who.moves == 'fly') {
-      at.x += (at.flip ? 1 : -1) * gone * geo.width * 0.7;
-      at.y -= gone * view.ground * 0.8;
-    }
-    at.show = 1 - ease(guest.leaving);
-  }
+  const { x, y, turn = 0, size = 1, show = 1 } = at;
+  const face = at.flip ? -1 : 1;
+  guest.face =
+    still || !guest.face || Math.abs(face - guest.face) < 0.03 ? face : towards(guest.face, face, 13, dt);
 
-  if (at.trail && !still && yard.shown >= 1 && !guest.leaving) {
+  if (at.trail && !still && yard.shown >= 1) {
     // a dot every nine pixels
-    const [x, y] = [at.x, at.y - (floats ? 0 : guest.tall * 0.4)];
-    const last = (guest.dot ??= { x, y });
-    const far = Math.hypot(x - last.x, y - last.y);
+    const spot = { x, y: y - (floats ? 0 : guest.tall * 0.4) };
+    const last = (guest.dot ??= spot);
+    const far = Math.hypot(spot.x - last.x, spot.y - last.y);
     for (let d = 9; d <= far && far < 300; d += 9) {
-      guest.dot = { x: lerp(last.x, x, d / far), y: lerp(last.y, y, d / far) };
+      guest.dot = { x: lerp(last.x, spot.x, d / far), y: lerp(last.y, spot.y, d / far) };
       yard.dots.push({ ...guest.dot, left: 1 });
     }
     if (far >= 300) guest.dot = null; // the page has just changed size
   } else guest.dot = null;
 
-  Object.assign(guest, { x: at.x, y: at.y });
-  const top = at.y - guest.tall * (floats ? 0.5 : 1);
-  button.style.transform = `translate(${(at.x - guest.wide / 2).toFixed(1)}px,${top.toFixed(1)}px)`;
-  button.style.opacity = at.show;
-  const size = `${((at.flip ? -1 : 1) * at.size).toFixed(3)},${at.size.toFixed(3)}`;
-  svg.style.transform = `scale(${size}) rotate(${(at.turn * 1).toFixed(1)}deg)`;
+  Object.assign(guest, { x, y, size, flip: at.flip });
+  const top = y - guest.tall * (floats ? 0.5 : 1);
+  button.style.transform = `translate(${(x - guest.wide / 2).toFixed(1)}px,${top.toFixed(1)}px)`;
+  button.style.opacity = show;
+  svg.style.transform = `scale(${(guest.face * size).toFixed(3)},${size.toFixed(3)}) rotate(${turn.toFixed(1)}deg)`;
 
-  // whoever has just got here for the first time says so
-  if (wasOnTheWay && guest.trip >= 1 && guest.isNew) {
+  if (!wasOnTheWay || guest.trip < 1) return;
+  Object.assign(guest, { since: 0, from: null });
+  if (SIGN.includes(guest.spot) && !still) yard.push += 62; // the sign gives a little
+  // whoever has just got here for the first time says so, unless you were first
+  if (guest.isNew) {
     guest.isNew = false;
     fillCompany();
-    think(guest);
+    if (!guest.remarks) think(guest);
   }
 }
 
@@ -521,7 +621,7 @@ function tickVisitors(dt) {
   if (slot != yard.slot) {
     yard.slot = slot;
     setLight();
-    if (slot) invite().catch(quietly);
+    if (slot && !nextOne()) keepBook().catch(quietly); // or else that waits until they're here
     if (yard.begun) gather();
     fillCompany();
   }
@@ -538,8 +638,8 @@ function tickVisitors(dt) {
   }
 
   // the new ones come one after the other, and wait until you can see them
-  const busy = yard.talker || document.querySelector('dialog[open]') || thicket.pour > 0;
-  if (yard.shown >= 1 && !busy) {
+  const isBusy = yard.talker || document.querySelector('dialog[open]') || thicket.pour > 0;
+  if (yard.shown >= 1 && !isBusy) {
     if (yard.news) {
       const { hops, ...words } = yard.news;
       yard.news = null;
@@ -547,20 +647,18 @@ function tickVisitors(dt) {
       const one =
         yard.here.find(({ leaving, who }) => !leaving && !FLOATING.includes(who.sits)) ?? yard.here[0];
       if (one) think(one, words);
-    } else if (yard.coming.length && (yard.wait -= dt) <= 0) {
-      const kind = yard.coming.shift();
-      yard.wait = 1.2;
-      gather();
-      const guest = yard.here.find(({ who }) => who.kind == kind);
-      if (guest && still) think(guest);
-      else if (guest) guest.isNew = true;
-      fillCompany();
+    } else if ((yard.wait -= dt) <= 0) {
+      const next = nextOne();
+      if (next) bringIn(next);
+      yard.wait = next ? 12 + 8 * Math.random() : 1;
     }
+    goForTurns(dt);
   }
 
   const geo = lookAround();
-  const onHead = yard.here.find(({ spot, trip, leaving }) => HEAD.includes(spot) && trip >= 1 && !leaving);
-  yard.hat = onHead ? onHead.tall - 3 : 0;
+  const onHead = yard.here.find(({ spot, trip, leaving }) => HEAD.includes(spot) && trip > 0.6 && !leaving);
+  const hat = onHead ? onHead.tall - 3 : 0;
+  yard.hat = still ? hat : towards(yard.hat, hat, 7, dt);
   const onLand = yard.talker && !FLOATING.includes(yard.talker.who.sits);
   yard.ceiling = towards(yard.ceiling, onLand ? yard.top - 8 : view.ground, 6, dt);
   for (const guest of yard.here) moveGuest(guest, geo, dt);
@@ -568,6 +666,9 @@ function tickVisitors(dt) {
   yard.here = yard.here.filter(({ leaving }) => leaving < 1);
   for (const dot of yard.dots) dot.left -= dt / 2.4;
   yard.dots = yard.dots.filter(({ left }) => left > 0);
+  // the sign is on a springy stick
+  yard.push = (yard.push - 260 * yard.dip * dt) * Math.exp(-dt * 9);
+  yard.dip += yard.push * dt;
   placeBowl(geo);
   placeThought(dt);
 }
@@ -727,22 +828,17 @@ function openYard() {
   const { seen } = thicket.book;
   closeYard();
   yard.away = seen ? Math.round((Date.parse(localDay()) - Date.parse(seen)) / DAY) : 0;
+  yard.extra = yard.away >= 2 * LONG_GONE ? 2 : yard.away >= LONG_GONE ? 1 : 0;
+  Object.assign(yard, { wait: 5 + 7 * Math.random(), stir: 25 + 25 * Math.random() });
 }
 
 function closeYard() {
   hush();
   yard.here.forEach(({ button }) => button.remove());
-  Object.assign(yard, {
-    slot: '',
-    coming: [],
-    here: [],
-    full: [],
-    begun: false,
-    shown: 0,
-    wait: 1.2,
-    news: null,
-  });
-  Object.assign(yard, { dots: [], hat: 0, ceiling: view.ground });
+  yard.out.clear();
+  yard.turns.clear();
+  Object.assign(yard, { slot: '', here: [], full: [], begun: false, shown: 0, news: null, dots: [] });
+  Object.assign(yard, { hat: 0, dip: 0, push: 0, ceiling: view.ground });
 }
 
 /* ---------- the list of arrivals ---------- */
@@ -785,26 +881,48 @@ function fillRoom() {
 
 const portrait = ({ box, art }) => `<svg viewBox="${box}" aria-hidden="true">${art}</svg>`;
 
-function fillArrivals() {
-  const { menu, guests } = thicket.book;
+// Roughly when to expect somebody new, if anybody would come for what's here now.
+function forecast(strangers) {
+  const isNocturnal = ({ likes }) => likes == 'dark';
+  const willCome = strangers.filter((who) => isNocturnal(who) || (who.likes != 'quiet' && isTempted(who)));
+  if (!thicket.groves.length || !willCome.length) return '';
+  let due = Math.max(dueAt(), rightNow());
+  if (willCome.every(isNocturnal) && !isNight(due)) due = new Date(due).setHours(20, 0, 0, 0);
+  const wait = due - rightNow();
+  const midnight = new Date(rightNow()).setHours(24, 0, 0, 0);
+  let when = 'in a couple of days';
+  if (due < midnight + DAY) when = 'tomorrow';
+  if (due < midnight) when = new Date(due).getHours() < 18 ? 'later today' : 'this evening';
+  if (wait < HOUR) when = wait < HOUR / 10 ? 'any minute now' : 'within the hour';
+  return `Somebody new should turn up ${when}.`;
+}
+
+// The line under the menu: that, or a tip if what's out won't bring anybody.
+function menuNews(isFresh) {
+  const { guests, menu } = thicket.book;
+  if (nextOne() || yard.here.some(({ isNew }) => isNew)) return 'Somebody’s on their way.';
+  const strangers = VISITORS.filter(({ kind }) => !guests[kind]);
+  if (!strangers.length) return '';
+  const hasFans = strangers.some(({ likes }) => likes == menu);
+  const everybody = `Everybody who ${menu == 'nothing' ? 'comes for nothing' : `likes ${menu}`} has been.`;
+  if (!hasFans && menuTip()) return `${everybody} Try something else.`;
+  const when = forecast(strangers);
+  if (isFresh) return `Word will get round. ${when}`.trim();
+  return when || (hasFans ? '' : everybody);
+}
+
+function fillArrivals(isFresh = false) {
+  const { menu } = thicket.book;
   const been = met();
   const strangers = VISITORS.filter((one) => !been.includes(one));
-  const none = 'Nobody yet. Give it a moment.';
+  const none = 'Nobody yet. Word has to get round first.';
   const some = `${been.length} of ${VISITORS.length} so far, and not one litre of fuel.`;
   const all = `All ${VISITORS.length} of them, and not one litre of fuel.`;
   write('met', !been.length ? none : strangers.length ? some : all);
 
   $('menu').value = menu;
   fitMenu($('menu'));
-  const fans = VISITORS.filter(({ likes }) => likes == menu);
-  const tried = fans.every(({ kind }) => guests[kind]);
-  let news = '';
-  if (yard.coming.length) news = 'Somebody’s on their way.';
-  else if (tried && strangers.length) {
-    const who = menu == 'nothing' ? 'who comes for nothing' : `who likes ${menu}`;
-    news = `Everybody ${who} has been. ${menuTip() ? 'Try something else.' : ''}`.trim();
-  }
-  write('menu-news', news);
+  write('menu-news', menuNews(isFresh));
   fillRoom();
 
   $('been').innerHTML = been
@@ -841,9 +959,9 @@ $('menu').addEventListener('change', async () => {
   const oops = arrivals.querySelector('.oops');
   oops.textContent = '';
   try {
-    const saving = invite({ menu: value });
-    fillArrivals();
-    if (!$('menu-news').textContent) write('menu-news', 'Word will get round.');
+    const saving = keepBook(value);
+    yard.wait = Math.max(yard.wait, 6 + 6 * Math.random()); // it isn't a drive-through
+    fillArrivals(true);
     gather();
     await saving;
   } catch (error) {

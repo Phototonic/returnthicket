@@ -107,15 +107,18 @@ const thicket = {
 
 // The animals that have dropped in on your thicket. visitors.js looks after them.
 const yard = {
-  slot: '', // the day or night it was when somebody was last asked in
-  away: 0, // how many days you'd been gone when you opened your thicket
-  coming: [], // the kinds that are new and still have to get here, in order
+  slot: '', // the day or night it was a moment ago
+  away: 0, // how many days you'd been gone when you opened your thicket, until somebody new has come
+  extra: 0, // how many new ones may come right after that one, because of it
   unsaved: [], // the kinds that are new and still have to be saved by the store
   here: [], // the ones you can see. join() in visitors.js says what's in there
   full: [], // everybody who'd be here as well if there were room
+  out: new Map(), // the kinds that have gone off for a bit, and for how many seconds more
+  turns: new Map(), // and how often each kind has done that
   begun: false, // whether the first lot is in place. Whoever comes after that has to get here first
   shown: 0, // how far they've faded in
-  wait: 0, // seconds until the next new one comes
+  wait: 0, // seconds until it looks whether somebody new can come
+  stir: 0, // seconds until one of them goes off for a bit
   news: null, // something for one of them to say about what you've just done. See gossip() in visitors.js
 
   // what one of them thinks
@@ -125,6 +128,8 @@ const yard = {
   under: false, // whether it hangs below them instead of above
   last: null, // whose it was a moment ago, or null if it has only just come up
 
+  dip: 0, // how far the sign has gone down, because somebody has just landed on it
+  push: 0, // and how fast it's going, in pixels a second
   hat: 0, // how high whoever sits on the person's head is, in pixels
   ceiling: 0, // how low the ones in the sky can go, in pixels from the top
   dots: [], // the trail behind whoever is flying: x, y, and how much of its time is left, 1 to 0

@@ -218,6 +218,7 @@ function makeGL() {
     flowers.push(i % 2 ? far : -far, 0.13 + 0.12 * random(), i, random());
   }
   gfx.flowers = rows(Float32Array.from(flowers), [4]);
+  gfx.bed = flowers; // for whoever wants to land on one
 
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

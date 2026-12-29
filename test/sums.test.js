@@ -473,6 +473,39 @@ test('every animal has a story, a source for it, and somewhere to be', () => {
   }
 });
 
+test('every animal has what it needs to move', () => {
+  const { ACTS, HABITS, VISITORS } = new Function(
+    `${['tree.js', 'animals.js', 'moves.js']
+      .map((name) => site('js', name))
+      .join('')} return { ACTS, HABITS, VISITORS };`,
+  )();
+  for (const { name, moves, sits, acts = [], art, ...how } of VISITORS) {
+    const has = (part) => art.includes(`data-part="${part} `);
+    const isLand = ['head', 'sign', 'ground'].includes(sits);
+    assert.ok(art.includes('data-part='), `${name} is in parts`);
+    assert.equal(moves == 'fly', !!(how.flight && how.wings), `${name} only has wings if it flies`);
+    assert.equal(moves == 'walk', !!how.gait, `${name} only has a gait if it walks`);
+    assert.equal(isLand, acts.length > 0, `${name} does something while it sits there`);
+    for (const act of acts) assert.ok(ACTS[act], `${name}: ${act}`);
+    if (acts.some((act) => ['peck', 'feed'].includes(act))) assert.ok(how.reach, `how ${name} pecks`);
+    if (acts.includes('preen')) assert.ok(how.nape, `how ${name} preens`);
+    if (acts.some((act) => ['caw', 'cuckoo', 'clatter'].includes(act))) assert.ok(has('jaw'), name);
+    if (how.gait?.floor) assert.ok(art.includes('data-leg') && has('stride') && has('sit'), name);
+    if (how.wings) {
+      const { shoulders, long, sheets } = how.wings;
+      assert.equal(shoulders.length, 2, name);
+      const isSheet = ([above, below, shape]) =>
+        [above, below].every((one) => /^(#|none)/.test(one)) && shape;
+      assert.ok(long > 0 && sheets.every(isSheet), name);
+    }
+  }
+  for (const kind of Object.keys(HABITS))
+    assert.ok(
+      VISITORS.some((one) => one.kind == kind),
+      kind,
+    );
+});
+
 test('everything the page loads is its own, and the picture for links is there', () => {
   const html = site('index.html');
   const loaded = [

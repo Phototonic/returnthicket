@@ -414,7 +414,6 @@ async function water() {
     fillThicket(await store.care(thicket.email, grove.id, { water: localDay() }));
     if (waterings) return;
     mention(`Watered. ${grove.trees == 1 ? 'It likes' : 'They like'} you now. Here’s a flower.`);
-    invite({ after: 'flowers' }).catch(quietly);
   } catch (error) {
     if (!(error instanceof Trouble)) throw error;
     Object.assign(grove, { waterings, watered });
@@ -572,7 +571,7 @@ function placeThicket(dt, arrived) {
   if (still) thicket.tagged = 1;
   tag.style.opacity = thicket.tagged;
   tag.style.visibility = thicket.tagged > 0 ? '' : 'hidden';
-  const top = groundY(tagX) - 28 - tag.offsetHeight;
+  const top = groundY(tagX) - 28 - tag.offsetHeight + yard.dip;
   tag.style.transform = `translate(${tagX - wide}px,${top}px)`;
   thicket.sign = { left: tagX - wide, top, wide: 2 * wide };
 }

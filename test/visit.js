@@ -17,12 +17,12 @@ const arrive = (page) =>
 const say = (page, words) =>
   page.waitForFunction((words) => document.body.innerText.includes(words), words, { polling: 50 });
 
-// Until every animal that's new has got here and said its piece.
+// Until every animal that's new has got here and said its piece. Nobody goes off for a bit after that.
 const settle = (page) =>
   page.evaluate(() => {
-    const busy = () =>
-      yard.talker || yard.news || yard.coming.length || yard.here.some(({ trip }) => trip < 1);
-    for (let t = 0; t < 90 && (t < 1.5 || busy()); t += 1 / 20) tick(1 / 20);
+    yard.stir = Infinity;
+    const busy = () => yard.talker || yard.news || nextOne() || yard.here.some(({ trip }) => trip < 1);
+    for (let t = 0; t < 200 && (t < 1.5 || busy()); t += 1 / 20) tick(1 / 20);
     tick(1 / 20);
     render();
   });
@@ -54,7 +54,7 @@ async function comeBack(page, time) {
 }
 
 // Opens a thicket that has been growing for a while. Every grove can have its own years. Two animals
-// came today already, so nobody new turns up, unless "guests" says who came and how many days ago.
+// came just now, so nobody new turns up for hours, unless "guests" says who came and how many days ago.
 // "now" is the time to open it, and otherwise it's just always daytime.
 async function visit({
   groves,
@@ -89,6 +89,11 @@ async function visit({
   await page.click('#mine');
   await arrive(page);
   await step(page, 4);
+  // one of them is always late
+  await page.evaluate(() => {
+    for (let t = 0; t < 15 && yard.here.some(({ trip }) => trip < 1); t += 1 / 20) tick(1 / 20);
+    render();
+  });
   return page;
 }
 

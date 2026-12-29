@@ -33,6 +33,9 @@ const peek = (page) =>
     };
   });
 
+// Puts the clock forward, by hours.
+const wait = (page, hours) => page.evaluate((time) => later(time), hours * HOUR);
+
 const tap = (page, kind) =>
   page.evaluate((kind) => yard.here.find(({ who }) => who.kind == kind).button.click(), kind);
 
@@ -49,10 +52,19 @@ const everybody = async (page, days = 3) =>
   );
 
 describe('the visitors', { concurrency: 4 }, () => {
-  it('drop in one at a time, and a reload doesn’t bring somebody else', async () => {
-    const page = await visit({ groves: [{ years: 0.1 }], guests: {}, now: MORNING });
-    assert.equal((await peek(page)).company, '', 'nobody yet');
-    await step(page, 2);
+  it('take their time, and a reload doesn’t bring somebody else', async () => {
+    const page = await visit({ groves: [{}], guests: {}, now: MORNING });
+    await step(page, 60);
+    assert.equal((await peek(page)).company, '', 'nobody knows about it yet');
+    const news = async () => {
+      await page.click('#bowl');
+      const news = await page.textContent('#menu-news');
+      await page.keyboard.press('Escape');
+      return news;
+    };
+    assert.equal(await news(), 'Somebody new should turn up any minute now.');
+    await wait(page, 3 / 60);
+    await step(page, 7);
     let now = await peek(page);
     assert.equal(now.company, '1 arrival so far');
     assert.deepEqual([now.been, now.here], [['pigeon'], ['pigeon']], 'it’s always a pigeon first');
@@ -63,25 +75,36 @@ describe('the visitors', { concurrency: 4 }, () => {
     now = await peek(page);
     assert.equal(now.thought, null, 'it goes away by itself');
     assert.ok(now.water);
+    assert.match(await news(), /^Somebody new should turn up (later today|this evening)\.$/);
 
-    // the second one doesn't make you wait a day
-    const again = async (time) => {
-      await comeBack(page, time);
+    // flowers don't bring anybody sooner, and neither does something else to eat
+    await page.click('#water');
+    await say(page, 'Here’s a flower');
+    await page.evaluate(() => {
+      $('menu').value = 'fruit';
+      $('menu').dispatchEvent(new Event('change'));
+    });
+    await step(page, 60);
+    assert.deepEqual((await peek(page)).been, ['pigeon']);
+
+    const again = async (hours) => {
+      await comeBack(page, hours * HOUR);
       return peek(page);
     };
-    const { been } = await again(HOUR);
+    assert.deepEqual((await again(4)).been, ['pigeon']);
+    const { been } = await again(9);
     assert.equal(been.length, 2);
-    now = await again(2 * HOUR);
-    assert.deepEqual(now.been, been);
+    now = await again(10);
+    assert.deepEqual(now.been, been, 'the same one');
     assert.deepEqual(now.here.toSorted(), been.toSorted());
-    now = await again(DAY);
+    now = await again(9 + 24);
     assert.equal(now.been.length, 3);
     assert.deepEqual(now.been.slice(0, 2), been);
     assert.equal(now.company, '3 arrivals so far');
     await page.done();
   });
 
-  it('can all be met with one tree, and none of them is ever taken off the list', async () => {
+  it('can all be met with one tree, but not in a hurry, and nobody is ever taken off the list', async () => {
     const page = await visit({ groves: [{ waterings: 1 }], guests: {}, now: MORNING });
     // looks in every morning and every night, puts out something else every day, and has a week off now
     // and then
@@ -93,21 +116,27 @@ describe('the visitors', { concurrency: 4 }, () => {
         leaveThicket();
         later(HOUR * 12 + (i % 2 == 0 && day % 7 == 6 ? 7 * DAY : 0));
         await visitThicket();
+        const { away } = yard;
         if (i % 2 == 0) {
           $('menu').value = menus[day % 4];
           $('menu').dispatchEvent(new Event('change'));
         }
-        tick(1 / 20);
+        for (let j = 0; j < 900 && (yard.shown < 1 || nextOne()); j++) {
+          yard.wait = 0;
+          hush();
+          tick(1 / 20);
+        }
         const { menu, guests } = thicket.book;
         const [been, when] = [Object.keys(guests), Object.values(guests)];
-        diary.push({ been, when, menu, dark: isNight(), away: yard.away, day: Date.now() / DAY });
+        diary.push({ been, when, menu, dark: isNight(), away, day: Date.now() / DAY });
         await asked; // the store has it now
       }
       return diary;
     });
     const last = diary.at(-1);
     assert.equal(last.been.length, 24);
-    assert.ok(last.day - diary[0].day < 90, `it takes ${Math.round(last.day - diary[0].day)} days`);
+    const days = Math.round(last.day - diary[0].day);
+    assert.ok(days > 28 && days < 90, `it takes ${days} days`);
 
     const likes = await page.evaluate(() => Object.fromEntries(VISITORS.map((who) => [who.kind, who.likes])));
     diary.slice(1).forEach(({ been, when, menu, dark, away }, i) => {
@@ -116,15 +145,16 @@ describe('the visitors', { concurrency: 4 }, () => {
       before.when.forEach((time, j) => assert.ok(Math.abs(when[j] - time) < 6e4, 'it keeps the first date'));
       const fresh = been.slice(before.been.length);
       assert.ok(fresh.length <= (away >= 5 ? 2 : 1), `${fresh} after ${away} days`);
+      assert.ok(fresh.filter((kind) => likes[kind] == 'quiet').length <= 1, 'one shy one at a time');
       for (const kind of fresh) {
         const why = likes[kind];
-        const fits =
-          { dark, quiet: away >= 5, flowers: true, anything: true }[why] ?? [menu, before.menu].includes(why);
-        assert.ok(
-          fits,
-          `${kind} came for ${why}, with ${before.menu} and then ${menu} out, dark: ${dark}, after ${away} days`,
-        );
+        const fits = { dark, quiet: away >= 5, flowers: true, anything: true }[why] ?? menu == why;
+        assert.ok(fits, `${kind} came for ${why}, with ${menu} out, dark: ${dark}, after ${away} days`);
       }
+      if (!fresh.length || !before.when.length || away >= 5) return;
+      const hours = (when.at(-1) - Math.max(...before.when)) / HOUR;
+      const least = 0.75 * (5 + 1.9 * before.when.length);
+      assert.ok(hours >= least, `number ${when.length} came after ${hours.toFixed(1)} hours`);
     });
     await page.done();
   });
@@ -212,7 +242,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     // somebody came today, so this takes until tomorrow
     await page.click('#bowl');
     await page.selectOption('#menu', 'nothing');
-    assert.equal(await news(), 'Word will get round.');
+    assert.equal(await news(), 'Word will get round. Somebody new should turn up tomorrow.');
     await page.click('#arrivals .shut');
     await step(page, 0.1);
     assert.equal((await peek(page)).bowl, 'An empty bowl');
@@ -225,19 +255,12 @@ describe('the visitors', { concurrency: 4 }, () => {
     await page.done();
   });
 
-  it('come for the flowers as soon as there are any', async () => {
-    const page = await visit({ groves: [{ years: 0.1 }], guests: { pigeon: 0 }, now: MORNING });
-    await settle(page);
-    // the second one was free to come straight away, so this is the third
-    await page.evaluate((time) => {
-      later(time);
-      const { guests } = thicket.book;
-      for (const { kind, likes } of VISITORS)
-        if (['seeds', 'anything'].includes(likes)) guests[kind] ??= Date.now() - DAY;
-    }, DAY);
+  it('come for the flowers once there are any', async () => {
+    const guests = Object.fromEntries(fans('seeds', 'anything').map((kind, i) => [kind, i + 1]));
+    const page = await visit({ groves: [{ years: 0.1 }], guests, now: MORNING });
     await settle(page);
     const before = (await peek(page)).been;
-    assert.ok(await page.isVisible('#water'));
+    assert.equal(before.length, Object.keys(guests).length, 'there’s nothing here for anybody else');
     await page.click('#water');
     await say(page, 'Here’s a flower');
     await settle(page);
@@ -246,6 +269,150 @@ describe('the visitors', { concurrency: 4 }, () => {
     assert.ok(fans('flowers').includes(fresh[0]), `${fresh} came for the flowers`);
     await page.done();
   });
+
+  it('say roughly when to expect the next one', async () => {
+    const page = await visit({ groves: [{ years: 0.1 }], now: MORNING });
+    const said = await page.evaluate(() => {
+      const said = {};
+      const tell = () => menuNews().match(/^Somebody new should turn up (.*)\.$/)?.[1];
+      for (const hours of [0.05, 0.5, 5, 9, 20, 50]) {
+        dueAt = () => rightNow() + hours * HOUR;
+        said[hours] = tell();
+      }
+      // if only the ones who wait until dark are left, it takes at least until then
+      for (const { kind, likes } of VISITORS) if (likes != 'dark') thicket.book.guests[kind] ??= rightNow();
+      dueAt = () => rightNow() + 2 * HOUR;
+      said.dark = tell();
+      dueAt = () => rightNow() - 30 * HOUR;
+      said.late = tell();
+      return said;
+    });
+    assert.deepEqual(said, {
+      0.05: 'any minute now',
+      0.5: 'within the hour',
+      5: 'later today',
+      9: 'this evening',
+      20: 'tomorrow',
+      50: 'in a couple of days',
+      dark: 'this evening',
+      late: 'this evening',
+    });
+    await page.done();
+  });
+
+  it('go off for a bit now and then, so somebody else gets a turn', async () => {
+    const guests = { pigeon: 3, jay: 4, crow: 5, goose: 6 };
+    const page = await visit({ groves: [{ years: 0.1 }], guests, now: MORNING });
+    const turn = () =>
+      page.evaluate(() => {
+        const run = (seconds) => {
+          for (let t = 0; t < seconds; t += 1 / 20) tick(1 / 20);
+        };
+        const names = () => yard.here.filter(({ leaving }) => !leaving).map(({ who }) => who.kind);
+        yard.wait = Infinity; // nobody new for now
+        run(10);
+        const before = names();
+        yard.stir = 0;
+        run(0.1);
+        const gone = yard.here.filter(({ leaving }) => leaving).map(({ who }) => who.kind);
+        yard.stir = Infinity;
+        run(35);
+        return { before, gone, after: names(), all: yard.here.length };
+      });
+    const seen = new Set();
+    for (let i = 0; i < 4; i++) {
+      const { before, gone, after, all } = await turn();
+      assert.equal(before.length, 2);
+      assert.equal(gone.length, 1, 'one at a time');
+      assert.ok(before.includes(gone[0]) && !after.includes(gone[0]), `the ${gone[0]} let somebody else sit`);
+      assert.deepEqual([after.length, all], [2, 2]);
+      for (const kind of [...before, ...after]) seen.add(kind);
+    }
+    assert.equal(seen.size, 4, 'everybody gets a turn');
+    await page.done();
+  });
+
+  for (const [name, canFly] of [
+    ['flap their wings, and put them away when they land', true],
+    ['walk, hop or crawl if they can’t fly', false],
+  ])
+    it(name, async () => {
+      const page = await visit({ groves: [{ waterings: 4, trees: 5 }], now: MORNING });
+      const problems = await page.evaluate((canFly) => {
+        const found = new Set();
+        const frame = 1 / 30;
+        // every part back where it was drawn, and the wings put away
+        const isWhole = ({ rig }) =>
+          rig.wings.every(({ gone }) => gone) &&
+          rig.parts.every(({ one, name, gone }) => {
+            const { a, b, c, d, e, f } = one.transform.baseVal.consolidate()?.matrix ?? new DOMMatrix();
+            const off = [a - 1, b, c, d - 1, e, f].reduce((sum, n) => sum + Math.abs(n), 0);
+            return gone ? name in EXTRAS : off < 0.1;
+          });
+        for (const who of VISITORS.filter(({ moves }) => (moves == 'fly') == canFly)) {
+          const { kind, sits, acts = [] } = who;
+          isNight = () => who.likes == 'dark';
+          thicket.book.guests = { [kind]: rightNow() - DAY };
+          closeYard();
+          openYard();
+          Object.assign(yard, { slot: slotOf(rightNow()), stir: Infinity, wait: Infinity });
+          setLight();
+          for (let i = 0; i < 200 && yard.shown < 1; i++) tick(frame);
+          const [guest] = yard.here;
+          const { button, rig } = guest;
+          // runs until something is true, has a close look at every frame, and counts the poses
+          const watch = (what, most, isDone) => {
+            const poses = new Set();
+            let last = null;
+            for (let time = 0; time < most && !isDone(); time += frame) {
+              tick(frame);
+              const { x, y } = guest;
+              if (last && Math.hypot(x - last.x, y - last.y) > 90) found.add(`the ${kind} jumps: ${what}`);
+              last = { x, y };
+              const drawing = button.innerHTML;
+              if (/NaN|undefined|Infinity/.test(drawing)) found.add(`the ${kind} falls apart: ${what}`);
+              poses.add(drawing);
+            }
+            if (!isDone()) found.add(`the ${kind} takes too long: ${what}`);
+            return poses.size;
+          };
+          // the owl breathes, so it's never quite as it was drawn
+          const canCheck = canFly && !FLOATING.includes(sits) && kind != 'owl';
+          const checkRest = (what) => {
+            guest.rest = Infinity;
+            do tick(frame);
+            while (blinkAt(guest.clock) > 1e-6);
+            if (canCheck && !isWhole(guest)) found.add(`the ${kind} isn’t itself again: ${what}`);
+          };
+
+          if (kind == 'snail') guest.trip = 1; // it was there all along
+          let flaps = 0;
+          const poses = watch('coming', 16, () => {
+            flaps += rig.wings.some(({ gone }) => !gone);
+            return guest.trip >= 1;
+          });
+          if (poses < 25 && kind != 'snail') found.add(`the ${kind} gets dragged in: ${poses} poses`);
+          if (canFly && flaps < 40) found.add(`the ${kind} hardly uses its wings: ${flaps} times`);
+          guest.rest = Infinity;
+          let left = 3 / frame;
+          watch('sitting down', 9, () => left-- <= 0);
+          checkRest('here');
+          for (const act of new Set(acts)) {
+            Object.assign(guest, { act, done: 0 });
+            if (watch(act, 6, () => !guest.act) < 5) found.add(`the ${kind} does nothing: ${act}`);
+            checkRest(act);
+          }
+          yard.out.set(kind, Infinity);
+          gather();
+          watch('leaving', 16, () => !yard.here.length);
+          const isOff = guest.x < 0 || guest.x > innerWidth || guest.y < 0;
+          if (!isOff && button.style.opacity > 0.1) found.add(`the ${kind} vanishes in plain sight`);
+        }
+        return [...found];
+      }, canFly);
+      assert.deepEqual(problems, []);
+      await page.done();
+    });
 
   it('have more room the more trees there are, but nobody makes you plant any', async () => {
     const rooms = [
@@ -411,7 +578,9 @@ describe('the visitors', { concurrency: 4 }, () => {
   });
 
   it('come out at night, when it gets dark', async () => {
-    const guests = { owl: 4, toad: 3, pigeon: 2, jay: 1 };
+    // everybody who'd come for what's here has been, except for the ones who wait until dark
+    const regulars = fans('seeds', 'anything').map((kind, i) => [kind, i + 1]);
+    const guests = { owl: 9, toad: 8, ...Object.fromEntries(regulars) };
     const evening = MORNING + 9.99 * HOUR; // just before eight
     const page = await visit({ groves: [{ trees: 5 }], guests, now: evening });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
@@ -421,8 +590,9 @@ describe('the visitors', { concurrency: 4 }, () => {
     assert.equal(now.dark, false);
     assert.ok(!now.here.includes('owl') && !now.here.includes('toad'));
     const before = now.been;
+    assert.equal(before.length, Object.keys(guests).length);
 
-    await page.evaluate((time) => later(time), 0.02 * HOUR);
+    await wait(page, 0.02);
     await settle(page);
     now = await peek(page);
     assert.equal(now.dark, true);
@@ -440,7 +610,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     await step(page, 3);
     assert.equal((await peek(page)).dark, true);
 
-    await page.evaluate((time) => later(time), 10 * HOUR);
+    await wait(page, 10);
     await settle(page);
     now = await peek(page);
     assert.equal(now.dark, false, 'it’s six o’clock');
@@ -479,14 +649,13 @@ describe('the visitors', { concurrency: 4 }, () => {
     const guests = { swift: 0, monarch: 2, pigeon: 1 };
     const groves = [{ trees: 2, waterings: 1 }];
     const page = await visit({ groves, guests, now: MORNING, reducedMotion: 'reduce' });
-    const places = () =>
-      page.evaluate(() => yard.here.map(({ button, svg }) => button.style.transform + svg.style.transform));
-    const before = await places();
+    const looks = () => page.evaluate(() => yard.here.map(({ button }) => button.outerHTML));
+    const before = await looks();
     assert.equal(before.length, 3);
+    await page.evaluate(() => (yard.stir = 0));
     await step(page, 5);
-    assert.deepEqual(await places(), before);
+    assert.deepEqual(await looks(), before, 'nobody moves a feather, or goes anywhere');
     assert.equal(await page.evaluate(() => yard.dots.length), 0);
-    assert.equal(await page.$eval('#visitors .wing', (wing) => getComputedStyle(wing).animationName), 'none');
 
     await page.focus('#sun');
     const reached = [];
@@ -554,9 +723,10 @@ describe('the visitors', { concurrency: 4 }, () => {
           thicket.book.guests = Object.fromEntries(kinds.map((kind, i) => [kind, rightNow() - i * DAY]));
           closeYard();
           openYard();
-          yard.slot = slotOf(rightNow());
+          Object.assign(yard, { slot: slotOf(rightNow()), stir: Infinity, wait: Infinity });
           setLight();
           wait(1);
+          for (let i = 0; i < 16 && yard.here.some(({ trip }) => trip < 1); i++) wait(1);
           fillCompany();
         };
 
@@ -570,6 +740,14 @@ describe('the visitors', { concurrency: 4 }, () => {
             );
             continue;
           }
+          // whoever is always on the move has to stay in view
+          if (FLOATING.includes(sits))
+            for (let i = 0; i < 80; i++) {
+              wait(0.25);
+              const { top, left, right, bottom } = box(guest.button);
+              if (left < -1 || right > innerWidth + 1 || top < words() - 1 || bottom > view.ground + 1)
+                found.add(`the ${kind} wanders off: ${[left, top, right, bottom].map(Math.round)}`);
+            }
           guest.remarks = 0;
           for (let i = 0; i < 3; i++) {
             think(guest);

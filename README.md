@@ -85,18 +85,19 @@ The hill opens in the season you're really having. Tapping the sun still changes
 
 ### Arrivals
 
-![A small tree on a hill in the evening sun. A pigeon stands on the person's head, a jay and a snail on the sign, and a swift flies past with a dotted line behind it. Next to a bowl of seeds, a bar-tailed godwit is thinking: "Alaska to Tasmania. Eleven days, no stops. How was your legroom?"](docs/visitors.jpg)
+![A small tree on a hill in the evening sun. A pigeon stands on the person's head, a jay is landing on the sign next to a snail, and a swift flies past with a dotted line behind it. Next to a bowl of seeds, a bar-tailed godwit is thinking: "Alaska to Tasmania. Eleven days, no stops. How was your legroom?"](docs/visitors.jpg)
 
 There are 24 animals to meet, and they all get about without burning any fuel. They sit around, and if you tap them they tell you what they think.
 
-- **Somebody new can turn up once a day and once a night.** The line under the title opens a list of who has been. The others are only an outline and a hint.
-- **You choose what to put out for them**: seeds, fruit, water or nothing. That decides who comes, and so do flowers, the dark and how long you've been away.
+- **They take their time.** The first one finds a new thicket in three minutes. The second takes about seven hours, the tenth a day and the last one two, so meeting everybody takes a month or two. The line under the title opens a list of who has been. The others are only an outline and a hint.
+- **You choose what to put out for them**: seeds, fruit, water or nothing. That decides who comes next, but not how soon. Flowers, the dark and how long you've been away matter too.
+- **They move like themselves.** Birds flap, glide, brake and fold their wings away, and the hummingbird's are a blur. The cat walks in on four legs, and the penguin does part of it on its belly. While they're here they blink, peck and preen, and now and then one goes off for a bit so that somebody else gets a turn. If your device asks for less motion, they just sit there.
 - **One tree is enough to meet them all.** More trees only means more of them at once, from two with a single tree to six with 25, or four on a phone. Some of them do have opinions about how many trees you have.
 - **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.
 
 The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke. In the thicket it gets dark at eight in the evening and light at six in the morning, by your own clock.
 
-To add an animal, put it in `VISITORS` in `public/js/animals.js` and in `GUESTS` in `server/worker.mjs`. The tests check that it's complete.
+To add an animal, put it in `VISITORS` in `public/js/animals.js`, which explains everything it needs, and in `GUESTS` in `server/worker.mjs`. The tests check that it's complete, and watch it move.
 
 ### What it keeps
 
@@ -186,6 +187,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/tree.js` | The sums, and growing a tree from a doodle |
 | `public/js/hours.js` | The hours and the seasons real trees keep |
 | `public/js/animals.js` | The animals: what they look like, what they say, and where their story is from |
+| `public/js/moves.js` | How they move: wings, legs, and what they get up to while they sit there |
 | `public/js/state.js` | What the page is doing right now |
 | `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
 | `public/js/scene.js` | Colours, and putting the scene together |
@@ -228,7 +230,7 @@ npm test
 - `test/sums.test.js` checks the sums and grows a lot of odd drawings.
 - `test/page.test.js` opens the page in Chromium and tries every control. Other browsers aren't covered.
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
-- `test/visitors.test.js` meets every animal, on all sorts of screens, and checks that nobody minds being ignored.
+- `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 
 The thicket and server ones run the real server code on a throwaway database.

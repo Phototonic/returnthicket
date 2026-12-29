@@ -47,6 +47,20 @@ async function plant(page, { trees = 5, email, tab = true } = {}) {
   await arrive(page);
 }
 
+// Has the next animal turn up right now. That takes hours, and the server has a clock of its own.
+const bring = (page) =>
+  page.evaluate(async () => {
+    const [count, usual] = [() => Object.keys(thicket.book.guests).length, dueAt];
+    const before = count();
+    dueAt = () => 0;
+    for (let i = 0; i < 400 && count() == before; i++) {
+      yard.wait = 0;
+      tick(1 / 20);
+    }
+    dueAt = usual;
+    await asked; // the store has it now
+  });
+
 const setYears = (page, value) =>
   page.$eval(
     '#years',
@@ -107,7 +121,6 @@ for (const [kept, where] of [
       const page = await start();
       await plant(page, { email: 'two@example.com', tab: false });
       await step(page, 7);
-      await settle(page); // the first animal has something to say first
       assert.ok((await peek(page)).thirsty);
       await page.click('#water');
       await say(page, 'They like you now');
@@ -229,14 +242,20 @@ for (const [kept, where] of [
         const { guests, menu } = await page.evaluate(() => thicket.book);
         return [Object.keys(guests).toSorted(), menu];
       };
+      assert.deepEqual(await book(), [[], 'seeds'], 'nobody knows about it yet');
+      await bring(page);
       assert.deepEqual(await book(), [['pigeon'], 'seeds']);
+      await settle(page);
       await page.click('#guests');
       const saved = page.waitForFunction(() => asked.then(() => true), null, { polling: 50 });
       await page.selectOption('#menu', 'water');
-      const [kinds] = await book();
-      assert.equal(kinds.length, 2, 'the second one comes for that');
       await saved;
       await page.click('#arrivals .shut');
+      await settle(page);
+      assert.deepEqual(await book(), [['pigeon'], 'water'], 'that doesn’t bring anybody sooner');
+      await bring(page);
+      const [kinds] = await book();
+      assert.equal(kinds.length, 2);
 
       // in another tab, and after logging out and in again
       await page.reload();
@@ -264,7 +283,7 @@ for (const [kept, where] of [
       await page.waitForFunction(() => thicket.groves.length == 1, null, { polling: 50 });
       await page.keyboard.press('Escape');
       await step(page, 4);
-      await settle(page);
+      await bring(page);
       assert.deepEqual(await book(), [['pigeon'], 'seeds'], 'and it’s a pigeon again');
       await page.done();
     });
