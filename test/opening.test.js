@@ -285,6 +285,24 @@ describe('the opening', { concurrency: 3 }, () => {
     await page.done();
   });
 
+  it('lets the name go from wherever it is when your thicket is there', async () => {
+    const { page, answer } = await owner('gus@example.com', {
+      hash: '#thicket',
+      fades: true,
+      prepare: holdStill,
+    });
+    const name = () => page.evaluate(() => getComputedStyle($('logo')).opacity);
+    const was = await name();
+    // it was on its way in, but not any more
+    await page.evaluate(() => {
+      const coming = $('logo').getAnimations();
+      return Promise.all(coming.filter((one) => one.animationName).map((one) => one.finished));
+    });
+    assert.equal(await name(), was);
+    answer();
+    await page.done();
+  });
+
   it('has a place for everything on a phone, so nothing moves when the rest is there', async () => {
     const { page, answer } = await owner('fay@example.com', {
       hash: '#thicket',

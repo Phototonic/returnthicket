@@ -123,8 +123,9 @@ function takeOver() {
 
 function sayGoodbye(...waits) {
   const fades = [$('logo'), $('sprout')].map((one, i) => {
+    const { opacity } = getComputedStyle(one); // on the way to your thicket the name may only just be coming in
     const how = { duration: 500, delay: 1000 * waits[i], easing: 'ease-in-out', fill: 'forwards' };
-    return one.animate({ opacity: 0 }, how).finished;
+    return one.animate({ opacity: [opacity, 0] }, how).finished;
   });
   Promise.all(fades).then(() => $('hello')?.remove());
 }
