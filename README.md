@@ -1,6 +1,6 @@
 # Return Thicket
 
-Doodle a tree, see when it pays off your flight.
+Doodle a tree, see when it pays off your flight: [returnthicket.com](https://returnthicket.com)
 
 A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a return flight, 10,000 km of driving or a year of living. Flights can go between any two of about 4,200 cities, including two in the same country.
 
@@ -125,7 +125,9 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 
 Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
 
-The server doesn't listen to other websites. From one address it takes 60 requests a minute, and up to 12 lots of trees.
+All of it is stored in the EU, and the server runs there too. Cloudflare is an American company though, so that doesn't put it entirely out of reach of American law. The better protection is how little there is.
+
+The server doesn't listen to other websites. From one address it takes about 60 requests a minute, and about 12 lots of trees. Cloudflare only counts that roughly, so on the real site there's a stricter rule in front of it: whoever asks more than 20 times in 10 seconds has to wait for 10 seconds.
 
 ## Private jets
 
@@ -232,16 +234,25 @@ The rows with a year in them will go out of date, and so will the private jets. 
 
 ## Putting it online
 
-It isn't online yet. It's made for [Cloudflare's free plan](https://developers.cloudflare.com/workers/platform/limits/), which hands out the page for nothing and allows 100,000 requests a day to the server. When it's time:
+It's online at [returnthicket.com](https://returnthicket.com). It's made for [Cloudflare's free plan](https://developers.cloudflare.com/workers/platform/limits/), which hands out the page for nothing and allows 100,000 requests a day to the server.
+
+To put a change online, do `npm install` and `npx cf auth login` once, and then `npx cf deploy` every time. The database and its key stay as they are. The first time, it warns you that the site was last updated "via the script API". That's how it got there, so say yes.
+
+To set it up from scratch:
 
 1. `npx cf auth login`
-2. Make a file outside this folder with one line in it: `EMAIL_KEY=` and then a long random password. Emails get scrambled with it, so keep it safe and never change it. With another key, nobody can find their trees anymore.
-3. `npx cf deploy --secrets-file <that file>` puts it online at a test address and makes the database.
-4. `npx cf d1 list` shows the database's ID. `npx cf d1 migrations apply <that ID> --dir server/migrations` makes the tables.
-5. If all is well, add `domains: ['your.domain']` under `name` in `cloudflare.config.ts` and do step 3 again.
-6. In Cloudflare's dashboard, turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, whoever ends up on the `http` address can't share a picture.
+2. `npx cf d1 create --name return-thicket --jurisdiction eu` makes the database and shows its ID. It's locked to the EU, which can only be done now and not later.
+3. `npx cf d1 migrations apply <that ID> --dir server/migrations` makes the tables.
+4. Make a file outside this folder with one line in it: `EMAIL_KEY=` and then a long random password with only letters and numbers. Emails get scrambled with it, so keep it safe and never change it. With another key, nobody can find their trees anymore.
+5. Put your own domain under `domains` in `cloudflare.config.ts`. Then `npx cf deploy --secrets-file <that file>` puts it online.
+
+The rest is in Cloudflare's dashboard:
+
+6. Turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, whoever ends up on the `http` address can't share a picture.
 7. To make `www` work too, add a proxied `AAAA` record for it that points to `100::`, and [a rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/) that sends everybody to the address without it.
-8. Google finds the page by itself. It's quicker if you hand in `sitemap.xml` at [Search Console](https://search.google.com/search-console).
+8. Add a [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/) for every path that starts with `/api/`: after 20 requests in 10 seconds from one IP, block for 10 seconds. Have it answer with status 429 and the JSON `{"error":"Easy there. Try again in a minute."}`, because that's what the page can read.
+9. Turn off [Web Analytics](https://developers.cloudflare.com/speed/observatory/rum-beacon/) for the domain. Cloudflare slips its own measuring script into the page otherwise.
+10. Google finds the page by itself. It's quicker if you hand in `sitemap.xml` at [Search Console](https://search.google.com/search-console).
 
 Some lines need the full address, so they only work at returnthicket.com. They're at the top of `public/index.html` and `public/how-many-trees.html`, in `public/robots.txt` and `public/sitemap.xml`, and `SITE` in `public/js/share.js`. If it moves in somewhere else, change them all.
 

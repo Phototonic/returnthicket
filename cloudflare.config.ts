@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
         DB: bindings.d1({ name: 'return-thicket', id: local ? LOCAL : undefined }),
         // What emails get scrambled with. The real one is only ever in Cloudflare's settings.
         EMAIL_KEY: local ? bindings.text('not a secret') : bindings.secret(),
-        // How often everybody can ask for something in a minute, and how often they can plant something.
+        // Roughly how often everybody can ask for something in a minute, and how often they can plant something.
         LIMIT: bindings.rateLimit({ namespace: '7001', simple: { limit: 60, period: 60 } }),
         PLANTING: bindings.rateLimit({ namespace: '7002', simple: { limit: 12, period: 60 } }),
       },

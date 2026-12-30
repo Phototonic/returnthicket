@@ -93,8 +93,9 @@ function checkOrigin(request) {
     throw new Trouble('Only the page itself can do that.', 403);
 }
 
-// Stops people from trying out thousands of emails. Planting takes up room, so that has a tighter limit of
-// its own.
+// Slows down whoever is trying out thousands of emails. Planting takes up room, so that has a tighter limit
+// of its own. Cloudflare only counts these roughly. On the real site there's a stricter rule in front of the
+// server, and the README has it under "Putting it online".
 async function slowDown(request, env, what) {
   const limit = what == 'plant' ? env.PLANTING : env.LIMIT;
   const address = request.headers.get('CF-Connecting-IP');
