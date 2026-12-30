@@ -308,8 +308,8 @@ describe('the visitors', { concurrency: 4 }, () => {
       9: 'this evening',
       20: 'tomorrow',
       50: 'in a couple of days',
-      dark: 'this evening',
-      late: 'this evening',
+      dark: 'once it’s dark',
+      late: 'once it’s dark',
     });
     await page.done();
   });
@@ -542,6 +542,11 @@ describe('the visitors', { concurrency: 4 }, () => {
     await settle(page);
     assert.deepEqual(await fly('Reykjavik'), ['Another one?', 'We’ll need a bigger thicket.', 'Plant more']);
     await settle(page);
+    await page.evaluate(() => (thicket.trip.oneWay = true));
+    assert.deepEqual(await fly('Lima'), ['One way?', 'Was it something we said?', 'Plant more']);
+    await settle(page);
+    assert.deepEqual((await fly('Cusco'))[0], 'Another one?', 'the joke is over');
+    await settle(page);
     const now = await peek(page);
     assert.deepEqual([now.thought, now.card], [null, undefined], 'and leave it at that');
     await page.done();
@@ -591,11 +596,11 @@ describe('the visitors', { concurrency: 4 }, () => {
     await page.done();
   });
 
-  it('come out at night, when it gets dark', async () => {
+  it('come out at night, when the sun is down', async () => {
     // everybody who'd come for what's here has been, except for the ones who wait until dark
     const regulars = fans('seeds', 'anything').map((kind, i) => [kind, i + 1]);
     const guests = { owl: 9, toad: 8, ...Object.fromEntries(regulars) };
-    const evening = MORNING + 9.99 * HOUR; // just before eight
+    const evening = Date.parse('2027-03-01T17:42:30Z'); // a last bit of sun
     const page = await visit({ groves: [{ trees: 5 }], guests, now: evening });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     await settle(page);
@@ -624,13 +629,41 @@ describe('the visitors', { concurrency: 4 }, () => {
     await step(page, 3);
     assert.equal((await peek(page)).dark, true);
 
-    await wait(page, 10);
+    await wait(page, 13.2);
     await settle(page);
     now = await peek(page);
-    assert.equal(now.dark, false, 'it’s six o’clock');
+    assert.equal(now.dark, false, 'it’s five to seven');
     assert.equal(await scheme(), 'light');
     const nocturnal = fans('dark');
     assert.deepEqual(now.here.filter((kind) => nocturnal.includes(kind)), []); // prettier-ignore
+    await page.done();
+  });
+
+  it('have a new day every day in the far north, even if the sun never sets', async () => {
+    const guests = Object.fromEntries(
+      VISITORS.filter(({ likes }) => likes != 'dark').map(({ kind }) => [kind, 9]),
+    );
+    const page = await visit({
+      groves: [{ trees: 9 }],
+      guests,
+      now: Date.parse('2027-06-20T10:00Z'),
+      timezoneId: 'Arctic/Longyearbyen',
+    });
+    await settle(page);
+    assert.equal((await peek(page)).dark, false);
+    await page.click('#bowl');
+    assert.equal(
+      await page.textContent('#menu-news'),
+      'Somebody new should turn up once the nights are back.',
+    );
+    await page.keyboard.press('Escape');
+    const slots = await page.evaluate((HOUR) => {
+      const slots = [];
+      for (let i = 0; i < 48; i++) slots.push(slotOf(rightNow() + i * HOUR));
+      return slots;
+    }, HOUR);
+    assert.equal(new Set(slots).size, 3, 'it starts at midnight by the sun');
+    assert.ok(slots.every((slot) => slot.startsWith('day')));
     await page.done();
   });
 

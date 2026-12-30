@@ -16,6 +16,7 @@ const state = {
   what: 'fly', // what has to be soaked up: fly, drive, live or jets
   from: null, // the two ends of the flight, as cities from places.js
   to: null,
+  oneWay: false, // or it's there and back
   seat: 'economy', // or premium, business or first
 
   // the drawing
@@ -30,6 +31,7 @@ const state = {
   tree: null,
   planted: 0, // how many there have been, which gives each one its own number
   growth: 1, // share of its growing life so far, 0 to 1
+  risen: 1, // how far a tree that was here before has come back up, 0 to 1. See opening.js
   pause: 0, // seconds until it starts
   extra: 0, // how many copies are showing
   years: 0, // for the jets: how far ahead the date on the screen is, which races to the answer
@@ -60,6 +62,8 @@ const state = {
 // The other view: the trees you've really planted, as they are now. thicket.js looks after it.
 const thicket = {
   open: false,
+  filled: false, // whether it's known what's in there
+  waiting: false, // whether it's open and still finding that out
   email: '', // who's logged in
   ahead: 0, // how far the server's clock is ahead of this one, in milliseconds
 
@@ -77,7 +81,7 @@ const thicket = {
   book: { menu: 'seeds', seen: '', guests: {} }, // which animals have been. See newBook() in store.js
   payday: Infinity, // when the tab is paid off, like workNow() in thicket.js, or Infinity if it never is
   leeway: 0, // how many years sooner or later that could be
-  trip: { from: null, to: null, seat: null }, // the next flight for the tab
+  trip: { from: null, to: null, oneWay: null, seat: null }, // the next flight for the tab
   chosen: 0, // the grove in the middle
   at: 0, // the same, but on its way there, so 1.5 is halfway from the second to the third
   held: null, // the finger or mouse that's pulling the trees along
@@ -86,7 +90,6 @@ const thicket = {
   look: 0, // how many years ahead it's showing
   goal: 0, // and how many the slider is asking for
   rewind: null, // running back from a full-grown tree to today: how far through, and from how many years
-  blow: 1, // while the tree from the other view blows away, 0 to 1
 
   // the scene
   metres: 16.3, // how much fits between the ground and the words
@@ -120,6 +123,7 @@ const yard = {
   wait: 0, // seconds until it looks whether somebody new can come
   stir: 0, // seconds until one of them goes off for a bit
   news: null, // something for one of them to say about what you've just done. See gossip() in visitors.js
+  hurt: false, // whether they've asked about a one-way flight yet
 
   // what one of them thinks
   talker: null, // who it is

@@ -179,6 +179,16 @@ for (const [kept, where] of [
       assert.equal(await page.inputValue('#tab-seat'), 'economy');
       const button = await page.textContent('#put-on');
       assert.match(button, /^Put \d+ kg on the tab$/);
+      const weight = async () => +(await page.textContent('#put-on')).match(/\d+/)[0];
+      const both = await weight();
+      await page.selectOption('#tab-way', 'one-way');
+      assert.ok(Math.abs((await weight()) * 2 - both) < 2, 'one way is half of it');
+      await page.click('#put-on');
+      await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
+      assert.deepEqual(await flights(page), ['Vancouver to Calgary, one way', 'London to New York']);
+      await page.click('#flights li:first-child button');
+      await page.waitForFunction(() => $('flights').children.length == 1, null, { polling: 50 });
+      await page.selectOption('#tab-way', 'fly');
       await page.selectOption('#tab-seat', 'business');
       assert.notEqual(await page.textContent('#put-on'), button, 'it goes up');
       await page.click('#put-on');
@@ -241,7 +251,7 @@ for (const [kept, where] of [
       assert.equal(now.groves.length, 1);
       assert.equal(await tabOf(page), 770, 'the tab is there too');
       await page.click('#fly');
-      assert.deepEqual(await flights(page), ['A return flight'], 'but not where you went');
+      assert.deepEqual(await flights(page), ['A flight'], 'but not where you went');
       await page.done();
     });
 
@@ -293,7 +303,9 @@ for (const [kept, where] of [
         await page.click('#more');
         await page.click('#buy');
         await answer();
-        await page.waitForFunction(() => !order.open || basket.at < Date.now() - DAY, null, { polling: 50 });
+        await page.waitForFunction(() => !keptBasket() || basket.at < Date.now() - DAY, null, {
+          polling: 50,
+        });
         await page.reload();
         await arrive(page);
         assert.equal(await question(page), null);

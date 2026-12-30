@@ -52,6 +52,12 @@ describe('the page about flights and trees', () => {
     ])
       assert.ok(text.includes(line), `it should say "${line}"`);
 
+    // "One way takes about half as many."
+    for (const [, from, to] of text.matchAll(/from=(\w+)&amp;to=(\w+)/g)) {
+      const [both, one] = [debt(from, to), debt(from, to) / 2].map(needed);
+      both.forEach((count, i) => assert.ok(Math.abs(count / 2 - one[i]) < 1, `${from} to ${to}`));
+    }
+
     // "about 22 kg a year … isn’t far off", "nearly three times as many trees and first class four times"
     assert.ok(Math.abs(tree.kg / tree.years / 22 - 1) < 0.25);
     const [business, first] = ['business', 'first'].map((s) => debt('LHR', 'SIN', s) / debt('LHR', 'SIN'));

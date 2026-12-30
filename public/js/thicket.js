@@ -56,12 +56,16 @@ function fillThicket({ now, groves, tab, removed, book }) {
   thicket.chosen = same < 0 ? clamp(thicket.chosen, 0, lastGrove()) : same;
   thicket.at = clamp(thicket.at, 0, lastGrove());
   countUp();
-  if (thicket.open) {
-    arrangeThicket();
-    fillControls();
-    gather();
-    fillCompany();
+  thicket.filled = true;
+  if (!thicket.open) return;
+  arrangeThicket();
+  if (thicket.waiting) {
+    stopWaiting();
+    return;
   }
+  fillControls();
+  gather();
+  fillCompany();
 }
 
 const lastGrove = () => Math.max(0, thicket.groves.length - 1);
@@ -143,7 +147,8 @@ const closeCards = () => document.querySelectorAll('dialog[open]').forEach((card
 const ODDS = 'Nearly half of planted trees die young, so each one counts for just over half.';
 
 // After planting, it starts with the trees fully grown like the one you just drew, and runs the years
-// back to today. Otherwise they come up out of the ground.
+// back to today. Otherwise they come up out of the ground. If the server hasn't said yet what's there, it's
+// only a hill until it does.
 function enterThicket(planted) {
   if (state.hand) {
     const { strokes } = state.hand;
@@ -152,33 +157,55 @@ function enterThicket(planted) {
   }
   if (state.mode == 'grow') skip();
   dropTree(state.old);
-  state.old = null;
+  Object.assign(state, { old: null, risen: 1, growth: 1 });
 
-  const { groves } = thicket;
+  const { groves, filled } = thicket;
   const { scale } = view;
   const back = planted && !still;
-  Object.assign(thicket, { open: true, goal: 0, look: 0, rewind: null, at: thicket.chosen });
+  Object.assign(thicket, {
+    open: true,
+    waiting: !filled,
+    goal: 0,
+    look: 0,
+    rewind: null,
+    at: thicket.chosen,
+  });
   const note = planted && owed() ? { text: ODDS, left: 6.5 } : null;
   Object.assign(thicket, { tagged: 0, note, flown: null });
   closeCards();
   document.body.classList.add('thicket');
+  document.body.classList.toggle('waiting', !filled);
   thicket.season = state.heading % 4;
-  goToSeason(seasonAt(rightNow(), thicket.lat), still || !state.time);
+  goToSeason(seasonAt(rightNow(), thicket.lat), !back);
   tellThicket();
   measure(); // the words are shorter here, so everything moves a little
   if (back) {
     const from = chosenGrove().tree.years;
-    Object.assign(thicket, { rewind: { from, time: -0.18 }, look: from, shown: thicket.many, blow: 1 });
+    Object.assign(thicket, { rewind: { from, time: -0.18 }, look: from, shown: thicket.many });
     thicket.metres = (FURTHEST * view.scale) / scale; // carry on from where the other view was
-  } else {
-    const slow = !still && groves.length > 0;
-    Object.assign(thicket, { shown: slow ? 0 : thicket.many, blow: !still && state.tree ? 0 : 1, metres: 0 });
-  }
+    appear('h1, #small, #big, #sub, #ahead, #left, #right');
+  } else Object.assign(thicket, { shown: still ? thicket.many : 0, metres: 0 });
   for (const grove of groves) Object.assign(grove, { risen: back ? 1 : 0, blooms: 0 });
   openYard();
   fillControls();
   tickThicket(0);
   setAddress('#thicket');
+  if (filled) readOut();
+}
+
+// Now it's known what's there, so the trees come up and the rest of the words arrive.
+function stopWaiting() {
+  Object.assign(thicket, { waiting: false, metres: 0 }); // 0 is straight to where you have to stand
+  document.body.classList.remove('waiting');
+  openYard(); // the animals need to know how long you've been away
+  fillControls();
+  tellThicket();
+  fillCompany();
+  tickThicket(0);
+  appear('#you');
+  appear('#small', 0, 6);
+  appear('#big, #sub, #ahead', 0.2, 6);
+  appear('#along, #right', 0.4);
   readOut();
 }
 
@@ -194,25 +221,25 @@ function setAddress(hash) {
 
 function leaveThicket() {
   if (!thicket.open) return;
-  thicket.open = false;
-  thicket.held = null;
+  Object.assign(thicket, { open: false, waiting: false, held: null });
   closeCards();
-  document.body.classList.remove('thicket');
+  document.body.classList.remove('thicket', 'waiting');
   $('you').classList.remove('pour', 'pace');
   ink.style.cursor = '';
   closeYard();
-  goToSeason(thicket.season);
+  goToSeason(thicket.season, true);
   setAddress('');
   state.extra = 0; // the extra trees come up again
   measure();
   write('amount', amount());
   setMode(state.mode);
+  regrow();
 }
 
 addEventListener('hashchange', () => {
   const wanted = location.hash == '#thicket';
   if (wanted && !thicket.open) visitThicket();
-  if (!wanted && thicket.open) leaveThicket();
+  if (!wanted && thicket.open) fade(leaveThicket);
 });
 
 /* ---------- putting it into words ---------- */
@@ -253,11 +280,14 @@ const monthName = (month) => new Date(2027, month).toLocaleDateString('en-GB', {
 
 // What they're up to right now. It goes with the number, which can be going up, down or nowhere.
 function doing() {
-  const { groves, months } = thicket;
-  if (!groves.length) return 'today';
+  const { groves, months, waiting } = thicket;
+  if (!groves.length && !waiting) return 'today';
   const up = wakesIn(rightNow(), months);
   if (up != null) return `asleep till ${monthName(up)}`;
-  return pace(rightNow(), months) > 0 ? 'hard at work' : 'breathing out';
+  if (pace(rightNow(), months) <= 0) return 'breathing out';
+  if (!state.dark) return 'hard at work';
+  // the hours are those of a real forest, so they don't quite match when the sun is up where you are
+  return new Date(rightNow()).getHours() < 12 ? 'waking up' : 'calling it a day';
 }
 
 // Trees that have only just been planted, or that went in at night, haven't done a thing yet.
@@ -303,9 +333,13 @@ function thicketWords() {
 }
 
 function tellThicket() {
-  const { groves, look } = thicket;
+  const { groves, look, waiting } = thicket;
   const later = look >= 0.5;
   write('when', later ? `Your thicket in ${Math.floor(today() + look)}` : `Your thicket, ${doing()}`);
+  if (waiting) {
+    write('amount', 'Nearly there'); // style.css only shows it if this takes more than a second
+    return;
+  }
   const trees = allTrees();
   const planted = groves.length ? dateOf(groves[0].planted) : '';
   const first = groves.length > 1 ? 'the first planted' : 'planted';
@@ -362,7 +396,10 @@ function fillControls() {
   $('newer').disabled = chosen >= groves.length - 1;
   $('tag').classList.toggle('off', !grove);
   $('more').textContent = grove ? 'Plant more' : 'Plant some';
-  if (!grove) return;
+  if (!grove) {
+    canvas.setAttribute('aria-label', 'An empty hill');
+    return;
+  }
   $('tag').classList.add('stuck');
   const [name, note] = $('tag').children;
   name.textContent = grove.name || (grove.trees == 1 ? 'Name me' : 'Name us');
@@ -505,7 +542,6 @@ function tickThicket(dt) {
     thicket.look = towards(thicket.look, thicket.goal, 7, dt);
     if (Math.abs(thicket.look - thicket.goal) < 0.02) thicket.look = thicket.goal;
   }
-  thicket.blow = Math.min(1, thicket.blow + dt / 1.1);
   thicket.shown = towards(thicket.shown, thicket.many, 4.5, dt);
   if (note && (note.left -= dt) <= 0) thicket.note = null;
 
@@ -652,13 +688,6 @@ function renderThicket() {
     .filter(({ foot, half }) => Math.abs(foot - width / 2) < width / 2 + (half + 0.6) * scale);
   for (const { picture, foot } of showing) drawShadow(sheet, picture, foot, scale, now);
   drawCopies(copies.near, extras, colours.near, now);
-
-  // the tree from the other view, still blowing away
-  if (thicket.blow < 1 && state.tree) {
-    const { tree } = state;
-    const at = [width / 2 + tree.x * view.scale, ground - tree.y * view.scale, view.scale];
-    drawTree(tree, state.growth, colours, { ...page, at }, { blow: thicket.blow });
-  }
 
   // the one in the middle goes last, so nothing's in front of it
   const turn = still ? 0 : 0.1 * Math.sin(state.time * 0.23) + state.turn;

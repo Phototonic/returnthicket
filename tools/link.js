@@ -45,13 +45,14 @@ const style = `
   await tab.goto(pathToFileURL(path.join(site, 'index.html')).href);
   await tab.addStyleTag({ content: style });
   await tab.evaluate((top) => {
+    hurry(); // past the opening
     isNight = () => false; // whatever the time is
     stage.insertAdjacentHTML(
       'beforeend',
       '<h2 class="words">Draw a tree to soak up your flight.</h2><p class="words">Return Thicket</p>',
     );
     measure();
-    for (let t = 0; t < 9; t += 1 / 20) tick(1 / 20);
+    for (let t = 0; t < 10; t += 1 / 20) tick(1 / 20);
     // the sun behind the tree, a plane over the words, and the drawing back on top
     view.sun = [1090, 330, 84];
     view.trails = [{ x: [-60, 640], y: [top + 128, top + 62, 30, 22], wait: 0 }];

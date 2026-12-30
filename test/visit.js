@@ -12,8 +12,9 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js'
 const DOODLES = new Function(`${read('tree.js')}; return DOODLES`)();
 const VISITORS = new Function(`${read('animals.js')}; return VISITORS`)();
 
+// Until you're in your thicket and it's known what's there.
 const arrive = (page) =>
-  page.waitForFunction(() => document.body.classList.contains('thicket'), null, { polling: 50 });
+  page.waitForFunction(() => document.body.matches('.thicket:not(.waiting)'), null, { polling: 50 });
 const say = (page, words) =>
   page.waitForFunction((words) => document.body.innerText.includes(words), words, { polling: 50 });
 

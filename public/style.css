@@ -20,6 +20,7 @@
   --paper: #fdf3e4;
   --pop: #ff6a45;
   --panel: clamp(186px, 25vh, 216px);
+  --dip: clamp(8px, 2.2vw, 30px); /* how much lower the hill is at the edges */
   --serif: 'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
   --sans: 'Hedvig Letters Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2317302b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -94,18 +95,31 @@ body:not(.thicket) .there,
   overflow: hidden;
   overflow: clip;
   isolation: isolate;
-  /* roughly what's coming, for the moment before it's drawn */
-  background: linear-gradient(
-    light-dark(#f3a78d, #111f33),
-    light-dark(#fdecd8, #40567a) 70%,
-    var(--ground) 70%
-  );
+  /* the same sky and hill as in the scene, for the moment before that's drawn */
+  --top: light-dark(#f3a78d, #182131);
+  --low: light-dark(#fdecd8, #4c617f);
+  --hill: calc(100% - var(--panel) - var(--dip) - 4px);
+  background:
+    linear-gradient(var(--ground) 0 0) bottom / 100% calc(var(--panel) + 4px) no-repeat,
+    radial-gradient(
+      100% calc(7.464 * var(--dip)) at 50% calc(var(--hill) + 7.464 * var(--dip)),
+      var(--ground) calc(100% - 1px),
+      transparent
+    ),
+    linear-gradient(
+      var(--top),
+      color-mix(in srgb, var(--top), var(--low) 15.6%) calc(0.215 * var(--hill)),
+      color-mix(in srgb, var(--top), var(--low)) calc(0.43 * var(--hill)),
+      color-mix(in srgb, var(--top), var(--low) 84.4%) calc(0.645 * var(--hill)),
+      var(--low) calc(0.86 * var(--hill))
+    );
   user-select: none;
   -webkit-user-select: none;
 }
 
 #gl,
-#ink {
+#ink,
+.frozen {
   position: absolute;
   inset: 0;
   display: block;
@@ -768,6 +782,155 @@ option {
   outline-offset: 3px;
 }
 
+/* ---------- the opening ---------- */
+
+/* Until everything is ready, that's all there is. light.js puts the class there, so without JavaScript
+   nothing goes missing. After that opening.js takes over. */
+.opening #stage > :not(#hello) {
+  visibility: hidden;
+}
+
+#hello {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#logo {
+  position: absolute;
+  top: clamp(38px, 9.5vh, 96px);
+  left: 50%;
+  width: clamp(230px, 25vw, 330px);
+  translate: -50% 0;
+  fill: currentColor;
+}
+
+/* it stands where your tree is about to be, and keeps growing for as long as it takes */
+#sprout {
+  position: absolute;
+  bottom: calc(var(--panel) + var(--dip) + 2px);
+  left: calc(50% + var(--trunk, 0px));
+  transform-origin: 0 100%;
+  animation:
+    sway 2.6s ease-in-out infinite alternate,
+    stretch 20s ease-out both;
+}
+
+#sprout i {
+  position: absolute;
+  background: light-dark(#4d8a57, #58966f);
+  transform-origin: 0 100%;
+  animation: unfold 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.15) both;
+}
+
+/* the stem */
+#sprout i:nth-child(1) {
+  bottom: 0;
+  left: -1.5px;
+  width: 3px;
+  height: 34px;
+  border-radius: 2px;
+  transform-origin: 50% 100%;
+  --from: scale(1, 0);
+}
+
+/* the leaf on the right, and then the one on the left */
+#sprout i:nth-child(2) {
+  bottom: 31px;
+  left: -1px;
+  width: 27px;
+  height: 17px;
+  border-radius: 100% 0;
+  animation-delay: 0.35s;
+  --from: rotate(-50deg) scale(0);
+}
+
+#sprout i:nth-child(3) {
+  right: -1px;
+  bottom: 25px;
+  width: 21px;
+  height: 14px;
+  border-radius: 0 100%;
+  background: light-dark(#6aa568, #7cb588);
+  transform-origin: 100% 100%;
+  animation-delay: 0.55s;
+  --from: rotate(50deg) scale(0);
+}
+
+@keyframes unfold {
+  from {
+    transform: var(--from);
+  }
+}
+
+@keyframes sway {
+  from {
+    rotate: -2.5deg;
+  }
+  to {
+    rotate: 2.5deg;
+  }
+}
+
+@keyframes stretch {
+  to {
+    scale: 2.2;
+  }
+}
+
+/* only if something has gone wrong */
+#hello p {
+  position: absolute;
+  inset: auto 0 calc(var(--panel) / 2);
+  margin: 0;
+  padding: 0 24px;
+  color: var(--paper);
+  text-align: center;
+  text-wrap: balance;
+  visibility: hidden;
+  animation: too-late 1s 10s forwards;
+}
+
+@keyframes too-late {
+  from {
+    opacity: 0;
+    visibility: visible;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* your thicket has its own trees, so there it's only the sky and a hill, unless it takes long. It can be any
+   season, and with one colour there's nothing that has to change */
+.visiting #stage {
+  --top: light-dark(#fbf0e2, #33475f);
+}
+
+.visiting #sprout {
+  display: none;
+}
+
+.visiting #logo {
+  animation: late 0.8s 0.8s backwards;
+}
+
+/* the same goes for when it's still waiting for the server */
+.waiting #amount {
+  animation: late 0.5s 1s backwards;
+}
+
+.waiting :is(#you, #mid, #right) {
+  visibility: hidden;
+}
+
+/* one view fades into the other. See fade() in opening.js */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.7s;
+}
+
 /* ---------- without JavaScript ---------- */
 
 #no-script {
@@ -841,7 +1004,7 @@ button {
   padding: 0 10px;
   background: none;
   color: #fdf3e4b8;
-  animation: late 0.5s 1.4s both;
+  animation: late 0.5s 1.4s backwards;
 }
 
 #go.skip:hover {
@@ -849,6 +1012,7 @@ button {
 }
 
 /* it isn't hidden, or anyone who gets here with a keyboard would have to start again at the top */
+/* "backwards" and not "both", or in Firefox it can stay impossible to press when it's done */
 @keyframes late {
   from {
     opacity: 0;
@@ -1198,6 +1362,10 @@ dialog li button {
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#copy {
+  flex: none; /* a long link gets cut off, not this */
 }
 
 #brag .tiny {
@@ -1671,6 +1839,18 @@ ol b {
   }
 }
 
+/* on a phone those two lines in your thicket don't always fit next to each other, so there they go on top of
+   each other. The second one has its place from the start, or everything would move once there's one */
+@media (max-width: 479px) {
+  .thicket #small {
+    min-height: 2lh;
+  }
+
+  .thicket #small p {
+    display: block;
+  }
+}
+
 /* on a small phone the sentence would run into the tree */
 @media (max-width: 385px) and (max-height: 660px) {
   #head {
@@ -1900,7 +2080,9 @@ ol b {
     animation: none;
   }
 
-  .wing {
+  .wing,
+  #sprout,
+  #sprout i {
     animation: none;
   }
 }

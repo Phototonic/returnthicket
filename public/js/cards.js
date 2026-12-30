@@ -202,12 +202,13 @@ function moreCompany(count) {
   return now && then > now ? ` There’d be room for ${inWords(then)} visitors at a time.` : '';
 }
 
-$('redraw').onclick = () => {
-  order.close();
-  leaveThicket();
-  clearSky();
-  setMode('empty');
-};
+$('redraw').onclick = () =>
+  fade(() => {
+    order.close();
+    leaveThicket();
+    clearSky();
+    setMode('empty');
+  });
 
 /* ---------- while they're paying ---------- */
 
@@ -242,9 +243,9 @@ function askAgain() {
 
 /* ---------- once they're planted ---------- */
 
-// "London to New York", and which seat if it wasn't a cheap one
-const routeName = ({ from, to, seat }) => {
-  const name = `${from.name} to ${to.name}`;
+// "London to New York", whether that's all of it, and which seat if it wasn't a cheap one
+const routeName = ({ from, to, oneWay, seat }) => {
+  const name = `${from.name} to ${to.name}${oneWay ? ', one way' : ''}`;
   return seat == 'economy' ? name : `${name}, ${$('seat').querySelector(`[value=${seat}]`).text}`;
 };
 
@@ -428,6 +429,7 @@ $('put-back').onclick = () =>
 
 const cell = (kind, text) => Object.assign(document.createElement(kind), { textContent: text });
 let flight = newId(); // the id the next one will go by
+const tabWay = $('tab-way');
 const tabSeat = $('tab-seat');
 tabSeat.append(...$('seat').cloneNode(true).options); // the same ones as in the sentence
 
@@ -435,7 +437,9 @@ function openTab() {
   const { trip } = thicket;
   trip.from ??= state.from;
   trip.to ??= state.to;
+  trip.oneWay ??= state.oneWay;
   trip.seat ??= state.seat;
+  tabWay.value = trip.oneWay ? 'one-way' : 'fly';
   tabSeat.value = trip.seat;
   tabCard.showModal();
   fillTab();
@@ -448,6 +452,7 @@ function fillTab() {
     $(`tab-${end}`).textContent = name;
     $(`tab-${end}`).setAttribute('aria-label', `Flying ${end} ${name}, ${country.name}`);
   }
+  fitMenu(tabWay);
   fitMenu(tabSeat);
   write('put-on', `Put ${weight(flightDebt(trip).kg)} on the tab`);
 
@@ -484,8 +489,8 @@ function fillTab() {
 $('fly').onclick = openTab;
 $('tab-from').onclick = () => openPicker('from', thicket.trip, fillTab);
 $('tab-to').onclick = () => openPicker('to', thicket.trip, fillTab);
-tabSeat.onchange = () => {
-  thicket.trip.seat = tabSeat.value;
+tabWay.onchange = tabSeat.onchange = () => {
+  Object.assign(thicket.trip, { oneWay: tabWay.value == 'one-way', seat: tabSeat.value });
   fillTab();
 };
 $('put-on').onclick = () =>
@@ -526,6 +531,7 @@ function logOut() {
   logIn('');
   keepOnlyRoutes([]);
   fillThicket({ now: Date.now(), groves: [], tab: [], removed: [] });
+  thicket.filled = false;
 }
 
 function openDoor(face, trouble = '') {
@@ -538,23 +544,31 @@ function openDoor(face, trouble = '') {
   if (!door.open) door.showModal();
 }
 
-// Gets your trees and goes there. If nobody's logged in it asks who you are first.
+// Goes to your trees, and asks the server for them on the way. If nobody's logged in it asks who you are
+// first.
 async function visitThicket() {
-  if (!thicket.email) {
+  const { email } = thicket;
+  if (!email) {
     openDoor('login');
     return;
   }
   try {
-    const answer = await store.open(thicket.email);
-    fillThicket(answer);
-    if (!thicket.open) enterThicket(false);
+    const asking = store.open(email);
+    const inside = fade(() => thicket.open || enterThicket(false));
+    const answer = await asking.finally(() => inside);
+    if (thicket.email == email) fillThicket(answer); // or they've logged out since
   } catch (error) {
     if (!(error instanceof Trouble)) throw error;
-    openDoor('login', error.message);
+    if (thicket.waiting) {
+      await fade(() => {
+        leaveThicket();
+        openDoor('login', error.message);
+      });
+    } else if (thicket.open) mention(error.message);
   }
 }
 $('mine').onclick = visitThicket;
-$('back').onclick = leaveThicket;
+$('back').onclick = () => fade(leaveThicket);
 $('me').onclick = () => openDoor('account');
 
 $('enter').onclick = () =>
@@ -565,8 +579,7 @@ $('enter').onclick = () =>
       throw new Trouble('There are no trees under that email. Check the spelling, or see below.');
     logIn(email);
     fillThicket(answer);
-    door.close();
-    enterThicket(false);
+    fade(() => enterThicket(false)); // that closes the card as well
   });
 onEnter('email', 'enter');
 
@@ -618,12 +631,13 @@ function fillAccount() {
   );
 }
 
-$('log-out').onclick = () => {
-  door.close();
-  leaveThicket();
-  dropBasket();
-  logOut();
-};
+$('log-out').onclick = () =>
+  fade(() => {
+    door.close();
+    leaveThicket();
+    dropBasket();
+    logOut();
+  });
 
 // It takes two presses.
 $('burn').onclick = () => {

@@ -23,9 +23,10 @@ function today() {
 
 // What has to be soaked up, in kg of CO2. "all" is the same thing in km or days.
 const DRIVING = { kg: 1659.1, all: 10000 }; // the average British car, 2026
-function flightDebt({ from, to, seat }) {
+function flightDebt({ from, to, oneWay, seat }) {
   const km = distance(from, to);
-  return { kg: Math.max(1, 2 * flightKg(km, seat)), all: 2 * km, hours: 2 * (km / 850 + 0.5) };
+  const times = oneWay ? 1 : 2;
+  return { kg: Math.max(1, times * flightKg(km, seat)), all: times * km, hours: times * (km / 850 + 0.5) };
 }
 function debt() {
   if (state.what == 'drive') return DRIVING;
@@ -76,7 +77,8 @@ function amount() {
     return `At least ${digits(flights)} flights and ${weight(kg)} of CO₂ in ${year}`;
   }
   if (state.what != 'fly') return `${weight(kg)} of CO₂`;
-  return `${Math.round(all / 2).toLocaleString('en-GB')} km each way, ${weight(kg)} of CO₂ in all`;
+  if (state.oneWay) return `${digits(all)} km and ${weight(kg)} of CO₂`;
+  return `${digits(all / 2)} km each way, ${weight(kg)} of CO₂ in all`;
 }
 
 // Dates that far off need a comma.
@@ -235,12 +237,21 @@ function grow(strokes, atOnce = still, many = 0) {
   dropTree(state.tree);
   dropTree(state.old);
   tree.id = ++state.planted;
-  Object.assign(state, { tree: loadTree(tree), old: null, strokes, extra: 0, small: '' });
+  Object.assign(state, {
+    tree: loadTree(tree),
+    old: null,
+    hand: null,
+    strokes,
+    extra: 0,
+    risen: 1,
+    small: '',
+  });
   $('many').value = many;
   fillDial();
   if (atOnce) {
     Object.assign(state, { growth: 1, head: 99, paid: Math.min(1, tree.kg / debt().kg), ink: 0, pause: 0 });
     state.years = payday();
+    if (state.tag) state.tag.out = 1;
     paint();
     place();
     setMode('grown');
@@ -256,6 +267,7 @@ function clearSky() {
   if (state.tree) {
     dropTree(state.old);
     Object.assign(state, { old: state.tree, oldGrowth: state.growth, blow: still ? 1 : 0, tree: null });
+    if (state.risen < 1) Object.assign(state, { risen: 1, growth: 1 });
   }
   if (state.strokes.length) state.before = state.strokes;
   Object.assign(state, { strokes: [], extra: 0, head: 0, paid: 0, flow: 0, hand: null, ink: 1 });
@@ -271,9 +283,14 @@ function drawForMe() {
     grow(strokes);
     return;
   }
-  const lengths = strokes.map(strokeLength);
-  state.hand = { strokes, lengths, total: lengths.reduce((a, b) => a + b), time: 0, takes: 1.25 };
+  drawItself(strokes, 1.25);
   setMode('hand');
+}
+
+// Shows a drawing line by line instead of all at once, in so many seconds.
+function drawItself(strokes, takes) {
+  const lengths = strokes.map(strokeLength);
+  state.hand = { strokes, lengths, total: lengths.reduce((a, b) => a + b), time: 0, takes };
 }
 
 // Stands the person somewhere. They're 1.72 m tall, and the picture of them is 172 units.
@@ -552,7 +569,7 @@ function undo() {
 }
 
 function skip() {
-  Object.assign(state, { growth: 1, pause: 0, head: 99, ink: 0 });
+  Object.assign(state, { growth: 1, pause: 0, head: 99, ink: 0, hand: null });
   paint();
   setMode('grown');
 }
@@ -649,7 +666,9 @@ function fillDial() {
 
 // Shows the parts of the sentence that go with the question.
 function fillSentence() {
-  state.what = $('what').value;
+  const what = $('what').value;
+  state.oneWay = what == 'one-way';
+  state.what = state.oneWay ? 'fly' : what;
   state.seat = $('seat').value;
   $('trip').hidden = state.what != 'fly';
   $('country').hidden = state.what != 'live';
@@ -704,7 +723,7 @@ function remember() {
   if (!started) return;
   const { mode } = state;
   const memory = {
-    what: state.what,
+    what: $('what').value,
     from: state.from.code,
     to: state.to.code,
     seat: state.seat,
@@ -714,6 +733,7 @@ function remember() {
     mine: state.mine,
     drawing: mode == 'draw',
     strokes: mode == 'grown' || mode == 'draw' ? state.strokes : state.before || [],
+    trunk: state.tree ? Math.round(state.tree.x * view.scale) : 0, // for light.js
   };
   try {
     localStorage.setItem(MEMORY, JSON.stringify(memory));
@@ -748,7 +768,8 @@ function tickAnswer(dt) {
     paint();
     if (hand.time > hand.takes + 0.25) {
       state.hand = null;
-      grow(hand.strokes);
+      if (state.mode == 'hand') grow(hand.strokes);
+      else paint();
     }
   }
 
@@ -763,6 +784,7 @@ function tickAnswer(dt) {
   const { tree } = state;
   if (tree) {
     if (state.head < 99) state.head += dt / { fly: 2.1, drive: 3.2, live: 2.6, jets: 2.1 }[state.what];
+    if (state.risen < 1) rise(dt);
 
     if (state.mode == 'grow') {
       if (state.pause > 0) state.pause -= dt;
@@ -812,8 +834,8 @@ function tick(dt) {
   // two quick years go by while the tree grows, and end in the season they began
   if (state.settled !== state.heading && state.mode != 'grow')
     state.settled += clamp(state.heading - state.settled, -dt * 0.46, dt * 0.46);
-  const years = state.mode == 'grow' || state.growth < 1 ? 8 * (state.growth - 1) + 8 : 0;
-  state.season = state.settled + years;
+  const isYoung = state.risen == 1 && (state.mode == 'grow' || state.growth < 1);
+  state.season = state.settled + (isYoung ? 8 * (state.growth - 1) + 8 : 0);
 
   state.turn = towards(state.turn, state.turnTo, 2, dt);
 }
@@ -840,15 +862,25 @@ function measure() {
   place();
 }
 
+// The same, but only if the words at the top take more or less room than the last time.
+function fitWords() {
+  const { bottom } = $('head').getBoundingClientRect();
+  if (Math.abs(bottom - stage.getBoundingClientRect().top - view.words) > 1) measure();
+}
+
 // Day or night. The page can stay open all evening, so this gets asked all the time.
 function setLight() {
   const dark = isNight();
   if (dark === state.dark) return;
-  state.dark = dark;
-  colourPage(dark);
-  state.small = '';
-  drawSprites();
-  paint();
+  const turn = () => {
+    state.dark = dark;
+    colourPage(dark);
+    state.small = '';
+    drawSprites();
+    paint();
+  };
+  if (still || !state.time) turn();
+  else dusk(turn);
 }
 
 // Guess where they live from their clock, or else their language, and start there.
@@ -902,6 +934,8 @@ function start() {
   if (from && to && from != to) Object.assign(state, { from, to });
 
   if (!gl) {
+    document.documentElement.classList.remove('opening');
+    $('hello').remove();
     fillSentence();
     fitMenus();
     document.fonts.ready.then(fitMenus);
@@ -925,17 +959,27 @@ function start() {
       Object.assign(state, { strokes: memory.strokes, ink: 1 });
       setMode('draw');
       paint();
-    } else grow(memory.strokes, true, memory.many || 0);
-  } else grow(DOODLES[0]);
-
+    } else {
+      grow(memory.strokes, true, memory.many || 0);
+      regrow();
+    }
+  } else {
+    grow(DOODLES[0]);
+    if (!still) {
+      drawItself(DOODLES[0], 1);
+      state.pause = 1.2;
+    }
+  }
   started = true;
-  new ResizeObserver(measure).observe(stage);
-  document.fonts.ready.then(measure);
-  requestAnimationFrame(frame);
 
   thicket.email = recallText(LOGIN);
   if (location.hash == '#thicket') visitThicket().then(askAgain);
   else askAgain();
+
+  takeOver();
+  new ResizeObserver(measure).observe(stage);
+  document.fonts.ready.then(measure);
+  requestAnimationFrame(frame);
 }
 
 start();

@@ -2,7 +2,7 @@
 
 Doodle a tree, see when it pays off your flight: [returnthicket.com](https://returnthicket.com)
 
-A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a return flight, 10,000 km of driving or a year of living. Flights can go between any two of about 4,200 cities, including two in the same country.
+A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a flight, 10,000 km of driving or a year of living. Flights can be return or one way, between any two of about 4,200 cities, including two in the same country.
 
 Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. If you do, you get your own thicket to watch them grow in, with a tab for all your flights and animals that drop in to comment. You can also try a year of a famous person's private jets, which takes a tree or two more.
 
@@ -23,7 +23,7 @@ npm run dev
 
 Then go to http://localhost:5173.
 
-It needs WebGL2, which up-to-date browsers have. It loads nothing from anybody else's site. Your drawing stays in your browser until you put it in your thicket.
+It needs WebGL2, which up-to-date browsers have. It loads nothing from anybody else's site. Your drawing stays in your browser until you put it in your thicket. It grows back up every time you open the page.
 
 ## How it gets the answer
 
@@ -69,11 +69,18 @@ The share button takes a picture of your tree, with the answer and the address o
 | Link ends in | Question |
 | --- | --- |
 | `?from=LHR&to=JFK&seat=business` | London to New York and back, in business class |
+| `?from=LHR&to=JFK&way=one` | London to New York, and that's it |
 | `?drive=10000` | 10,000 km of driving |
 | `?live=France` | A year of living in France |
 | `?jets=Taylor+Swift` | A year of Taylor Swift's jets |
 
 There's also a page without a scene, `how-many-trees`, for whoever would rather have a table. Search engines would, because they can't draw.
+
+## Day and night
+
+It gets dark at sunset and light again at sunrise, on your thicket and on the page where you draw. It doesn't matter whether your device is in dark mode.
+
+The page never asks where you are. It takes the time zone your clock is set to, and goes by the middle of where the people in it live. With the date, that gives the height of the sun. The sums themselves are good to about three minutes. The middle of a time zone is a rougher guess: for three in four people who live in one of the page's cities it's within half an hour, even on the worst day of the year. In the far west of China, which keeps Beijing's time, it's three hours.
 
 ## Your thicket
 
@@ -110,7 +117,7 @@ There are 24 animals to meet, and they all get about without burning any fuel. T
 - **One tree is enough to meet them all.** More trees only means more of them at once, from two with a single tree to six with 25, or four on a phone. Some of them do have opinions about how many trees you have.
 - **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.
 
-The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke. It gets dark at eight in the evening and light at six in the morning, by your own clock. That goes for the page where you draw too, and it doesn't matter whether your device is in dark mode.
+The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke.
 
 To add an animal, put it in `VISITORS` in `public/js/animals.js`, which explains everything it needs, and in `GUESTS` in `server/worker.mjs`. The tests check that it's complete, and watch it move.
 
@@ -121,7 +128,7 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 - A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
 - Your drawings, how many trees there are, what they're called, and when they were planted and watered.
 - Which animals have dropped in and when they first came, what's on the menu for them, and the last day you looked in.
-- How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A return flight".
+- How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A flight".
 
 Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
 
@@ -158,9 +165,9 @@ On paper these jets belong to companies with names like Falcon Landing, which sh
 
 - The give or take is only about how fast trees grow. One in three falls outside of it, and it doesn't count fires, droughts or chainsaws.
 - One wood in Massachusetts stands in for every tree on Earth. Evergreens and dry places keep other hours.
-- The trees go by the clock, not by the sun, so days are as long in Norway as they are in Spain.
+- The trees go by the clock, not by the sun, so they work as long in Norway as they do in Spain, and in some months a bit after dark.
 - The growth rates are British rules of thumb, used for the whole world. Giving wide trees the fast rate and narrow ones the slow rate is this page's own shortcut.
-- Flights go straight there and straight back, whether or not anyone sells that ticket. Changing planes would add more.
+- Flights go straight there, whether or not anyone sells that ticket. Changing planes would add more.
 - The three distances the flight rates are pinned to are this page's own choice.
 - A city with several airports counts as its main one.
 - Flights count CO₂ only. Contrails and other effects add about 70% more warming, but no tree can soak up a contrail.
@@ -184,6 +191,8 @@ On paper these jets belong to companies with names like Falcon Landing, which sh
 | CO₂ per person, 2024 | [Our World in Data](https://ourworldindata.org/datasets/emissions/owid-co2), from the Global Carbon Budget 2026 (CC BY 4.0) | `public/js/data.js` |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
+| When the sun goes down | [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) | `public/js/light.js` |
+| Where each time zone is | [The tz database](https://www.iana.org/time-zones) (public domain), and OpenTravelData for where the people in it live | `public/js/zones.js` |
 | How the animals get about | One link for each, in the file and in the list of arrivals | `public/js/animals.js` |
 | Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `public/js/jets.js` |
 | Prices, 2026 | See above | `public/js/app.js` |
@@ -206,7 +215,8 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/fonts/` | The two typefaces, and their licence |
 | `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
 | `public/_headers` | What Cloudflare tells browsers: only load things from this site, fetch the typefaces early, and hang on to them |
-| `public/js/light.js` | Whether it's day or night, by your own clock |
+| `public/js/zones.js` | Roughly where on Earth each time zone is. `tools/zones.js` makes this one, so don't edit it by hand |
+| `public/js/light.js` | Where the sun is, so whether it's day or night |
 | `public/js/data.js` | CO₂ per person |
 | `public/js/jets.js` | A year of private jets for eight famous people |
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
@@ -224,6 +234,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
 | `public/js/picker.js` | The card where you pick a city |
 | `public/js/share.js` | The picture to save or send, and links with a question filled in |
+| `public/js/opening.js` | How the page comes in, and how one view fades into the other |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |
 | `server/worker.mjs` | The server, which only looks after thickets |
 | `server/migrations/` | The tables in its database |
@@ -231,6 +242,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `tools/cities.js` | Makes `public/js/cities.js`. How to run it is at the top of the file |
 | `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
 | `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
+| `tools/zones.js` | Makes `public/js/zones.js`. How to run it is at the top of the file |
 | `tools/link.js` | Takes the picture for shared links, and makes the icon for home screens |
 
 ## Putting it online
@@ -267,11 +279,12 @@ npx playwright install chromium
 npm test
 ```
 
-- `test/sums.test.js` checks the sums and grows a lot of odd drawings.
+- `test/sums.test.js` checks the sums, sunsets included, and grows a lot of odd drawings.
 - `test/page.test.js` opens the page in Chromium and tries every control. Other browsers aren't covered.
+- `test/opening.test.js` watches the page come in, and one view fade into the other.
 - `test/plain.test.js` works out every number on the page with the table again, and checks what search engines get.
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
 - `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 
-The thicket and server ones run the real server code on a throwaway database.
+The opening, thicket and server ones run the real server code on a throwaway database.

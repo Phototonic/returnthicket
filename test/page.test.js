@@ -85,6 +85,7 @@ describe('the page', { concurrency: 4 }, () => {
     assert.deepEqual([later.mode, later.go, later.big], ['grown', 'Draw another', now.big]);
     assert.equal(later.sub, now.sub);
     assert.equal(later.live, `${now.big}. ${now.sub}`);
+    await step(again, 4);
     assert.match(await again.innerText('#tag'), /^Plant 5\s+for real, US\$5$/);
     await page.done();
     await again.done();
@@ -129,15 +130,16 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
-  it('has day and night by the clock where you are, and not by dark mode', async () => {
+  it('has day and night by the sun where you are, and not by dark mode', async () => {
     const days = [
-      // when it's noon in Auckland, UTC still has the night before, and later on it has the morning
+      // when it's noon in Auckland, UTC still has the night before
       ['2027-01-15T12:21:00+13:00', 'Pacific/Auckland', 'dark', false],
-      ['2027-01-15T22:00:00+13:00', 'Pacific/Auckland', 'light', true],
-      ['2027-07-10T19:59:00+08:00', 'Asia/Singapore', 'dark', false],
-      ['2027-07-10T20:00:00+08:00', 'Asia/Singapore', 'light', true],
-      ['2027-07-10T05:59:00-04:00', 'America/New_York', 'light', true],
-      ['2027-07-10T06:00:00-04:00', 'America/New_York', 'dark', false],
+      // a few minutes before and after the sun goes down there, and after it comes up in New York
+      ['2027-01-15T20:39:00+13:00', 'Pacific/Auckland', 'dark', false],
+      ['2027-01-15T20:50:00+13:00', 'Pacific/Auckland', 'light', true],
+      ['2027-01-05T16:15:00+00:00', 'Europe/London', 'light', true],
+      ['2027-07-10T19:20:00+08:00', 'Asia/Singapore', 'light', true],
+      ['2027-07-10T05:51:00-04:00', 'America/New_York', 'dark', false],
     ];
     await Promise.all(
       days.map(async ([time, timezoneId, colorScheme, dark]) => {
@@ -147,10 +149,10 @@ describe('the page', { concurrency: 4 }, () => {
         // right from the start, when nothing else has loaded
         const blank = await open({ where: 'about:blank', night: null, timezoneId, colorScheme });
         const context = blank.context();
-        await context.route(/\/js\/(?!light\.js)/, (route) => route.abort());
+        await context.route(/\/js\/(?!zones\.js|light\.js)/, (route) => route.abort());
         const early = await open({ context, prepare, night: null });
         const stage = await early.$eval('#stage', (one) => getComputedStyle(one).backgroundImage);
-        assert.ok(stage.includes(dark ? 'rgb(17, 31, 51)' : 'rgb(243, 167, 141)'), `${what}: ${stage}`);
+        assert.ok(stage.includes(dark ? 'rgb(24, 33, 49)' : 'rgb(243, 167, 141)'), `${what}: ${stage}`);
         await early.done();
 
         const page = await open({ prepare, night: null, timezoneId, colorScheme });
@@ -176,7 +178,7 @@ describe('the page', { concurrency: 4 }, () => {
   });
 
   it('gets dark and light again while you’re at it', async () => {
-    const page = await open({ prepare: clock(Date.parse('2027-07-10T19:59:30+01:00')), night: null });
+    const page = await open({ prepare: clock(Date.parse('2027-07-10T21:20:40+01:00')), night: null });
     await step(page, 9);
     await draw(page, doodle.slice(0, 1));
     const line = () =>
@@ -255,6 +257,53 @@ describe('the page', { concurrency: 4 }, () => {
     await page.selectOption('#what', 'live');
     await page.selectOption('#land', 'World');
     assert.equal(await line(), '4.7 tonnes of CO₂');
+    await page.done();
+  });
+
+  it('flies you one way too', async () => {
+    const page = await open();
+    await page.evaluate(() =>
+      grow(
+        DOODLES[2].map((line) => line.map(([x, y]) => [2 * x, 2 * y])),
+        true,
+      ),
+    );
+    const answer = async (kind) => {
+      await page.selectOption('#what', kind);
+      const { big, sub } = await look(page);
+      const line = await page.textContent('#amount');
+      return page.evaluate(
+        ([big, sub, line]) => [debt().kg, payday(), sub.split('\n').at(-1), line],
+        [big, sub, line],
+      );
+    };
+    const [both, bothTake, bothHours] = await answer('fly');
+    const [one, oneTakes, oneHours, line] = await answer('one-way');
+    assert.equal(line, '5,540 km and 385 kg of CO₂');
+    assert.equal(one, both / 2);
+    assert.ok(oneTakes < bothTake);
+    assert.deepEqual([bothHours, oneHours], ['All for 14 hours on a plane.', 'All for 7 hours on a plane.']);
+    assert.ok(await page.isVisible('#trip'), 'you still pick where from and where to');
+    await pick(page, 'to', 'Rome');
+    await page.selectOption('#seat', 'business');
+    assert.match(await page.textContent('#amount'), /^1,4\d\d km and \d+ kg of CO₂$/);
+
+    // what goes on the tab, and what comes up on a small tree
+    assert.equal(await page.evaluate(() => tripName()), 'London to Rome, one way, business class');
+    await pick(page, 'to', 'Sydney');
+    await page.evaluate(() => grow([[[0, 0], [0.1, 1.2], [0, 2.2]]], true)); // prettier-ignore
+    const [minutes, all] = await page.evaluate(() => [
+      +verdict()[1].match(/It’s good for (\d+) minutes? of the flight/)[1],
+      (state.tree.kg / flightKg(distance(state.from, state.to), 'business')) * debt().hours * 60,
+    ]);
+    assert.equal(minutes, Math.max(1, Math.round(all)));
+
+    // it's still one way tomorrow
+    await page.reload();
+    assert.equal(await page.inputValue('#what'), 'one-way');
+    assert.match(await page.textContent('#amount'), /^17,0\d\d km and 3\.4 tonnes of CO₂$/);
+    await page.selectOption('#what', 'fly');
+    assert.match(await page.textContent('#amount'), /^17,0\d\d km each way, 6\.8 tonnes of CO₂ in all$/);
     await page.done();
   });
 
@@ -867,12 +916,14 @@ describe('the page', { concurrency: 4 }, () => {
     // whoever opens it gets the same question, and nothing else of yours
     const where = page.url();
     const question = () => ({
-      ...{ what: state.what, from: state.from.name, to: state.to.name, seat: state.seat },
+      ...{ what: $('what').value, from: state.from.name, to: state.to.name, seat: state.seat },
       ...{ land: $('land').value, who: $('who').value, amount: $('amount').textContent },
     });
     const asks = [
       ['fly', { from: 'Auckland', to: 'Singapore', seat: 'business' }],
       ['fly', { from: 'Kuala Lumpur', to: 'Bali' }],
+      ['one-way', { from: 'Vancouver', to: 'Calgary' }],
+      ['one-way', { from: 'Lima', to: 'Cusco', seat: 'business' }],
       ['drive', {}],
       ['live', { land: 'Côte d’Ivoire' }],
       ['live', { land: 'Bosnia and Herzegovina' }],
@@ -882,18 +933,22 @@ describe('the page', { concurrency: 4 }, () => {
       await page.selectOption('#what', what);
       if (from) await pick(page, 'from', from);
       if (to) await pick(page, 'to', to);
-      if (what == 'fly') await page.selectOption('#seat', seat ?? 'economy');
+      if (from) await page.selectOption('#seat', seat ?? 'economy');
       if (land) await page.selectOption('#land', land);
       if (who) await page.selectOption('#who', who);
       await step(page, 1);
       await share();
       const { search } = new URL(await page.getAttribute('#link', 'href'));
+      assert.ok(
+        await page.$eval('#copy', (one) => one.scrollWidth <= one.clientWidth),
+        `Copy fits, ${search}`,
+      );
       await page.keyboard.press('Escape');
       const mine = await page.evaluate(question);
 
       const friend = await open({ where: where + search });
       const theirs = await friend.evaluate(question);
-      const same = { fly: ['from', 'to', 'seat'], live: ['land'], jets: ['who'], drive: [] }[what];
+      const same = { live: ['land'], jets: ['who'], drive: [] }[what] ?? ['from', 'to', 'seat'];
       for (const key of ['what', 'amount', ...same]) assert.equal(theirs[key], mine[key], `${search} ${key}`);
       assert.equal(friend.url(), where, 'the address is clean again');
 
@@ -909,13 +964,17 @@ describe('the page', { concurrency: 4 }, () => {
     for (const search of [
       '?from=XXX&to=<b>',
       '?from=LHR&to=LHR',
+      '?from=LHR&to=JFK&way=out',
+      '?way=one',
       '?live=Atlantis',
       '?jets=Nobody&many=99',
       '?utm_source=x',
     ]) {
       const friend = await open({ where: where + search });
       const theirs = await friend.evaluate(question);
-      assert.deepEqual([theirs.from, theirs.to, theirs.seat], ['London', 'New York', 'economy'], search);
+      const usual = ['London', 'New York', 'economy'];
+      assert.deepEqual([theirs.from, theirs.to, theirs.seat], usual, search);
+      assert.notEqual(theirs.what, 'one-way', search);
       assert.match(theirs.amount, /CO₂/);
       await step(friend, 9);
       assert.equal((await look(friend)).mode, 'grown');
@@ -1103,7 +1162,7 @@ describe('the page', { concurrency: 4 }, () => {
       // the widest names there are
       await pick(page, 'from', 'Petropavlovsk-Kamchatsky');
       await pick(page, 'to', 'Santa Isabel do Rio Negro');
-      for (const what of ['fly', 'drive', 'live', 'jets']) {
+      for (const what of ['fly', 'one-way', 'drive', 'live', 'jets']) {
         await page.selectOption('#what', what);
         if (what == 'live') await page.selectOption('#land', 'Saint Vincent and the Grenadines');
         if (what == 'jets') {

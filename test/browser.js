@@ -26,11 +26,13 @@ after(() => browser?.close());
 
 // Opens the page with its clock stopped, so nothing depends on how fast this computer is.
 // Use step() to move time on. Any script error fails the test when it calls page.done(). The page gets dark
-// at night, so "night" says whether it is, or null if that's up to the page's own clock.
+// at night, so "night" says whether it is, or null if that's up to the page's own clock. Only with "fades"
+// do the opening and the fades between the views take any time.
 async function open({
   width = 1280,
   height = 800,
   clockRuns = false,
+  fades = false,
   night = false,
   prepare,
   context,
@@ -52,6 +54,16 @@ async function open({
     if (line.text().includes('Content Security Policy')) errors.push(line.text());
   });
   if (!clockRuns) await page.addInitScript(() => (window.requestAnimationFrame = () => 0));
+  if (!fades)
+    await page.addInitScript(() => {
+      document.startViewTransition = undefined;
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (...how) {
+        const one = animate.apply(this, how);
+        one.finish();
+        return one;
+      };
+    });
   if (prepare) await page.addInitScript(prepare);
   await page.goto(where);
   if (night != null)

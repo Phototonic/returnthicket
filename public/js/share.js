@@ -19,6 +19,7 @@ function wrap(pen, text, widest) {
 
 async function picture() {
   const { width, height, dpr, ground, dip, words } = view;
+  finishRising(); // nobody wants a picture of half a tree
   render();
   const sheet = document.createElement('canvas');
   sheet.width = canvas.width;
@@ -87,8 +88,9 @@ async function picture() {
 
 // Such as https://returnthicket.com/?from=LHR&to=JFK
 function questionLink() {
-  const { what, from, to, seat } = state;
+  const { what, from, to, oneWay, seat } = state;
   let asks = { from: from.code, to: to.code };
+  if (oneWay) asks.way = 'one';
   if (seat != 'economy') asks.seat = seat;
   if (what == 'drive') asks = { drive: DRIVING.all };
   if (what == 'live') asks = { live: $('land').value };
@@ -100,8 +102,10 @@ function questionLink() {
 // anything. Whatever it says gets checked in start(), because anybody can write a link.
 function linkedQuestion() {
   const asks = new URLSearchParams(location.search);
-  const [from, to, seat, land, who] = ['from', 'to', 'seat', 'live', 'jets'].map((name) => asks.get(name));
-  if (from && to) return { what: 'fly', from, to, seat: seat ?? 'economy', many: 0 };
+  const names = ['from', 'to', 'way', 'seat', 'live', 'jets'];
+  const [from, to, way, seat, land, who] = names.map((name) => asks.get(name));
+  const what = way == 'one' ? 'one-way' : 'fly';
+  if (from && to) return { what, from, to, seat: seat ?? 'economy', many: 0 };
   if (land) return { what: 'live', land, many: 0 };
   if (who) return { what: 'jets', who, many: 0 };
   return asks.has('drive') ? { what: 'drive', many: 0 } : null;

@@ -12,7 +12,6 @@ const LONGEST_DRAWING = 20000; // as text
 const MOST_TREES = 500; // in one go
 const MOST_ON_TAB = 200;
 const DAYS_KEPT = 30; // after something has been taken out
-const DAY = 24 * 60 * 60 * 1000; // in milliseconds
 
 // The guest book: what's on the menu for the animals, the last day you looked in, and when each kind of
 // visitor first came.
@@ -204,4 +203,4 @@ function keepOnlyRoutes(ids) {
   keepText(ROUTES, Object.keys(routes).length ? JSON.stringify(routes) : '');
 }
 const nameOnTab = ({ id, kind }) =>
-  routes[id] ?? { fly: 'A return flight', drive: '10,000 km of driving', live: 'A year of living' }[kind];
+  routes[id] ?? { fly: 'A flight', drive: '10,000 km of driving', live: 'A year of living' }[kind];

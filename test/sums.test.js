@@ -250,6 +250,71 @@ test('whatever the season, a year of work is a year of work', () => {
   assert.ok(page.yearsWorked(evening, on(7, 11, 9), north) > 0.0005, 'at work in the morning');
 });
 
+// light.js in some time zone
+const light = (timeZone) =>
+  new Function(
+    'Intl',
+    'document',
+    'location',
+    `${site('js', 'zones.js')} ${site('js', 'light.js')}
+    return { HERE, ZONES, isNight, sunAt };`,
+  )(
+    { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone }) }) },
+    { documentElement: { classList: { add() {}, toggle() {} } } },
+    { hash: '' },
+  );
+
+test('the sun comes up and goes down when it really does', () => {
+  const { HERE, isNight, sunAt } = light('Europe/London');
+  // the times are from another program, https://github.com/sffjunkie/astral
+  for (const [city, place, up, down] of [
+    ['London', [51.5, -0.1], '2027-06-21T03:43Z', '2027-06-21T20:21Z'],
+    ['London', [51.5, -0.1], '2027-12-21T08:04Z', '2027-12-21T15:53Z'],
+    ['New York', [40.7, -74], '2027-12-21T12:17Z', '2027-12-21T21:31Z'],
+    ['Singapore', [1.3, 103.8], '2027-03-19T23:09Z', '2027-03-20T11:15Z'],
+    ['Auckland', [-36.8, 174.8], '2027-12-20T16:58Z', '2027-12-21T07:39Z'],
+    ['Reykjavik', [64.1, -21.9], '2027-12-21T11:22Z', '2027-12-21T15:29Z'],
+  ]) {
+    HERE.splice(0, 2, ...place);
+    const [rise, set, few] = [Date.parse(up), Date.parse(down), 3 * 60 * 1000];
+    const dark = [rise - few, rise + few, set - few, set + few].map(isNight);
+    assert.deepEqual(dark, [true, false, false, true], `${city}, ${up}`);
+    // halfway through the day a sundial says noon
+    near(sunAt((rise + set) / 2).dial % 1, 0.5, 0.003);
+  }
+  HERE.splice(0, 2, 69.6, 18.9); // Tromsø
+  for (let hour = 0; hour < 24; hour++) {
+    assert.ok(!isNight(Date.UTC(2027, 5, 21, hour)), 'the sun never sets');
+    assert.ok(isNight(Date.UTC(2027, 11, 21, hour)), 'and never rises');
+  }
+});
+
+test('it’s never night at noon or day at midnight, wherever you are', () => {
+  const { HERE, ZONES, isNight } = light('Europe/London');
+  const others = ['Asia/Calcutta', 'Asia/Saigon', 'Europe/Kiev', 'America/Buenos_Aires', 'US/Pacific'];
+  for (const zone of [...Intl.supportedValuesOf('timeZone'), ...others]) {
+    assert.ok(ZONES[zone], `${zone} isn’t in zones.js`);
+    const [lat, lon] = ZONES[zone];
+    assert.ok(Math.abs(lat) <= 90 && Math.abs(lon) <= 180, zone);
+    if (Math.abs(lat) > 60) continue; // up there it can be
+    HERE.splice(0, 2, lat, lon);
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: 'numeric', minute: 'numeric' });
+    for (let month = 0; month < 12; month++) {
+      const time = Date.UTC(2027, month, 15);
+      const [hours, minutes] = clock.format(time).split(':').map(Number);
+      const midnight = time - (hours * 60 + minutes) * 60 * 1000;
+      const [noon, night] = [isNight(midnight + 12.35 * 36e5), isNight(midnight + 0.2 * 36e5)];
+      assert.deepEqual([noon, night], [false, true], `${zone} in month ${month + 1}`);
+    }
+  }
+});
+
+test('a clock that isn’t set to a place gets days from six to six', () => {
+  const { isNight } = light('UTC');
+  const at = (hour) => isNight(+new Date(2027, 2, 1, hour));
+  assert.deepEqual([5, 7, 12, 17, 19].map(at), [true, false, false, false, true]);
+});
+
 test('knows which season it is where you are', () => {
   const seasons = (lat) => Array.from({ length: 12 }, (_, i) => page.seasonAt(on(i + 1, 15), lat)).join('');
   assert.equal(seasons(51), '330001112223');

@@ -12,9 +12,19 @@ const arrivals = $('arrivals');
 
 const HOUR = 60 * 60 * 1000;
 
-// Whoever is new stays for the rest of the day or the night. A night belongs to the day it started on.
-// light.js has the hours.
-const slotOf = (time) => `${new Date(time - 6 * HOUR).toDateString()} ${isNight(time) ? 'night' : 'day'}`;
+// Whoever is new stays for the rest of the day or the night. In the far north and south that can take months,
+// so there it's until the sun has been round once.
+function slotOf(time) {
+  const { dial } = sunAt(time);
+  return isNight(time) ? `night ${Math.round(dial)}` : `day ${Math.floor(dial)}`;
+}
+
+// The next moment that it's dark, give or take five minutes.
+function nextDark(time) {
+  const end = time + 200 * DAY;
+  while (!isNight(time) && time < end) time += HOUR / 12;
+  return time;
+}
 
 /* ---------- who comes, and when ---------- */
 
@@ -721,10 +731,12 @@ function menuTip() {
 function gossip(what) {
   if (what == 'planted') yard.news = { text: 'That’s more like it.', hops: 3 };
   if (what == 'flown') {
-    const again = thicket.tab.length > 1;
-    const text = again
-      ? 'Another one?\nWe’ll need a bigger thicket.'
-      : 'You know some of us\ndo that for free.';
+    let text = 'You know some of us\ndo that for free.';
+    if (thicket.tab.length > 1) text = 'Another one?\nWe’ll need a bigger thicket.';
+    if (thicket.trip.oneWay && !yard.hurt) {
+      text = 'One way?\nWas it something we said?';
+      yard.hurt = true; // it's only funny once
+    }
     yard.news = { text, link: 'Plant more', go: openMore };
   }
 }
@@ -850,10 +862,9 @@ function closeYard() {
 // The line under the title, which is the way in.
 function fillCompany() {
   const count = met().length;
-  const before = $('head').offsetHeight;
   $('company').hidden = !count;
   write('guests', plural(count, 'arrival'));
-  if ($('head').offsetHeight != before) measure();
+  fitWords();
 }
 
 // "the crow", but "the Arctic fox"
@@ -891,12 +902,14 @@ function forecast(strangers) {
   const willCome = strangers.filter((who) => isNocturnal(who) || (who.likes != 'quiet' && isTempted(who)));
   if (!thicket.groves.length || !willCome.length) return '';
   let due = Math.max(dueAt(), rightNow());
-  if (willCome.every(isNocturnal) && !isNight(due)) due = new Date(due).setHours(20, 0, 0, 0);
+  const needsDark = willCome.every(isNocturnal) && !isNight(due);
+  if (needsDark) due = nextDark(due);
   const wait = due - rightNow();
   const midnight = new Date(rightNow()).setHours(24, 0, 0, 0);
-  let when = 'in a couple of days';
+  let when = wait < 7 * DAY ? 'in a couple of days' : 'once the nights are back';
   if (due < midnight + DAY) when = 'tomorrow';
   if (due < midnight) when = new Date(due).getHours() < 18 ? 'later today' : 'this evening';
+  if (due < midnight && needsDark) when = 'once it’s dark';
   if (wait < HOUR) when = wait < HOUR / 10 ? 'any minute now' : 'within the hour';
   return `Somebody new should turn up ${when}.`;
 }
