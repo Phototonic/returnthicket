@@ -176,7 +176,6 @@ function enterThicket(planted) {
   }
   for (const grove of groves) Object.assign(grove, { risen: back ? 1 : 0, blooms: 0 });
   openYard();
-  setLight();
   fillControls();
   tickThicket(0);
   setAddress('#thicket');
@@ -202,7 +201,6 @@ function leaveThicket() {
   $('you').classList.remove('pour', 'pace');
   ink.style.cursor = '';
   closeYard();
-  setLight();
   goToSeason(thicket.season);
   setAddress('');
   state.extra = 0; // the extra trees come up again

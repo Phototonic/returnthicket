@@ -992,7 +992,7 @@ describe('the thicket', { concurrency: 4 }, () => {
         timezoneId: 'Pacific/Auckland',
         width,
         height,
-        colorScheme: width == 390 ? 'dark' : 'light',
+        night: width == 390,
       });
       const check = async (what) => {
         const problems = await page.evaluate(() => {

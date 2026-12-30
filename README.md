@@ -110,7 +110,7 @@ There are 24 animals to meet, and they all get about without burning any fuel. T
 - **One tree is enough to meet them all.** More trees only means more of them at once, from two with a single tree to six with 25, or four on a phone. Some of them do have opinions about how many trees you have.
 - **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.
 
-The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke. In the thicket it gets dark at eight in the evening and light at six in the morning, by your own clock.
+The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke. It gets dark at eight in the evening and light at six in the morning, by your own clock. That goes for the page where you draw too, and it doesn't matter whether your device is in dark mode.
 
 To add an animal, put it in `VISITORS` in `public/js/animals.js`, which explains everything it needs, and in `GUESTS` in `server/worker.mjs`. The tests check that it's complete, and watch it move.
 
@@ -206,6 +206,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/fonts/` | The two typefaces, and their licence |
 | `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
 | `public/_headers` | What Cloudflare tells browsers: only load things from this site, fetch the typefaces early, and hang on to them |
+| `public/js/light.js` | Whether it's day or night, by your own clock |
 | `public/js/data.js` | CO₂ per person |
 | `public/js/jets.js` | A year of private jets for eight famous people |
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |

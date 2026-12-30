@@ -12,13 +12,8 @@ const arrivals = $('arrivals');
 
 const HOUR = 60 * 60 * 1000;
 
-// The thicket is dark from eight in the evening until six in the morning, by your own clock.
-function isNight(time = Date.now()) {
-  const hour = new Date(time).getHours();
-  return hour >= 20 || hour < 6;
-}
-
 // Whoever is new stays for the rest of the day or the night. A night belongs to the day it started on.
+// light.js has the hours.
 const slotOf = (time) => `${new Date(time - 6 * HOUR).toDateString()} ${isNight(time) ? 'night' : 'day'}`;
 
 /* ---------- who comes, and when ---------- */
@@ -623,7 +618,6 @@ function tickVisitors(dt) {
   if (slot != yard.slot) {
     yard.slot = slot;
     if (daysAway() >= LONG_GONE) countDays(); // the page can stay open all the while
-    setLight();
     if (slot && !nextOne()) keepBook().catch(quietly); // or else that waits until they're here
     if (yard.begun) gather();
     fillCompany();

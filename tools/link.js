@@ -45,6 +45,7 @@ const style = `
   await tab.goto(pathToFileURL(path.join(site, 'index.html')).href);
   await tab.addStyleTag({ content: style });
   await tab.evaluate((top) => {
+    isNight = () => false; // whatever the time is
     stage.insertAdjacentHTML(
       'beforeend',
       '<h2 class="words">Draw a tree to soak up your flight.</h2><p class="words">Return Thicket</p>',

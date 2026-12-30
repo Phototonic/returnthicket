@@ -598,10 +598,10 @@ describe('the visitors', { concurrency: 4 }, () => {
     const evening = MORNING + 9.99 * HOUR; // just before eight
     const page = await visit({ groves: [{ trees: 5 }], guests, now: evening });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
-    const light = await scheme();
     await settle(page);
     let now = await peek(page);
     assert.equal(now.dark, false);
+    assert.equal(await scheme(), 'light');
     assert.ok(!now.here.includes('owl') && !now.here.includes('toad'));
     const before = now.been;
     assert.equal(before.length, Object.keys(guests).length);
@@ -617,8 +617,8 @@ describe('the visitors', { concurrency: 4 }, () => {
 
     await page.click('#back');
     await step(page, 0.1);
-    assert.equal((await peek(page)).dark, false, 'the other page stays as it is');
-    assert.equal(await scheme(), light);
+    assert.equal((await peek(page)).dark, true, 'it’s just as dark on the other page');
+    assert.equal(await scheme(), 'dark');
     await page.click('#mine');
     await arrive(page);
     await step(page, 3);
@@ -628,6 +628,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     await settle(page);
     now = await peek(page);
     assert.equal(now.dark, false, 'it’s six o’clock');
+    assert.equal(await scheme(), 'light');
     const nocturnal = fans('dark');
     assert.deepEqual(now.here.filter((kind) => nocturnal.includes(kind)), []); // prettier-ignore
     await page.done();

@@ -6,7 +6,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { doodle, draw, flight, look, loop, open, pick, setSlider, step } = require('./browser.js');
-const { say } = require('./visit.js');
+const { clock, say } = require('./visit.js');
 
 describe('the page', { concurrency: 4 }, () => {
   it('grows a tree by itself and gives an answer', async () => {
@@ -126,6 +126,77 @@ describe('the page', { concurrency: 4 }, () => {
     await step(page, 3);
     now = await look(page);
     assert.deepEqual([now.mode, now.settled], ['grown', 2]);
+    await page.done();
+  });
+
+  it('has day and night by the clock where you are, and not by dark mode', async () => {
+    const days = [
+      // when it's noon in Auckland, UTC still has the night before, and later on it has the morning
+      ['2027-01-15T12:21:00+13:00', 'Pacific/Auckland', 'dark', false],
+      ['2027-01-15T22:00:00+13:00', 'Pacific/Auckland', 'light', true],
+      ['2027-07-10T19:59:00+08:00', 'Asia/Singapore', 'dark', false],
+      ['2027-07-10T20:00:00+08:00', 'Asia/Singapore', 'light', true],
+      ['2027-07-10T05:59:00-04:00', 'America/New_York', 'light', true],
+      ['2027-07-10T06:00:00-04:00', 'America/New_York', 'dark', false],
+    ];
+    await Promise.all(
+      days.map(async ([time, timezoneId, colorScheme, dark]) => {
+        const prepare = clock(Date.parse(time));
+        const what = `${time}, and the device likes it ${colorScheme}`;
+
+        // right from the start, when nothing else has loaded
+        const blank = await open({ where: 'about:blank', night: null, timezoneId, colorScheme });
+        const context = blank.context();
+        await context.route(/\/js\/(?!light\.js)/, (route) => route.abort());
+        const early = await open({ context, prepare, night: null });
+        const stage = await early.$eval('#stage', (one) => getComputedStyle(one).backgroundImage);
+        assert.ok(stage.includes(dark ? 'rgb(17, 31, 51)' : 'rgb(243, 167, 141)'), `${what}: ${stage}`);
+        await early.done();
+
+        const page = await open({ prepare, night: null, timezoneId, colorScheme });
+        await step(page, 9);
+        const now = await page.evaluate(() => {
+          const sky = new Uint8Array(4 * 40 * 40);
+          render();
+          gl.readPixels(0, canvas.height - 40, 40, 40, gl.RGBA, gl.UNSIGNED_BYTE, sky);
+          return {
+            dark: state.dark,
+            words: getComputedStyle($('trip')).color,
+            arrow: getComputedStyle($('what')).backgroundImage.match(/%23(\w{6})/)[1],
+            sky: sky.filter((_, i) => i % 4 < 3).reduce((sum, n) => sum + n, 0) / (3 * 40 * 40),
+          };
+        });
+        assert.equal(now.dark, dark, what);
+        assert.equal(now.words, dark ? 'rgb(253, 243, 228)' : 'rgb(23, 48, 43)', what);
+        assert.equal(now.arrow, dark ? 'fdf3e4' : '17302b', what);
+        assert.ok(dark ? now.sky < 60 : now.sky > 120, `${what}: a sky of ${now.sky}`);
+        await page.done();
+      }),
+    );
+  });
+
+  it('gets dark and light again while you’re at it', async () => {
+    const page = await open({ prepare: clock(Date.parse('2027-07-10T19:59:30+01:00')), night: null });
+    await step(page, 9);
+    await draw(page, doodle.slice(0, 1));
+    const line = () =>
+      page.evaluate(() => {
+        const { data } = ink.getContext('2d').getImageData(0, 0, ink.width, ink.height);
+        const solid = [];
+        for (let i = 0; i < data.length; i += 4) if (data[i + 3] == 255) solid.push(data[i]);
+        return solid.sort((a, b) => a - b)[solid.length >> 1];
+      });
+    const peek = async () => {
+      await step(page, 0.1);
+      const [dark, mode, lines] = await page.evaluate(() => [state.dark, state.mode, state.strokes.length]);
+      assert.deepEqual([mode, lines], ['draw', 1], 'nothing gets lost');
+      return [dark, (await line()) > 128];
+    };
+    assert.deepEqual(await peek(), [false, false], 'a dark line by day');
+    await page.evaluate(() => later(60 * 1000));
+    assert.deepEqual(await peek(), [true, true], 'and a light one at night');
+    await page.evaluate(() => later(10 * 60 * 60 * 1000));
+    assert.deepEqual(await peek(), [false, false]);
     await page.done();
   });
 
@@ -1026,7 +1097,7 @@ describe('the page', { concurrency: 4 }, () => {
     [1920, 1080],
   ])
     it(`fits a ${width} by ${height} screen`, async () => {
-      const page = await open({ width, height, colorScheme: width == 390 ? 'dark' : 'light' });
+      const page = await open({ width, height, night: width == 390 });
       await step(page, 9);
       await setSlider(page, 14);
       // the widest names there are

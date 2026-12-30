@@ -804,6 +804,7 @@ function tickAnswer(dt) {
 }
 
 function tick(dt) {
+  setLight();
   state.time += dt;
   if (thicket.open) tickThicket(dt);
   else tickAnswer(dt);
@@ -839,13 +840,12 @@ function measure() {
   place();
 }
 
-// Dark if that's what you like, and in your thicket also when it's dark outside.
-const nightMode = matchMedia('(prefers-color-scheme: dark)');
+// Day or night. The page can stay open all evening, so this gets asked all the time.
 function setLight() {
-  const dark = nightMode.matches || (thicket.open && isNight());
-  document.documentElement.style.colorScheme = dark ? 'dark' : '';
+  const dark = isNight();
   if (dark === state.dark) return;
   state.dark = dark;
+  colourPage(dark);
   state.small = '';
   drawSprites();
   paint();
@@ -917,7 +917,6 @@ function start() {
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   setLight();
-  nightMode.addEventListener('change', setLight);
   ask();
 
   if ((memory.mine || memory.drawing) && isDrawing(memory.strokes)) {

@@ -97,4 +97,4 @@ async function visit({
   return page;
 }
 
-module.exports = { DAY, VISITORS, arrive, comeBack, say, settle, visit };
+module.exports = { DAY, VISITORS, arrive, clock, comeBack, say, settle, visit };
