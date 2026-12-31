@@ -182,6 +182,7 @@ const keepText = (key, text) => {
   }
 };
 
+// Names of what has been taken off the tab are in brackets. They're needed as long as it can be put back.
 const routes = {};
 // Another tab may have added some in the meantime.
 function readRoutes() {
@@ -197,10 +198,18 @@ function keepRoute(id, name) {
   routes[id] = name;
   keepText(ROUTES, JSON.stringify(routes));
 }
-function keepOnlyRoutes(ids) {
+function keepOnlyRoutes(tab, removed) {
   readRoutes();
-  for (const id of Object.keys(routes)) if (!ids.includes(id)) delete routes[id];
+  const isIn = (list, id) => list.some((thing) => thing.id == id);
+  for (const [id, kept] of Object.entries(routes)) {
+    const [name] = [kept].flat();
+    if (isIn(tab, id)) routes[id] = name;
+    else if (isIn(removed, id)) routes[id] = [name];
+    else delete routes[id];
+  }
   keepText(ROUTES, Object.keys(routes).length ? JSON.stringify(routes) : '');
 }
+const isOnTab = (name) => Object.values(routes).includes(name);
 const nameOnTab = ({ id, kind }) =>
-  routes[id] ?? { fly: 'A flight', drive: '10,000 km of driving', live: 'A year of living' }[kind];
+  [routes[id]].flat()[0] ??
+  { fly: 'A flight', drive: '10,000 km of driving', live: 'A year of living' }[kind];

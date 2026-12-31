@@ -324,7 +324,7 @@ npm test
 - `test/opening.test.js` watches the page come in, and one view fade into the other.
 - `test/plain.test.js` works out every number on the page with the table again, and checks what search engines get.
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
-- `test/checkout.test.js` pays for trees at a stand-in for the charity's checkout, and tries to fool the page. None of the tests go near the real one.
+- `test/checkout.test.js` pays for trees at a stand-in for the charity's checkout, and tries to fool the page. None of the tests go near the real one. That was tried by hand on 31 December 2026, in Firefox, with a tree that was really paid for.
 - `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
 - `test/natives.test.js` checks that every country has a tree, and draws all of them in every season.
 - `test/weather.test.js` tries every kind of weather, real and made up. It never asks the real Open-Meteo.

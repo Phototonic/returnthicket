@@ -52,7 +52,7 @@ function fillThicket({ now, groves, tab, removed, book }) {
   const waiting = [basket.id, keptBasket()?.id];
   if ([...groves, ...removed].some(({ id }) => waiting.includes(id))) dropBasket(); // they got here
   for (const kind of yard.unsaved) thicket.book.guests[kind] ??= now;
-  keepOnlyRoutes([...tab, ...removed].map(({ id }) => id));
+  keepOnlyRoutes(tab, removed);
   const same = thicket.groves.findIndex(({ id }) => id == inTheMiddle);
   thicket.chosen = same < 0 ? clamp(thicket.chosen, 0, lastGrove()) : same;
   thicket.at = clamp(thicket.at, 0, lastGrove());

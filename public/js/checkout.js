@@ -21,8 +21,8 @@ const plantLink = (count) => `https://onetreeplanted.org/cart/${ONE_TREE}:${coun
 const SHOP =
   /^https:\/\/(onetreeplanted\.org|onetreeplanted-2\.myshopify\.com|([a-z0-9-]+\.)*shop\.(app|com))$/;
 
-// The window, how many trees it was opened for, who wants to know, since when, and whether it has said
-// anything yet.
+// The window, how many trees it was opened for, who wants to know, since when, whether it has said anything
+// yet, and whether it has been paid.
 let checkout = null;
 
 // Opens it, and gives back whether that worked. Browsers only allow it straight from a click. "hear" is told
@@ -39,7 +39,7 @@ function openCheckout(count, hear) {
   const opened = window.open(link, 'checkout', `popup,${how}`);
   if (!opened) return false;
   opened.focus(); // it can be one from before that's behind everything else
-  checkout = { window: opened, count, hear, since: Date.now(), isTalking: false };
+  checkout = { window: opened, count, hear, since: Date.now(), isTalking: false, isPaid: false };
   return true;
 }
 
@@ -59,16 +59,19 @@ function readBasket({ line_items: lines, totals, currency, status }) {
 }
 
 addEventListener('message', ({ source, origin, data }) => {
-  if (!checkout || source != checkout.window || !SHOP.test(origin) || data?.jsonrpc != '2.0') return;
+  if (!SHOP.test(origin) || data?.jsonrpc != '2.0') return;
   const { id, method, params } = data;
 
-  // It starts by asking whether anybody's there. Whatever else it asks for, it has to do itself.
+  // It starts by asking whether anybody's there, and only waits ten seconds for the answer. The page that says
+  // thank you may ask again. So this goes on for as long as that window is open, even once it's been paid or
+  // if this page has been loaded again since. Whatever else it asks for, it has to do itself.
   if (method && id !== undefined) {
     const yes = { result: { ucp: { version: STANDARD, status: 'success' } } };
     const no = { error: { code: -32601, message: 'Method not found.' } };
-    source.postMessage({ jsonrpc: '2.0', id, ...(method == 'ec.ready' ? yes : no) }, origin);
+    source?.postMessage({ jsonrpc: '2.0', id, ...(method == 'ec.ready' ? yes : no) }, origin);
     return;
   }
+  if (!checkout || source != checkout.window || checkout.isPaid) return;
 
   // Sometimes it can't be used like this. Then it gets the ordinary link, and the page has to ask.
   const { hear, count } = checkout;
@@ -87,7 +90,6 @@ addEventListener('message', ({ source, origin, data }) => {
   }
   if (!Number.isInteger(news.trees) || news.trees < 1) return;
   if (method == 'ec.complete') news.isPaid = true;
-  checkout.isTalking = true;
-  if (news.isPaid) checkout = null; // that was all
+  Object.assign(checkout, { isTalking: true, isPaid: news.isPaid });
   hear(news);
 });

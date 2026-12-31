@@ -99,7 +99,7 @@ describe('the charity’s checkout', { concurrency: 3 }, () => {
 
     // the message said who was paying, and that's nobody's business
     const memory = await page.evaluate(() =>
-      JSON.stringify([localStorage, checkout, basket, thicket.groves]),
+      JSON.stringify([localStorage, { ...checkout, window: null }, basket, thicket.groves]),
     );
     assert.doesNotMatch(memory + sent.join() + (await page.content()), /secret/i);
 
@@ -371,17 +371,41 @@ describe('the charity’s checkout', { concurrency: 3 }, () => {
     await till.evaluate(() => change(4));
     await say(page, 'Four trees are in your basket');
     await goTo(till, 'https://shop.app/pay?trees=2');
-    const answer = await till.evaluate(
-      () =>
-        new Promise((resolve) => {
-          addEventListener('message', ({ data }) => resolve(data));
-          say({ id: 'window', method: 'ec.window.open_request', params: { url: 'https://example.com' } });
-        }),
+    const answer = await till.evaluate(() =>
+      askFor('ec.window.open_request', { url: 'https://example.com' }),
     );
-    assert.deepEqual([answer.id, answer.error.code], ['window', -32601]);
+    assert.equal(answer.error.code, -32601);
     await till.evaluate(() => pay());
     await titled(page, 'They’re planted');
     assert.match((await card(page)).words, /paid for two trees/);
+    await page.done();
+  });
+
+  it('goes on answering once it’s been paid, but doesn’t listen anymore', async () => {
+    const page = await grown();
+    await page.click('#tag');
+    const till = await shop(page);
+    const address = till.url();
+    const isAnybodyThere = async () =>
+      (await till.evaluate(() => askFor('ec.ready')))?.result?.ucp.status == 'success';
+    await till.evaluate(() => pay());
+    await titled(page, 'It’s planted');
+    assert.ok(await isAnybodyThere(), 'for the page that says thank you');
+
+    // whatever happens over there now, they've paid for one tree
+    await till.evaluate(() => {
+      change(5);
+      pay();
+      say({ method: 'ec.error', params: { error: { messages: [] } } });
+    });
+    await page.waitForTimeout(300);
+    const { title, words } = await card(page);
+    assert.equal(title, 'It’s planted');
+    assert.match(words, /paid for one tree\./);
+    assert.equal(till.url(), address, 'and it doesn’t send them off to pay again');
+
+    await page.reload();
+    assert.ok(await isAnybodyThere(), 'even if this page has forgotten about it');
     await page.done();
   });
 

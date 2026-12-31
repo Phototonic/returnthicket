@@ -412,6 +412,28 @@ for (const [kept, where] of [
       await page.click('#gone button[aria-label="Put back 7 trees"]');
       await page.waitForFunction(() => thicket.groves.length == 1, null, { polling: 50 });
       assert.equal(await page.$$eval('#gone li', (rows) => rows.length), 1);
+
+      // the flight is still off the tab, so whoever plants a tree for it wants it on there again
+      const isTicked = async () => {
+        await page.keyboard.press('Escape');
+        await page.click('#back');
+        await page.waitForFunction(() => !thicket.open, null, { polling: 50 });
+        await page.reload();
+        await step(page, 9);
+        await page.click('#tag');
+        await page.click('#already');
+        const ticked = await page.isChecked('#on-tab');
+        await page.keyboard.press('Escape');
+        return ticked;
+      };
+      assert.ok(await isTicked());
+      await page.click('#mine');
+      await arrive(page);
+      await step(page, 4);
+      await page.click('#me');
+      await page.click('#gone button[aria-label="Put back London to New York"]');
+      await page.waitForFunction(() => thicket.tab.length == 1, null, { polling: 50 });
+      assert.ok(!(await isTicked()), 'it’s on there already');
       await page.done();
     });
   });

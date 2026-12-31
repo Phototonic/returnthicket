@@ -36,6 +36,14 @@ function standIn() {
   };
   window.pay = () =>
     say({ method: 'ec.complete', params: basket({ status: 'completed', order: { id: 'made up' } }) });
+  // asks the page for something, and gives back the answer. Or nothing, if there isn't one
+  window.askFor = (method, params = {}) =>
+    new Promise((resolve) => {
+      const id = `${method} ${Math.random()}`;
+      addEventListener('message', ({ data }) => data.id == id && resolve(data));
+      say({ id, method, params });
+      setTimeout(resolve, 1000);
+    });
 
   // It only talks if that's been asked for, and if somebody answers.
   if (hostname != 'onetreeplanted.org' || !ask.has('ec_version')) return;

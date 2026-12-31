@@ -364,7 +364,7 @@ function openDone(title) {
   if (trip) {
     const name = { fly: 'the flight', drive: 'the driving', live: 'the year of living' }[trip.kind];
     write('on-tab-name', `Put ${name} on my tab too`);
-    $('on-tab').checked = !Object.values(routes).includes(trip.name);
+    $('on-tab').checked = !isOnTab(trip.name);
   }
   keepBasket();
   turnTag('done');
@@ -648,7 +648,7 @@ function logIn(email) {
 }
 function logOut() {
   logIn('');
-  keepOnlyRoutes([]);
+  keepOnlyRoutes([], []);
   fillThicket({ now: Date.now(), groves: [], tab: [], removed: [] });
   thicket.filled = false;
 }
