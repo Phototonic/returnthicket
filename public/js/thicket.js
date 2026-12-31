@@ -176,7 +176,7 @@ function enterThicket(planted) {
   document.body.classList.add('thicket');
   document.body.classList.toggle('waiting', !filled);
   thicket.season = state.heading % 4;
-  goToSeason(seasonAt(rightNow(), thicket.lat), !back);
+  goToSeason(seasonAt(rightNow()), !back);
   tellThicket();
   measure(); // the words are shorter here, so everything moves a little
   if (back) {

@@ -47,6 +47,7 @@ const style = `
   await tab.evaluate((top) => {
     hurry(); // past the opening
     isNight = () => false; // whatever the time is
+    goToSeason(1, true);
     stage.insertAdjacentHTML(
       'beforeend',
       '<h2 class="words">Draw a tree to soak up your flight.</h2><p class="words">Return Thicket</p>',

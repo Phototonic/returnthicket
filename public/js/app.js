@@ -900,7 +900,6 @@ function guessHome() {
     london;
   const isAmerican = timeZone.startsWith('America') && home != london;
   Object.assign(state, { from: home, to: home == newYork || isAmerican ? london : newYork });
-  Object.assign(thicket, { lat: home.lat, months: almanac(home.lat) });
 
   const same = (name) => plain(name) == plain(home.country.name);
   $('land').value = lands.find(same) ?? 'World';
@@ -946,6 +945,7 @@ function start() {
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   setLight();
+  goToSeason(seasonAt(Date.now()), true);
   ask();
 
   if ((memory.mine || memory.drawing) && isDrawing(memory.strokes)) {

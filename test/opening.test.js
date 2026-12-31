@@ -101,21 +101,13 @@ describe('the opening', { concurrency: 3 }, () => {
       hill: [5, 640, 1200].map(groundY),
       ground: view.ground,
     }));
-    await first.evaluate(() => {
-      goToSeason(1, true);
-      Object.assign(state, { extra: 0, head: 99, paid: 1 });
-    });
-    await step(first, 0.05);
-    const later = (await first.screenshot()).toString('base64');
+    await first.evaluate(() => Object.assign(state, { extra: 0, head: 99, paid: 1 }));
 
     const context = first.context();
     await context.route(/\/js\/(?!zones\.js|light\.js)/, (route) => route.abort());
-    const page = await open({
-      where,
-      context,
-      night: null,
-      prepare: clock(Date.parse('2027-07-10T12:00:00+01:00')),
-    });
+    const early = (time, hash = '') =>
+      open({ where: where + hash, context, night: null, prepare: clock(Date.parse(time)) });
+    const page = await early('2027-07-10T12:00:00Z');
     const now = await page.evaluate(() => {
       const middle = (one) => one.getBoundingClientRect().left + one.getBoundingClientRect().width / 2;
       const seen = [...document.querySelectorAll('#stage > *')].filter((one) =>
@@ -132,38 +124,66 @@ describe('the opening', { concurrency: 3 }, () => {
     assert.ok(Math.abs(now.name - 640) < 1, `the name is at ${now.name}`);
     assert.ok(Math.abs(now.sprout - real.trunk) < 2, `${now.sprout}, and the trunk is at ${real.trunk}`);
     assert.equal(now.late, 'hidden', 'it only says something is wrong if it takes ten seconds');
+    await page.close();
 
-    // the same sky and the same hill, or it would flash
-    const early = (await page.screenshot()).toString('base64');
-    const [before, after] = await page.evaluate(
-      (pictures) =>
-        Promise.all(
-          pictures.map(async (data) => {
-            const image = new Image();
-            image.src = `data:image/png;base64,${data}`;
-            await image.decode();
-            const pen = Object.assign(document.createElement('canvas'), {
-              width: 1280,
-              height: 800,
-            }).getContext('2d');
-            pen.drawImage(image, 0, 0);
-            const at = (x, y) => [...pen.getImageData(x, y, 1, 1).data.subarray(0, 3)];
-            const hill = [5, 640, 1200].map((x) => {
-              let y = 799;
-              while (y > 0 && `${at(x, y)}` == '23,48,43') y--;
-              return y;
-            });
-            return { sky: [8, 120, 240, 330, 420].map((y) => at(1262, y)), hill };
-          }),
-        ),
-      [early, later],
-    );
-    before.sky.forEach((colour, i) => {
-      const off = Math.max(...colour.map((part, n) => Math.abs(part - after.sky[i][n])));
-      assert.ok(off <= 6, `the sky goes from ${colour} to ${after.sky[i]}`);
-    });
-    before.hill.forEach((y, i) => assert.ok(Math.abs(y - real.hill[i]) < 3, `${y} and ${real.hill[i]}`));
-    await page.done();
+    // the same sky and the same hill, whenever it is, or it would flash
+    const study = async (page) => {
+      const data = (await page.screenshot()).toString('base64');
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const [width, height] = [1280, 800];
+        const pen = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
+        pen.drawImage(image, 0, 0);
+        const at = (x, y) => [...pen.getImageData(x, y, 1, 1).data.subarray(0, 3)];
+        // there can be a star or a snowflake anywhere, so it takes the middle one of nine
+        const sky = [8, 120, 240, 330, 420].map((y) => {
+          const row = Array.from({ length: 9 }, (_, i) => at(1262 - 9 * i, y));
+          return row.sort(([a], [b]) => a - b)[4];
+        });
+        const hill = [5, 640, 1200].map((x) => {
+          let y = 799;
+          while (y > 0 && `${at(x, y)}` == `${at(5, 799)}`) y--;
+          return y;
+        });
+        return { sky, hill };
+      }, data);
+    };
+    const times = [
+      '04-10T12',
+      '07-10T12',
+      '10-10T12',
+      '01-10T12',
+      '04-10T23',
+      '07-10T23',
+      '10-10T23',
+      '01-10T23',
+    ];
+    for (const [i, time] of times.entries()) {
+      await first.evaluate(
+        ([season, dark]) => {
+          isNight = () => dark;
+          goToSeason(season, true);
+        },
+        [i % 4, i > 3],
+      );
+      await step(first, 0.05);
+      const after = await study(first);
+      for (const hash of ['', '#thicket']) {
+        const soon = await early(`2027-${time}:00:00Z`, hash);
+        const before = await study(soon);
+        before.sky.forEach((colour, n) => {
+          const off = Math.max(...colour.map((part, m) => Math.abs(part - after.sky[n][m])));
+          assert.ok(off <= 6, `${time}${hash}: the sky goes from ${colour} to ${after.sky[n]}`);
+        });
+        before.hill.forEach((y, n) =>
+          assert.ok(Math.abs(y - real.hill[n]) < 3, `${time}${hash}: ${y} and ${real.hill[n]}`),
+        );
+        await soon.close();
+      }
+    }
+    await first.done();
   });
 
   it('grows your tree again whenever you’re there, and doesn’t make you wait for the answer', async () => {

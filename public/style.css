@@ -95,9 +95,11 @@ body:not(.thicket) .there,
   overflow: hidden;
   overflow: clip;
   isolation: isolate;
-  /* the same sky and hill as in the scene, for the moment before that's drawn */
-  --top: light-dark(#f3a78d, #182131);
-  --low: light-dark(#fdecd8, #4c617f);
+  /* the same sky and hill as in the scene, for the moment before that's drawn. See YEAR and NIGHT in scene.js */
+  --sky: #f3a78d;
+  --haze: #fdecd8;
+  --top: light-dark(var(--sky), color-mix(in srgb, #0c1a2c, var(--sky) 5%));
+  --low: light-dark(var(--haze), color-mix(in srgb, #41587a, var(--haze) 6%));
   --hill: calc(100% - var(--panel) - var(--dip) - 4px);
   background:
     linear-gradient(var(--ground) 0 0) bottom / 100% calc(var(--panel) + 4px) no-repeat,
@@ -790,6 +792,22 @@ option {
   visibility: hidden;
 }
 
+/* the sky above was a summer one */
+.spring #stage {
+  --sky: #9fd3c7;
+  --haze: #fbf4e1;
+}
+
+.autumn #stage {
+  --sky: #8fc4c1;
+  --haze: #fbf2de;
+}
+
+.winter #stage {
+  --sky: #a9b7dc;
+  --haze: #f8f3f7;
+}
+
 #hello {
   position: absolute;
   inset: 0;
@@ -902,12 +920,7 @@ option {
   }
 }
 
-/* your thicket has its own trees, so there it's only the sky and a hill, unless it takes long. It can be any
-   season, and with one colour there's nothing that has to change */
-.visiting #stage {
-  --top: light-dark(#fbf0e2, #33475f);
-}
-
+/* your thicket has its own trees, so there it's only the sky and a hill, unless it takes long */
 .visiting #sprout {
   display: none;
 }

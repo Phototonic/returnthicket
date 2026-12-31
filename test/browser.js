@@ -27,8 +27,8 @@ after(() => browser?.close());
 
 // Opens the page with its clock stopped, so nothing depends on how fast this computer is.
 // Use step() to move time on. Any script error fails the test when it calls page.done(). The page gets dark
-// at night, so "night" says whether it is, or null if that's up to the page's own clock. Only with "fades"
-// do the opening and the fades between the views take any time.
+// at night and bare in winter. So here it's a summer's day, or a summer's night with "night", or null leaves
+// it to the page's own clock. Only with "fades" do the opening and the fades between the views take any time.
 async function open({
   width = 1280,
   height = 800,
@@ -73,7 +73,9 @@ async function open({
   if (night != null)
     await page.evaluate((night) => {
       isNight = () => night;
-      if (gl) setLight();
+      if (!gl) return;
+      goToSeason(1, true);
+      tick(0);
     }, night);
   await page.evaluate(() => document.fonts.ready);
   page.done = async () => {
@@ -100,8 +102,8 @@ const look = (page) =>
     mode: state.mode,
     lines: state.strokes.length,
     height: state.tree?.height,
-    settled: state.settled,
-    heading: state.heading,
+    settled: state.settled % 4,
+    heading: state.heading % 4,
   }));
 
 const flight = (page) => page.evaluate(() => [state.from.name, state.to.name]);

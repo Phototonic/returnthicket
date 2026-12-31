@@ -1,13 +1,14 @@
 'use strict';
 
-// Whether it's day or night, and what's there while the rest loads. The page runs this before it shows
-// anything, so that nobody gets to see the wrong one first.
+// Whether it's day or night, which season it is, and what's there while the rest loads. The page runs this
+// before it shows anything, so that nobody gets to see the wrong one first.
 
 const DAY = 24 * 60 * 60 * 1000; // in milliseconds
+const TROPIC = 23.4; // no winter any closer to the equator than this
 
 // Where you are, as latitude and longitude, going by the time zone your clock is set to. That's close enough
 // for a sunset, so the page never has to ask. A zone that isn't a place, such as UTC, counts as somewhere on
-// the equator, where every day lasts from six to six.
+// the equator, where every day lasts from six to six and it's always summer.
 const HERE = ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? [
   0,
   -new Date().getTimezoneOffset() / 4,
@@ -48,6 +49,13 @@ function isNight(time = Date.now()) {
   return sunAt(time).height < -0.833;
 }
 
+// The season, counted like the scene does: 0 is spring and 3 is winter. South of the equator it's the other way
+// round.
+function seasonAt(time, lat = HERE[0]) {
+  if (Math.abs(lat) < TROPIC) return 1;
+  return (Math.floor((new Date(time).getMonth() + 10) / 3) + (lat < 0 ? 2 : 0)) % 4;
+}
+
 // The colours in style.css go by this. The scene has its own, see setLight() in app.js.
 function colourPage(dark) {
   document.documentElement.classList.toggle('night', dark);
@@ -56,10 +64,11 @@ function colourPage(dark) {
 
 colourPage(isNight());
 
-// Until opening.js takes over there's only a name and a sprout. See "the opening" in style.css.
+// Until opening.js takes over there's only a name and a sprout, under the sky of the season. See "the opening"
+// in style.css.
 {
   const { classList, style } = document.documentElement;
-  classList.add('opening');
+  classList.add('opening', ['spring', 'summer', 'autumn', 'winter'][seasonAt(Date.now())]);
   classList.toggle('visiting', location.hash == '#thicket');
   try {
     // the sprout goes where your tree is. app.js remembers how many pixels that is from the middle

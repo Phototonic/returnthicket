@@ -47,9 +47,10 @@ const state = {
   // the scene
   time: 0, // seconds
   dark: null, // whether it's dark. setLight() in app.js decides
+  // the season. It starts out as the one you're really having
   season: 1, // 0 spring, 1 summer, 2 autumn, 3 winter, 4 spring again and so on
-  settled: 1, // the season it stays in when nothing is growing
-  heading: 1, // the season it's on its way to
+  settled: 1, // the one it stays in when nothing is growing
+  heading: 1, // the one it's on its way to
   turn: 0, // a slight turn of the tree, following the mouse
   turnTo: 0,
   mist: 0, // soft sky behind the words, for when the tree reaches them
@@ -67,9 +68,7 @@ const thicket = {
   email: '', // who's logged in
   ahead: 0, // how far the server's clock is ahead of this one, in milliseconds
 
-  // where you are, going by your time zone
-  lat: 0,
-  months: [], // how a year's work is spread there, from almanac() in hours.js
+  months: almanac(HERE[0]), // how a year's work is spread where you are, see hours.js
   season: 1, // the one it was in the other view, to go back to
 
   // One for every time trees were added, oldest first. Each has what store.js keeps: id, drawing, trees,

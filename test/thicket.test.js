@@ -594,7 +594,7 @@ describe('the thicket', { concurrency: 4 }, () => {
       const first = await peek(page);
       const before = await grams();
       assert.equal(first.when, `Your thicket, ${what}`, time);
-      assert.equal((await look(page)).settled % 4, season, time);
+      assert.equal((await look(page)).settled, season, time);
       await page.evaluate(() => later(60 * 60 * 1000));
       await step(page, 0.1);
       const hour = (await grams()) - before;
@@ -604,10 +604,13 @@ describe('the thicket', { concurrency: 4 }, () => {
       const [growth] = (await peek(page)).groves.map((grove) => grove.growth);
       assert.ok(growth >= first.groves[0].growth, 'nobody shrinks overnight');
 
-      // the drawing page goes back to its own season
+      // the drawing page doesn't mind what you do to the sun over here
+      await page.evaluate(() => nextSeason());
+      await step(page, 3);
+      assert.equal((await look(page)).settled, (season + 1) % 4);
       await page.click('#back');
       await step(page, 9);
-      assert.equal((await look(page)).settled % 4, summer);
+      assert.equal((await look(page)).settled, season);
       await page.done();
     });
     await Promise.all(visits);

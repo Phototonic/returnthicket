@@ -1,7 +1,7 @@
 'use strict';
 
 // The hours real trees keep. Nearly all of their work gets done on summer days.
-// Nothing here needs a browser, so the tests can run it on its own.
+// Nothing here needs a browser, so the tests can run it without one.
 
 // What the leaves of a forest take in during every hour of a typical day, with a line for each month, in
 // hundredths of a µmol of CO2 per m² a second. It's the average of 1992 to 2023 at Harvard Forest, an oak
@@ -35,8 +35,6 @@ const TAKEN_IN = [
 // https://doi.org/10.1093/treephys/tpz034. The forest's instruments can't tell the breath of a tree from
 // that of the soil, so here the trees' share is spread evenly over the days and nights of a month.
 const KEPT = 0.46;
-
-const TROPIC = 23.4; // no winter any closer to the equator than this
 
 // How a year's work is spread over the months at that latitude. South of the equator it's the other way
 // round, and in the tropics every month is an average one. For each month: its share of the year, what was
@@ -103,10 +101,4 @@ function wakesIn(time, months) {
   if (isUp(month)) return null;
   while (!isUp(month)) month = (month + 1) % 12;
   return month;
-}
-
-// The season at that latitude, counted like the scene does: 0 is spring and 3 is winter.
-function seasonAt(time, lat) {
-  if (Math.abs(lat) < TROPIC) return 1;
-  return (Math.floor((new Date(time).getMonth() + 10) / 3) + (lat < 0 ? 2 : 0)) % 4;
 }

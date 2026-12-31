@@ -9,13 +9,19 @@ const path = require('node:path');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
 const site = (...file) => read('public', ...file);
-const files = ['data', 'jets', 'cities', 'places', 'tree', 'hours'];
+const files = ['zones', 'light', 'data', 'jets', 'cities', 'places', 'tree', 'hours'];
 const code = files.map((name) => site('js', `${name}.js`)).join('\n');
-const page = new Function(`${code}
+// as much of a browser as light.js needs
+const html = { documentElement: { classList: { add() {}, toggle() {} } } };
+const page = new Function(
+  'document',
+  'location',
+  `${code}
   return { AIRPORTS, CITIES, CO2_PER_KG, CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, DOODLES, LATE,
     JET_SET, SEATS, SURVIVORS, almanac, bounds, distance, findCities, flightKg, girthPerYear, growShape,
     isShared, leeway, lived, pace, plain, seasonAt, seeded, soaked, soakedUp, treesShort, trunkCm, wakesIn,
-    woodKg, workDone, yearsToSoak, yearsWorked };`)();
+    woodKg, workDone, yearsToSoak, yearsWorked };`,
+)(html, { hash: '' });
 
 const flat = () => 0;
 const near = (actual, expected, within) =>
@@ -257,12 +263,8 @@ const light = (timeZone) =>
     'document',
     'location',
     `${site('js', 'zones.js')} ${site('js', 'light.js')}
-    return { HERE, ZONES, isNight, sunAt };`,
-  )(
-    { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone }) }) },
-    { documentElement: { classList: { add() {}, toggle() {} } } },
-    { hash: '' },
-  );
+    return { HERE, ZONES, isNight, seasonAt, sunAt };`,
+  )({ DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone }) }) }, html, { hash: '' });
 
 test('the sun comes up and goes down when it really does', () => {
   const { HERE, isNight, sunAt } = light('Europe/London');
@@ -320,6 +322,11 @@ test('knows which season it is where you are', () => {
   assert.equal(seasons(51), '330001112223');
   assert.equal(seasons(-37), '112223330001');
   assert.equal(seasons(1), '111111111111');
+
+  // some devices still use the old names, and some clocks aren't set to a place at all
+  const january = (zone) => light(zone).seasonAt(on(1, 15));
+  const zones = ['America/New_York', 'US/Pacific', 'Pacific/Auckland', 'NZ', 'Asia/Singapore', 'UTC'];
+  assert.deepEqual(zones.map(january), [3, 3, 1, 1, 1, 1]);
 });
 
 test('the private jets make sense', () => {

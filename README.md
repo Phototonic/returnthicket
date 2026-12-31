@@ -82,9 +82,11 @@ The share button takes a picture of your tree, with the answer and the address o
 
 There's also a page without a scene, `how-many-trees`, for whoever would rather have a table. Search engines would, because they can't draw.
 
-## Day and night
+## Day, night and the seasons
 
 It gets dark at sunset and light again at sunrise, on your thicket and on the page where you draw. It doesn't matter whether your device is in dark mode.
+
+Both start out in the season you're really having. In December that's winter in New York and summer in Auckland, and in the tropics it's summer all year. Tapping the sun changes it, but only for looks.
 
 The page never asks where you are. It takes the time zone your clock is set to, and goes by the middle of where the people in it live. With the date, that gives the height of the sun. The sums themselves are good to about three minutes. The middle of a time zone is a rougher guess: for three in four people who live in one of the page's cities it's within half an hour, even on the worst day of the year. In the far west of China, which keeps Beijing's time, it's three hours.
 
@@ -109,7 +111,7 @@ Trees only work in daylight and with leaves on, so these do too. The total climb
 - **Day and night** they breathe some of it back out: 54%, the average of [over 200 studies](https://doi.org/10.1093/treephys/tpz034). The tower can't tell the breath of a tree from that of the soil, so that part is worked out, and spread evenly over each month.
 - **A whole year still adds up to a whole year**, so none of this moves the date it's all paid off.
 
-The hill opens in the season you're really having. Tapping the sun still changes it, but only for looks.
+Tapping the sun changes the season on your screen, not theirs.
 
 ### Arrivals
 
@@ -222,7 +224,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
 | `public/_headers` | What Cloudflare tells browsers: only load things from this site, fetch the typefaces early, and hang on to them |
 | `public/js/zones.js` | Roughly where on Earth each time zone is. `tools/zones.js` makes this one, so don't edit it by hand |
-| `public/js/light.js` | Where the sun is, so whether it's day or night |
+| `public/js/light.js` | Where the sun is, so whether it's day or night, and which season it is |
 | `public/js/data.js` | CO₂ per person |
 | `public/js/jets.js` | A year of private jets for eight famous people |
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |

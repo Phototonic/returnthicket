@@ -130,6 +130,31 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('starts out in the season you’re really having', async () => {
+    const [spring, summer, autumn, winter] = [0, 1, 2, 3];
+    const visits = [
+      ['2027-12-15T12:00:00-05:00', 'America/New_York', winter],
+      ['2027-12-15T12:00:00+13:00', 'Pacific/Auckland', summer],
+      ['2027-04-15T12:00:00+01:00', 'Europe/London', spring],
+      ['2027-10-15T12:00:00+13:00', 'Pacific/Auckland', spring],
+      ['2027-10-15T12:00:00+01:00', 'Europe/London', autumn],
+      ['2027-12-15T12:00:00+08:00', 'Asia/Singapore', summer],
+    ].map(async ([time, timezoneId, season]) => {
+      const page = await open({ night: null, prepare: clock(Date.parse(time)), timezoneId });
+      const now = () => page.evaluate(() => [state.mode, state.season % 4]);
+      const what = `${timezoneId}, ${time}`;
+      assert.deepEqual(await now(), ['grow', season], what);
+      await step(page, 9);
+      assert.deepEqual(await now(), ['grown', season], `${what}, when the tree is done`);
+      await page.focus('#sun');
+      await page.keyboard.press('Enter');
+      await step(page, 3);
+      assert.deepEqual(await now(), ['grown', (season + 1) % 4], `${what}, after tapping the sun`);
+      await page.done();
+    });
+    await Promise.all(visits);
+  });
+
   it('has day and night by the sun where you are, and not by dark mode', async () => {
     const days = [
       // when it's noon in Auckland, UTC still has the night before
@@ -151,8 +176,8 @@ describe('the page', { concurrency: 4 }, () => {
         const context = blank.context();
         await context.route(/\/js\/(?!zones\.js|light\.js)/, (route) => route.abort());
         const early = await open({ context, prepare, night: null });
-        const stage = await early.$eval('#stage', (one) => getComputedStyle(one).backgroundImage);
-        assert.ok(stage.includes(dark ? 'rgb(24, 33, 49)' : 'rgb(243, 167, 141)'), `${what}: ${stage}`);
+        const words = await early.$eval('#stage', (one) => getComputedStyle(one).color);
+        assert.equal(words, dark ? 'rgb(253, 243, 228)' : 'rgb(23, 48, 43)', what);
         await early.done();
 
         const page = await open({ prepare, night: null, timezoneId, colorScheme });
