@@ -248,7 +248,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/404.html` | What you get at a wrong address |
 | `public/plain.css` | How those two look |
 | `public/robots.txt`, `public/sitemap.xml` | What search engines want to know |
-| `public/icon.svg`, `public/icon.png` | The icon in the tab, and the one on a phone's home screen. `tools/link.js` makes the second one |
+| `public/icon.svg`, `public/favicon.ico`, `public/icon.png` | The ticket: in the tab, for programs that can't read the first one, and on a phone's home screen. `tools/icons.js` makes the last two |
 | `public/fonts/` | The two typefaces, and their licence |
 | `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
 | `public/_headers` | What Cloudflare tells browsers: only load things from this site, fetch the typefaces early, and hang on to them |
@@ -283,7 +283,8 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
 | `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
 | `tools/zones.js` | Makes `public/js/zones.js`. How to run it is at the top of the file |
-| `tools/link.js` | Takes the picture for shared links, and makes the icon for home screens |
+| `tools/link.js` | Takes the picture for shared links |
+| `tools/icons.js` | Makes `public/favicon.ico` out of `public/icon.svg`, and `public/icon.png` out of `tools/home-screen.svg` |
 
 ## Putting it online
 

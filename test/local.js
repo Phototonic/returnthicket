@@ -83,6 +83,7 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
 };
 
 // The whole site on this computer: the files in public/, and the server for everything under /api/. "cf" is

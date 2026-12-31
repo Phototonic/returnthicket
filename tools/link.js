@@ -1,7 +1,7 @@
 'use strict';
 
 // Makes public/link.jpg, the picture that shows up when somebody shares a link to the page. It's the page
-// itself, posing. Also makes public/icon.png, which is what the page looks like on a phone's home screen.
+// itself, posing.
 // Needs Playwright, like the tests do: node tools/link.js
 
 const fs = require('node:fs');
@@ -90,16 +90,5 @@ const style = `
     [width, height],
   );
   fs.writeFileSync(path.join(site, 'link.jpg'), Buffer.from(small, 'base64'));
-
-  // the tree from icon.svg on a hill at sunset, 180 pixels wide
-  await tab.setViewportSize({ width: 90, height: 90 });
-  await tab.setContent(`
-    <style>
-      body { margin: 0; height: 90px; overflow: hidden; background:
-        radial-gradient(120px 60px at 50% 136%, #17302b 99%, transparent), linear-gradient(#f3a78d, #fdecd8) }
-      svg { position: absolute; left: 14px; top: 8px; width: 62px }
-    </style>
-    ${fs.readFileSync(path.join(site, 'icon.svg'), 'utf8')}`);
-  await tab.screenshot({ path: path.join(site, 'icon.png') });
   await browser.close();
 })();

@@ -636,6 +636,26 @@ test('everything the page loads is its own, and the picture for links is there',
   );
 });
 
+test('the icon comes in every shape that browsers and phones ask for', () => {
+  for (const name of ['index', 'how-many-trees', '404'])
+    for (const file of ['favicon.ico', 'icon.svg'])
+      assert.match(site(`${name}.html`), new RegExp(`<link rel="icon" href="/?${file}"`), `${file}, ${name}`);
+
+  const picture = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', name));
+  const sizeOf = (png) => {
+    assert.equal(png.toString('latin1', 1, 4), 'PNG');
+    return [png.readUInt32BE(16), png.readUInt32BE(20)];
+  };
+  const ico = picture('favicon.ico');
+  const inside = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => {
+    const [length, start] = [8, 12].map((at) => ico.readUInt32LE(6 + 16 * i + at));
+    return sizeOf(ico.subarray(start, start + length));
+  });
+  assert.deepEqual(inside, [[16, 16], [32, 32], [48, 48]]); // prettier-ignore
+  assert.deepEqual(sizeOf(picture('icon.png')), [180, 180]);
+  assert.equal(picture('icon.png')[25], 2, 'iPhones turn see-through bits black');
+});
+
 test('nothing drawn grows nothing', () => {
   assert.equal(page.growShape([], flat), null);
   assert.equal(page.growShape([[[1, 1]]], flat), null);
