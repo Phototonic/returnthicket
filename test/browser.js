@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { standInForTheShop } = require('./shop.js');
 
 const address = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).href;
 let browser;
@@ -39,12 +40,15 @@ async function open({
   where = address,
   ...options
 } = {}) {
-  context ??= await browser.newContext({
-    viewport: { width, height },
-    locale: 'en-GB',
-    timezoneId: 'Europe/London',
-    ...options,
-  });
+  if (!context) {
+    context = await browser.newContext({
+      viewport: { width, height },
+      locale: 'en-GB',
+      timezoneId: 'Europe/London',
+      ...options,
+    });
+    await standInForTheShop(context);
+  }
   const page = await context.newPage();
   page.setDefaultTimeout(30000); // a crowded computer can take its time
   const errors = [];

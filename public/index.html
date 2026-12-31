@@ -273,11 +273,16 @@
     </p>
     <p class="tiny">You pay One Tree Planted, a US charity, at its own checkout. This page takes no cut.</p>
   </div>
+  <div id="wait">
+    <p id="over-there" aria-live="polite"></p>
+    <button id="to-checkout" class="main" type="button">Back to the checkout</button>
+    <p class="plain"><button id="have-paid" type="button">I’ve paid already</button></p>
+  </div>
   <div id="done">
-    <p>The charity can’t tell this page who paid, so it takes your word for it.</p>
+    <p id="word"></p>
     <p id="claim">I planted <input id="number" type="number" inputmode="numeric" min="1" max="500" aria-label="How many trees"> <span id="unit"></span></p>
     <p id="sign-up" class="field">
-      <label for="new-email">Your email, so you can find them again</label>
+      <label id="find-again" for="new-email"></label>
       <input id="new-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     </p>
     <p id="for-tab"><label><input id="on-tab" type="checkbox"> <span id="on-tab-name"></span></label></p>
@@ -433,6 +438,7 @@
 
     <h3>Planting real ones</h3>
     <p>The tag on your tree goes straight to the checkout at <a href="https://onetreeplanted.org/">One Tree Planted</a>, a US charity that plants a tree for every dollar. It <a href="https://onetreeplanted.org/pages/faq">keeps an eye on each site for three years</a> but doesn’t publish how many trees survive. Plenty won’t. Across <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948">176 planted sites in tropical Asia</a>, 18% of the young trees were dead after a year and 44% after five. So plant some because more trees are a good thing, not because it makes the flight go away.</p>
+    <p>The checkout tells this page what’s in your basket and when it’s paid for. It could say who you are as well, but the page doesn’t look. Some browsers don’t allow any of that. Then the page just asks, and takes your word for it.</p>
 
     <h3 id="about-thicket">Your thicket</h3>
     <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
@@ -468,6 +474,7 @@
 <script src="js/shaders.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/store.js"></script>
+<script src="js/checkout.js"></script>
 <script src="js/thicket.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/visitors.js"></script>

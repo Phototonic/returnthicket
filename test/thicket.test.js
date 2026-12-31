@@ -47,11 +47,13 @@ async function plant(page, { trees = 5, email, tab = true } = {}) {
   await arrive(page);
 }
 
-// Nobody goes shopping during the tests.
-const stayHere = () =>
+// Nobody goes shopping during these. The checkout can't open a window either, so the page has to ask.
+const stayHere = () => {
+  window.open = () => null;
   addEventListener('click', (e) => {
     if (e.target.closest('a')) e.preventDefault();
   });
+};
 // what the open card asks, and the number that's filled in
 const question = (page) =>
   page.evaluate(() => {

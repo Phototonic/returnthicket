@@ -56,7 +56,13 @@ So the page works the year out again with trees that take a third longer and tre
 
 ## Real trees
 
-The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. This page never touches the money, isn't connected to the charity and can't tell whether anyone paid. So it asks when you come back, and if your phone has dropped the page in the meantime, it still remembers for a week.
+The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. This page never touches the money and isn't connected to the charity.
+
+The checkout runs on Shopify, and opens in a window of its own. From there it tells this page what's in the basket and when it's been paid for, by [an open standard](https://ucp.dev/2026-08-25/specification/shopping/checkout/embedded/) that needs no key, no account and none of Shopify's code. Paid trees turn up in your thicket by themselves. If you're not logged in, it asks for your email first.
+
+- **It only looks at the number of trees, the total and whether it's paid.** The message can say who's buying as well, and the page leaves that alone.
+- **If nothing comes, it asks.** Some browsers don't allow windows, and somebody might close it too soon. Then the page wants to know if you planted them, and your word will do. If your phone has dropped the page in the meantime, it still remembers for a week.
+- **It isn't proof.** Anyone who knows their way around a browser could fake that message, but they'd only be fooling their own thicket.
 
 It has four stars out of four from [Charity Navigator](https://www.charitynavigator.org/ein/464664562) and [checks on each project for three years](https://onetreeplanted.org/pages/faq), but doesn't publish how many of its trees survive. That's why the card says "plant 10 trees" and never says that the flight is cancelled out. Across [176 planted sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948), 18% of the young trees were dead after a year and 44% after five.
 
@@ -93,7 +99,7 @@ Once you've planted some, the tag takes you to your own hill, where the trees yo
 - **You can look after them.** Trees can have a name, and you can water them once a day. That does nothing for the CO₂, but you do get flowers. Nothing dies if you forget.
 - **Animals drop in**, because for the first few years there isn't much else to look at.
 
-It's an estimate. The charity can't say which trees are yours or who paid, so the page takes your word for how many you planted. They go in a year old and grow at the same pace as on the drawing page. Each one counts for 56% of a tree from the first day, because 44% didn't make it through their first five years at the sites above.
+It's an estimate. The charity can't say which trees are yours, so these are the ones you drew. They go in a year old and grow at the same pace as on the drawing page. Each one counts for 56% of a tree from the first day, because 44% didn't make it through their first five years at the sites above.
 
 ### Real hours
 
@@ -229,6 +235,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
 | `public/js/scene.js` | Colours, and putting the scene together |
 | `public/js/store.js` | Where your thicket is kept: on the server, or in the browser if there isn't one |
+| `public/js/checkout.js` | The charity's checkout: opening it, and listening to what it says |
 | `public/js/thicket.js` | Your thicket |
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
 | `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
@@ -284,7 +291,8 @@ npm test
 - `test/opening.test.js` watches the page come in, and one view fade into the other.
 - `test/plain.test.js` works out every number on the page with the table again, and checks what search engines get.
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
+- `test/checkout.test.js` pays for trees at a stand-in for the charity's checkout, and tries to fool the page. None of the tests go near the real one.
 - `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 
-The opening, thicket and server ones run the real server code on a throwaway database.
+The opening, thicket, checkout and server ones run the real server code on a throwaway database.

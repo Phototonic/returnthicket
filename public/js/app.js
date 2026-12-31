@@ -330,11 +330,6 @@ const TREE_PRICE = 1; // what the charity asks for a real tree
 const TONNE_PRICE = 25; // about what well-rated tree-planting credits cost in 2026
 const MACHINE_PRICE = 1000; // about what it costs to have machines pull a tonne back out of the air
 
-// Opens the charity's own checkout with that many trees in it. The long number is its one-dollar tree. If
-// this ever stops working, look for a new one in https://onetreeplanted.org/products/one-dollar.json.
-// Adding ?storefront=true would stop at the basket first, but its shop swaps that page for its homepage.
-const plantLink = (count) => `https://onetreeplanted.org/cart/31367539621950:${count}`;
-
 const dollars = (x) => `US$${digits(x)}`;
 const roughly = (x) => +x.toPrecision(2);
 const money = (x) => (x < 1e6 ? dollars(roughly(x)) : `US$${roughly(x / 1e6)} million`);
