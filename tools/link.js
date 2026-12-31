@@ -10,19 +10,22 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const site = path.join(__dirname, '..', 'public');
+// Some apps show all of it, and others only a square from its middle. So everything there is to see fits in
+// that square, and the words stay out of it.
 const [width, height] = [1200, 630];
-// The tree always stands in the middle, so this is a wider page with its right side cut off. The top goes
-// too, because the trees on a high page are bigger.
-const page = { width: 1770, height: 780 };
+const side = (width - height) / 2;
+// The top of the page gets cut off, because the trees on a high page are bigger.
+const page = { width, height: 780 };
 const top = page.height - height;
 
 const style = `
   :root { --panel: 64px }
   #stage { color: #fdf3e4 }
   #head, #small, #panel > *, #tag, #dot { visibility: hidden !important }
-  .words { position: absolute; left: 68px; margin: 0; font-family: var(--serif) }
-  h2.words { top: ${top + 188}px; width: 620px; color: #17302b; font-size: 78px; line-height: 1.06;
-    letter-spacing: -0.02em; text-wrap: balance }
+  .words { position: absolute; left: 52px; margin: 0; font-family: var(--serif) }
+  h2.words { top: ${top + 132}px; color: #17302b; font-size: 66px; line-height: 1.12; letter-spacing: -0.02em;
+    white-space: pre }
+  h2.words + h2 { top: ${top + 222}px; left: ${width - side + 14}px }
   p.words { bottom: 22px; font-size: 28px }
 `;
 
@@ -50,16 +53,23 @@ const style = `
     goToSeason(1, true);
     stage.insertAdjacentHTML(
       'beforeend',
-      '<h2 class="words">Draw a tree to soak up your flight.</h2><p class="words">Return Thicket</p>',
+      `<h2 class="words">Draw\na tree</h2><h2 class="words">to soak\nup your\nflight.</h2>
+      <p class="words">Return Thicket</p>`,
     );
     measure();
     for (let t = 0; t < 10; t += 1 / 20) tick(1 / 20);
-    // the sun behind the tree, a plane over the words, and the drawing back on top
-    view.sun = [1090, 330, 84];
-    view.trails = [{ x: [-60, 640], y: [top + 128, top + 62, 30, 22], wait: 0 }];
+    // the sun behind the tree, a plane on its way there, and the drawing back on top
+    view.sun = [790, 330, 84];
+    view.trails = [{ x: [-60, 575], y: [top + 128, top + 62, 30, 22], wait: 0 }];
     Object.assign(state, { ink: 1, head: 0.8, paid: 0 });
   }, top);
   await tab.evaluate(() => document.fonts.ready);
+  const words = await tab.$$eval('.words', (all) =>
+    all.map((one) => [one.textContent, one.getBoundingClientRect().toJSON()]),
+  );
+  for (const [text, { left, right }] of words)
+    if (!((left > 0 && right < side) || (left > width - side && right < width)))
+      throw new Error(`"${text.replaceAll('\n', ' ')}" doesn't fit beside the square`);
   await tab.evaluate(() => (paint(), render()));
   const big = await tab.screenshot({ clip: { x: 0, y: top, width, height } });
 
