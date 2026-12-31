@@ -333,7 +333,7 @@ function traceShape(strokes) {
 
 // floorAt(x) says how high the ground is under x.
 function findCrown(shape, floorAt) {
-  const { y0, brush, cell, left, bottom, cols, rows, mask } = shape;
+  const { y0, brush, cell, left, bottom, cols, rows, mask, depth } = shape;
   const starts = [];
   const ends = [];
   let lowest = -1;
@@ -373,12 +373,30 @@ function findCrown(shape, floorAt) {
   let crownY = bottom + row * cell;
   if (widest * cell < 2.9 * brush) crownY = y0 + 0.3 * (top - y0); // only sticks, no blob
   crownY = clamp(crownY, baseY + 0.1 * height, top - 0.2 * height);
-  return { lowest, middle, top, baseX, baseY, height, crownY, widest: widest * cell };
+
+  const cells = [];
+  let deepest = 1;
+  for (let k = 0; k < mask.length; k++)
+    if (mask[k] && bottom + (Math.floor(k / cols) + 0.5) * cell > crownY) {
+      cells.push(k);
+      deepest = Math.max(deepest, depth[k]);
+    }
+  const area = cells.length * cell * cell;
+
+  // the trunk goes up the middle of whatever was drawn, smoothed out
+  let trunk = [];
+  for (let j = lowest + 1; bottom + j * cell < crownY; j += 2) trunk.push([middle(j), bottom + j * cell]);
+  trunk.push([middle(Math.round((crownY - bottom) / cell)), crownY]);
+  for (let k = 0; k < 4; k++)
+    trunk = trunk.map((p, i, all) =>
+      i && i < all.length - 1 ? [(all[i - 1][0] + p[0] * 2 + all[i + 1][0]) / 4, p[1]] : p,
+    );
+  return { middle, top, baseX, baseY, height, crownY, trunk, cells, deepest, area, widest: widest * cell };
 }
 
 function growBranches(shape, body, random) {
   const { size, cell, left, bottom, cols, rows, mask, depth, lines } = shape;
-  const { lowest, middle, top, baseX, baseY, height, crownY } = body;
+  const { middle, top, baseX, baseY, height, crownY, trunk, cells, deepest } = body;
 
   // every node is a point on a branch that knows which node it grew from
   const most = 15000;
@@ -415,14 +433,6 @@ function growBranches(shape, body, random) {
     return from;
   };
 
-  // the trunk goes up the middle of whatever was drawn, smoothed out
-  let trunk = [];
-  for (let j = lowest + 1; bottom + j * cell < crownY; j += 2) trunk.push([middle(j), bottom + j * cell]);
-  trunk.push([middle(Math.round((crownY - bottom) / cell)), crownY]);
-  for (let k = 0; k < 4; k++)
-    trunk = trunk.map((p, i, all) =>
-      i && i < all.length - 1 ? [(all[i - 1][0] + p[0] * 2 + all[i + 1][0]) / 4, p[1]] : p,
-    );
   add(-1, baseX, baseY, 0);
   const tip = follow(0, [[baseX, baseY], ...trunk.filter((p) => p[1] > baseY + step)], 0);
 
@@ -489,13 +499,6 @@ function growBranches(shape, body, random) {
   }
 
   // scatter points through the crown for the branches to reach for
-  const cells = [];
-  let deepest = 1;
-  for (let k = 0; k < mask.length; k++)
-    if (mask[k] && bottom + (Math.floor(k / cols) + 0.5) * cell > crownY) {
-      cells.push(k);
-      deepest = Math.max(deepest, depth[k]);
-    }
   const count = Math.round(clamp((cells.length / 8100) * 5400, 240, 3000));
   const px = new Float32Array(count);
   const py = new Float32Array(count);
@@ -630,10 +633,153 @@ function growBranches(shape, body, random) {
     }
   }
 
-  return { X, Y, Z, parent, along, n, deepest, touch, area: cells.length * cell * cell };
+  return { X, Y, Z, parent, along, n, touch };
 }
 
-function growShape(strokes, floorAt) {
+// A palm has a bare trunk, and everything else at the end of that. It still fills whatever was drawn. See
+// "palm" in natives.js for what's different about each of them.
+function growPalm(shape, body, tree, random, { fronds, thick, droop, fan, nuts = 0 }) {
+  const { size, cell, left, bottom, cols, rows, mask } = shape;
+  const { baseX, baseY, height, crownY, trunk, cells, deepest } = body;
+  const branches = [];
+  const leaves = [];
+
+  // it all starts in the middle of the crown, and this is how far that is from the edge at every 5 degrees
+  const mean = (from) => cells.reduce((sum, k) => sum + from(k), 0) / cells.length + 0.5;
+  const heart = [left + mean((k) => k % cols) * cell, bottom + mean((k) => Math.floor(k / cols)) * cell];
+  const reaches = Array.from({ length: 72 }, (_, i) => {
+    const [x, y] = [Math.cos((i * Math.PI) / 36), Math.sin((i * Math.PI) / 36)];
+    let far = 0;
+    for (let r = 0; r < size * 1.5; r += cell / 2) {
+      const col = Math.floor((heart[0] + x * r - left) / cell);
+      const row = Math.floor((heart[1] + y * r - bottom) / cell);
+      if (heart[1] + y * r < crownY || col < 0 || col >= cols || row >= rows) break;
+      if (mask[row * cols + col]) far = r;
+    }
+    return Math.max(far, size * 0.1);
+  });
+  const reachAt = (angle) => {
+    const i = (((angle * 36) / Math.PI) % 72) + 72;
+    return lerp(reaches[Math.floor(i) % 72], reaches[Math.ceil(i) % 72], i % 1);
+  };
+
+  let stem = resample([[baseX, baseY], ...trunk.filter((p) => p[1] > baseY + cell), heart], size * 0.02);
+  for (let k = 0; k < 60; k++)
+    stem = stem.map((p, i, all) =>
+      i && i < all.length - 1 ? [(all[i - 1][0] + p[0] * 2 + all[i + 1][0]) / 4, p[1]] : p,
+    );
+  const long = strokeLength(stem);
+  const furthest = long + Math.max(...reaches) * 1.1;
+  const born = (along) => (along / furthest) * 0.9;
+  const width = (tree.trunk / 200) * 1.5 * thick;
+  const radius = (along) => {
+    const up = (along / long) * (long / height);
+    return width * (1 - 0.18 * (along / long)) * (1 + 0.5 * Math.exp(-up / 0.03) + 0.2 * Math.exp(-up / 0.1));
+  };
+  const branch = (from, to, r0, r1, start, end, green = 0) =>
+    branches.push([
+      ...[from[0] - baseX, from[1] - baseY, from[2] ?? 0, to[0] - baseX, to[1] - baseY, to[2] ?? 0],
+      ...[r0, r1, start, end, ((branches.length * 0.618) % 1) + green], // above 1 it isn't bark
+    ]);
+  for (let i = 1, along = 0; i < stem.length; i++) {
+    const next = along + Math.hypot(stem[i][0] - stem[i - 1][0], stem[i][1] - stem[i - 1][1]);
+    branch(stem[i - 1], stem[i], radius(along), radius(next), born(along), born(next));
+    along = next;
+  }
+
+  const light = [-0.46, 0.74, 0.49];
+  const hang = ([x, y, z], angle, half, birth, fall, lit, own = random() * 0.98 + 0.02) =>
+    leaves.push([
+      ...[x - baseX, y - baseY, z, birth, fall, half, random(), angle],
+      ...[clamp(lit) * (z < 0 ? 0.8 : 1), own, random() * 6.283],
+    ]);
+
+  // One frond, from "start" to where it ends. Without a midrib it's one that a young palm had for a while.
+  const frond = (start, end, along, fall, midrib) => {
+    const [dx, dy, dz] = end.map((v, i) => v - start[i]);
+    const far = Math.hypot(dx, dy, dz) || 1;
+    const down = Math.max(0, -dy / far);
+    const bend = [
+      start[0] + dx * (0.5 + 0.4 * down),
+      start[1] + Math.max(0, dy) * 0.62 + far * (0.12 + 0.75 * droop * (1 - Math.max(0, dy / far) * 0.7)),
+      start[2] + dz * (0.5 + 0.4 * down),
+    ];
+    const at = (t) => start.map((v, i) => (1 - t) ** 2 * v + 2 * t * (1 - t) * bend[i] + t * t * end[i]);
+    const face = [dx / far, dy / far + 0.35, dz / far];
+    const lit = (face[0] * light[0] + face[1] * light[1] + face[2] * light[2]) * 0.42 + 0.46;
+    const ends = fan ? 0.72 : 1;
+    const pieces = 14;
+    let from = start;
+    for (let i = 1; i <= pieces; i++) {
+      const to = at((i / pieces) * ends);
+      const thin = (k) => size * lerp(fan ? 0.004 : 0.006, 0.0015, k / pieces);
+      const time = (k) => born(along + (k / pieces) * far);
+      if (midrib) branch(from, to, thin(i - 1), thin(i), time(i - 1), time(i), 1);
+      from = to;
+    }
+    if (fan) {
+      const before = at(ends - 0.12);
+      const angle = Math.atan2(from[1] - before[1] - droop * far * 0.03, from[0] - before[0]);
+      const half = clamp(far * 0.3, size * 0.045, size * 0.085) * (0.85 + 0.3 * random());
+      const middle = [
+        from[0] + Math.cos(angle) * half * 0.6,
+        from[1] + Math.sin(angle) * half * 0.6,
+        from[2],
+      ];
+      hang(middle, angle, half, born(along + far * 0.7), fall, lit + (random() - 0.5) * 0.3);
+      return;
+    }
+    // leaflets down both sides, longest in the middle, and all of them hang a little
+    const count = Math.round(clamp(far / (size * 0.0095), 9, 46) * (midrib ? 1 : 0.5));
+    for (let i = 0; i < count; i++)
+      for (const side of [-1, 1]) {
+        const t = lerp(0.1, 1, (i + random() * 0.7) / count);
+        const [here, next] = [at(t), at(t + 0.02)];
+        const slope = Math.atan2(next[1] - here[1], next[0] - here[0]) + side * lerp(1.1, 0.35, t);
+        const angle = Math.atan2(Math.sin(slope) - droop * 1.1, Math.cos(slope));
+        const half = size * 0.036 * Math.sin(Math.PI * (0.16 + 0.78 * t)) ** 0.7 * (0.85 + 0.3 * random());
+        const middle = [here[0] + Math.cos(angle) * half, here[1] + Math.sin(angle) * half, here[2]];
+        const facing = (Math.cos(angle) * light[0] + Math.sin(angle) * light[1]) * 0.16;
+        hang(middle, angle, half, born(along + t * far) + 0.01, fall, lit + facing + (random() - 0.5) * 0.12);
+      }
+  };
+
+  // Half of them go to the edge, all the way round, and the rest point towards you or away from you.
+  const deep = deepest * cell * 1.1;
+  const whole = [heart[0], heart[1], 0];
+  for (let i = 0; i < fronds; i++) {
+    const side = i % 2;
+    const angle = 1.571 + ((i + 0.5 * random()) / fronds) * 6.283;
+    const far = reachAt(angle) * (side ? (fan ? 0.3 : 0.55) + 0.3 * random() : 0.97);
+    const z = deep * (side ? (random() < 0.5 ? -1 : 1) * (0.5 + 0.5 * random()) : (random() - 0.5) * 0.5);
+    frond(whole, [heart[0] + Math.cos(angle) * far, heart[1] + Math.sin(angle) * far, z], long, 9, true);
+  }
+
+  // a young one is just as leafy, only lower down
+  const stages = 7;
+  for (let k = 0; k < stages; k++) {
+    const along = long * (0.04 + (0.96 * k) / stages);
+    // these stay until the next ones are as big. After the last ones come the real fronds
+    const until = k < stages - 1 ? long * (0.04 + (0.96 * (k + 1)) / stages) : long + size * 0.3;
+    const [x, y] = stem[Math.min(stem.length - 1, Math.round((along / long) * (stem.length - 1)))];
+    for (let i = 0; i < 10; i++) {
+      const angle = -0.5 + (i / 9) * 4.14;
+      const far = size * lerp(0.2, 0.3, k / stages) * (0.8 + 0.3 * random());
+      const end = [x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.8, (random() - 0.5) * far];
+      frond([x, y, 0], end, along - far * 0.8, born(until) + 0.02, false);
+    }
+  }
+
+  for (let i = 0; i < nuts; i++) {
+    const angle = 3.4 + (i / (nuts - 1)) * 2.6;
+    const far = width + size * 0.02 * (1 + random());
+    const place = [heart[0] + Math.cos(angle) * far, heart[1] + Math.sin(angle) * far, size * 0.03];
+    hang(place, 0, size * 0.017, born(long) + 0.1, 9, 0.35 + 0.5 * random(), 0);
+  }
+  return { branches: branches.sort((a, b) => a[2] - b[2]), leaves, touch: size * 0.0212 };
+}
+
+function growShape(strokes, floorAt, palm) {
   // a point every 12 cm, or fewer if it's a scribble of more than 5 km. That would take forever
   const long = strokes.reduce((sum, s) => sum + strokeLength(s), 0);
   const step = Math.max(0.12, long / 42000);
@@ -652,13 +798,16 @@ function growShape(strokes, floorAt) {
   const shape = traceShape(drawn);
   const { size, cell, left, bottom, cols, rows, depth } = shape;
   const body = findCrown(shape, floorAt);
-  const { top, baseX, baseY, height, crownY, widest } = body;
+  const { top, baseX, baseY, height, crownY, deepest, area, widest } = body;
   if (height < 2.5 * cell) return null; // it's under the ground, or as good as
-  const { X, Y, Z, parent, along, n, deepest, touch, area } = growBranches(shape, body, random);
-
   const crownHeight = top - crownY;
   const crown = Math.min((4 * area) / (Math.PI * crownHeight), widest); // width of an oval with the same area
   const tree = weigh(height, crown);
+  if (palm) {
+    const { branches, leaves, touch } = growPalm(shape, body, tree, random, palm);
+    return wrapUp({ ...tree, x: baseX, y: baseY }, Float32Array.from(branches.flat()), leaves, touch, random);
+  }
+  const { X, Y, Z, parent, along, n, touch } = growBranches(shape, body, random);
 
   // a branch is as thick as everything it carries (Leonardo's rule)
   const load = new Float32Array(n);
@@ -681,7 +830,6 @@ function growShape(strokes, floorAt) {
   // 11 numbers per bit of branch: from xyz, to xyz, two radii, two birth times, one random
   const order = Array.from({ length: n - 1 }, (_, i) => i + 1).sort((a, b) => Z[a] - Z[b]);
   const branches = new Float32Array((n - 1) * 11);
-  let [minX, maxX, maxY] = [1e9, -1e9, -1e9];
   order.forEach((i, k) => {
     const p = parent[i];
     const r1 = radius(i);
@@ -689,9 +837,6 @@ function growShape(strokes, floorAt) {
     const from = [X[p] - baseX, Y[p] - baseY, Z[p]];
     const to = [X[i] - baseX, Y[i] - baseY, Z[i]];
     branches.set([...from, ...to, r0, r1, born(p), born(i), (i * 0.618) % 1], k * 11);
-    minX = Math.min(minX, to[0]);
-    maxX = Math.max(maxX, to[0]);
-    maxY = Math.max(maxY, to[1]);
   });
 
   // 11 numbers per leaf: xyz, birth and fall times, size, random, angle, light, random, phase
@@ -753,6 +898,18 @@ function growShape(strokes, floorAt) {
       hang(i, b + 0.005 + random() * 0.02, b + 0.07 + random() * 0.09, 0.9);
   }
 
+  return wrapUp({ ...tree, x: baseX, y: baseY }, branches, leaves, touch, random);
+}
+
+// Gets it all ready for the graphics card.
+function wrapUp(tree, branches, leaves, touch, random) {
+  let [minX, maxX, maxY] = [1e9, -1e9, -1e9];
+  for (let i = 0; i < branches.length; i += 11) {
+    minX = Math.min(minX, branches[i + 3]);
+    maxX = Math.max(maxX, branches[i + 3]);
+    maxY = Math.max(maxY, branches[i + 4]);
+  }
+
   // leaves behind the branches are drawn first, the rest after them
   leaves.sort((a, b) => a[2] - b[2]);
   const middle = leaves.findIndex((l) => l[2] >= 0);
@@ -767,8 +924,6 @@ function growShape(strokes, floorAt) {
 
   return {
     ...tree,
-    x: baseX,
-    y: baseY,
     left: minX - touch * 2,
     right: maxX + touch * 2,
     top: maxY + touch * 2,

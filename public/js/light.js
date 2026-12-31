@@ -6,9 +6,9 @@
 const DAY = 24 * 60 * 60 * 1000; // in milliseconds
 const TROPIC = 23.4; // no winter any closer to the equator than this
 
-// Where you are, as latitude and longitude, going by the time zone your clock is set to. That's close enough
-// for a sunset, so the page never has to ask. A zone that isn't a place, such as UTC, counts as somewhere on
-// the equator, where every day lasts from six to six and it's always summer.
+// Where you are, as latitude, longitude and country, going by the time zone your clock is set to. That's close
+// enough for a sunset, so the page never has to ask. A zone that isn't a place, such as UTC, counts as somewhere
+// on the equator, where every day lasts from six to six and it's always summer.
 const HERE = ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? [
   0,
   -new Date().getTimezoneOffset() / 4,
@@ -18,7 +18,7 @@ const HERE = ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? [
 // The equations are from NOAA: https://gml.noaa.gov/grad/solcalc/solareqns.PDF
 function sunAt(time) {
   const { PI, asin, cos, sin } = Math;
-  const [lat, lon] = HERE.map((degrees) => (degrees * PI) / 180);
+  const [lat, lon] = HERE.slice(0, 2).map((degrees) => (degrees * PI) / 180);
   const newYear = Date.UTC(new Date(time).getUTCFullYear(), 0);
   const year = (((time - newYear) / DAY - 0.5) / 365) * 2 * PI; // how far round the sun we are
 

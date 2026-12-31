@@ -12,7 +12,6 @@ const tint = (colours, by) => colours.map((v, i) => v * by[i % 3]);
 
 // Spring, summer, autumn, winter.
 // The sky runs from "top" down to "low". "via" is only used on the way to the next season.
-// Leaves run from shade to light. A quarter of them use "others", such as the green in the blossom.
 const YEAR = [
   {
     top: '9fd3c7',
@@ -24,8 +23,6 @@ const YEAR = [
     snow: 0,
     bark: '4a2f3a',
     lit: 'a87f7c',
-    leaves: '8a3d62 c9638e f093b2 fbc6d3 fff4f2',
-    others: '2f7a55 4f9e5c 86bf62 bfdd7c eef5b4',
   },
   {
     top: 'f3a78d',
@@ -37,8 +34,6 @@ const YEAR = [
     snow: 0,
     bark: '33222a',
     lit: '98645c',
-    leaves: '103830 1b5442 387b4e 82b556 e4ec94',
-    others: '143f38 246350 4a8f57 9ac45e f0f2a2',
   },
   {
     top: '8fc4c1',
@@ -50,8 +45,6 @@ const YEAR = [
     snow: 0,
     bark: '3a2026',
     lit: '9a5e50',
-    leaves: '6e1f2c b03828 e2602d f59a43 ffdc88',
-    others: '7a3a1e c2672a ec9836 fbc35a ffeba8',
   },
   {
     top: 'a9b7dc',
@@ -63,8 +56,6 @@ const YEAR = [
     snow: 1,
     bark: '38313f',
     lit: '857e95',
-    leaves: '5a3a34 7a4d3e 95624a b07b58 c79a74',
-    others: '5a3a34 7a4d3e 95624a b07b58 c79a74',
   },
 ].map((season) =>
   Object.fromEntries(Object.entries(season).map(([k, v]) => [k, typeof v == 'string' ? hex(v) : [v]])),
@@ -72,7 +63,6 @@ const YEAR = [
 
 const NIGHT = YEAR.map((day, i) => {
   const winter = i == 3;
-  const leafTint = [0.44, 0.62, 0.76];
   return {
     top: blend(hex('0c1a2c'), day.top, 0.05),
     via: blend(hex('0c1a2c'), day.via, 0.05),
@@ -83,10 +73,52 @@ const NIGHT = YEAR.map((day, i) => {
     snow: day.snow,
     bark: tint(day.bark, [0.42, 0.5, 0.62]),
     lit: tint(day.lit, [0.55, 0.68, 0.85]),
-    leaves: tint(day.leaves, leafTint),
-    others: tint(day.others, leafTint),
   };
 });
+
+// What all the trees look like, ready for the graphics card. The looks themselves are in natives.js.
+const clothes = {};
+
+const lookOf = (name) => {
+  const { like, ...own } = LOOKS[name];
+  return like ? { ...lookOf(like), ...own } : own;
+};
+
+function clothe(name) {
+  const names = ['spring', 'summer', 'autumn', 'winter'];
+  const look = lookOf(name);
+  const { leaf, others = 0.26, petals = {}, marks = ['000000', 1, 1, 0, 0], tend = [0, 0] } = look;
+  const [kind, size, share, width] = leaf;
+  const leaves = names.flatMap((name) => (look[name] ?? look.always ?? look.autumn).flatMap(hex));
+  const isPetal = (bit) => names.map((name) => ((petals[name] ?? 0) & bit ? 1 : 0));
+  const [mark, ...often] = marks;
+  Object.assign(clothes, {
+    palm: look.palm,
+    drawing: SILHOUETTES[look.shape],
+    uKind: LEAF[kind],
+    uLeaf: [size, share, width, others],
+    uTend: tend,
+    uEvergreen: look.evergreen ? 1 : 0,
+    uLoose: look.tight ? 0 : 1,
+    uBloom: isPetal(1),
+    uBloomOther: isPetal(2),
+    uStout: look.stout ?? [0, 0],
+    uSlow: look.palm ? 0.45 : 1.9, // a palm is as thick as it gets before it goes up
+    uMarks: often,
+    day: { leaves, mark: hex(mark), bark: look.bark && hex(look.bark), twig: look.twig && hex(look.twig) },
+  });
+  const { day } = clothes;
+  clothes.night = {
+    leaves: tint(leaves, look.moon ?? [0.44, 0.62, 0.76]),
+    mark: tint(day.mark, [0.42, 0.5, 0.62]),
+    bark: day.bark && [
+      ...tint(day.bark.slice(0, 3), [0.42, 0.5, 0.62]),
+      ...tint(day.bark.slice(3), [0.55, 0.68, 0.85]),
+    ],
+    twig: day.twig && tint(day.twig, [0.48, 0.6, 0.74]),
+  };
+}
+clothe(NATIVE.look);
 
 // The colours at any point in the year: 1.5 is halfway from summer to autumn.
 function palette(season, night) {
@@ -511,6 +543,7 @@ function drawTree(tree, growth, colours, on, { turn = 0, blow = 0 } = {}) {
     uRes: on.size,
     uDpr: on.dpr,
     uPlace: [...on.at, tree.height],
+    uTrunk: (tree.trunk / 200) * 1.5, // like in tree.js
     uGrown: Math.max(growth, 1e-5) ** 0.32,
     uSize: Math.max(growth, 1e-4) ** 0.3,
     uTime: state.time,
@@ -518,31 +551,36 @@ function drawTree(tree, growth, colours, on, { turn = 0, blow = 0 } = {}) {
     uBlow: blow,
   };
   const season = ((state.season % 4) + 4) % 4;
-  const [spring, summer, autumn] = state.dark ? NIGHT : YEAR;
   const nearAutumn = 1 - Math.abs(season - 2) * 1.6;
   const nearSpring = 1 - Math.min(season, 4 - season) * 1.6;
+  const wear = clothes[state.dark ? 'night' : 'day'];
+  Object.assign(shared, clothes, {
+    uSnow: colours.snow[0],
+    uWhite: state.dark ? [0.78, 0.84, 0.95] : [1, 1, 1],
+  });
+  // whatever the bark is like, it takes on a little of the season
+  const bark = wear.bark
+    ? blend(wear.bark, [...colours.bark, ...colours.lit], 0.2)
+    : [...colours.bark, ...colours.lit];
   const leaves = {
     ...shared,
     uSeason: season,
-    uSpring: spring.leaves,
-    uSummer: summer.leaves,
-    uAutumn: autumn.leaves,
-    uSpringOther: spring.others,
-    uSummerOther: summer.others,
-    uAutumnOther: autumn.others,
+    uColours: wear.leaves,
     uSmallest: on.small ? 1.7 : 1.5,
-    uFall: !still && Math.max(nearAutumn, nearSpring) > 0.2 ? 1 : 0, // the odd leaf or petal drifts down
+    // the odd leaf or petal drifts down, and an evergreen loses a few of them all year round
+    uFall:
+      still || !clothes.uLoose ? 0 : clothes.uEvergreen ? 0.3 : +(Math.max(nearAutumn, nearSpring) > 0.2),
   };
   use(gfx.leaf, leaves);
   drawRows(tree.gl.back);
   use(gfx.wood, {
     ...shared,
     uThinnest: on.small ? 0.45 : 0.36,
-    uSnow: colours.snow[0],
     uFade: 1 - ease(blow * 1.6 - 0.1),
-    uBark: colours.bark,
-    uLit: colours.lit,
-    uWhite: state.dark ? [0.78, 0.84, 0.95] : [1, 1, 1],
+    uBark: bark.slice(0, 3),
+    uLit: bark.slice(3),
+    uTwig: wear.twig ?? bark.slice(0, 3),
+    uMark: wear.mark,
   });
   drawRows(tree.gl.branches);
   use(gfx.leaf, leaves);
@@ -568,8 +606,21 @@ function boxAround(tree, growth) {
       top = Math.max(top, lerp(branches[i + 1], branches[i + 4], t));
     }
   }
-  const spare = 0.04 * tree.height * size + 0.3;
-  const box = [left * size - spare, right * size + spare, -0.02 * tree.height * size, top * size + spare];
+  [left, right, top] = [left, right, top].map((edge) => edge * size);
+  const [big] = clothes.uLeaf;
+  const spare = 0.04 * tree.height * size + 0.3 * Math.max(1, big);
+  if (clothes.palm) {
+    // its leaves reach far beyond anything that counts as a branch
+    for (const leaves of [tree.back, tree.front])
+      for (let i = 0; i < leaves.length; i += 11) {
+        if (leaves[i + 3] > grown || leaves[i + 4] + 0.05 < grown) continue;
+        const far = leaves[i + 5] * big * lerp(0.8, 1, size) * 1.2 - spare;
+        left = Math.min(left, leaves[i] * size - far);
+        right = Math.max(right, leaves[i] * size + far);
+        top = Math.max(top, leaves[i + 1] * size + far);
+      }
+  }
+  const box = [left - spare, right + spare, -0.02 * tree.height * size, top + spare];
   return { box, spare };
 }
 

@@ -30,7 +30,8 @@ after(() => browser?.close());
 // at night and bare in winter. So here it's a summer's day, or a summer's night with "night", or null leaves
 // it to the page's own clock. Only with "fades" do the opening and the fades between the views take any time.
 // There's no weather either, unless "weather" is what the server says about it, or null to leave that to the
-// page as well.
+// page as well. And it's no tree in particular, unless "tree" is the code of a place in natives.js, or null for
+// the one that belongs to the clock.
 async function open({
   width = 1280,
   height = 800,
@@ -38,6 +39,7 @@ async function open({
   fades = false,
   night = false,
   weather: report,
+  tree = 'none',
   prepare,
   context,
   where = address,
@@ -82,7 +84,9 @@ async function open({
       else route.fulfill({ json: report });
     });
   if (prepare) await page.addInitScript(prepare);
-  await page.goto(where);
+  const url = new URL(where);
+  if (tree) url.searchParams.set('tree', tree);
+  await page.goto(url.href);
   if (night != null)
     await page.evaluate((night) => {
       isNight = () => night;

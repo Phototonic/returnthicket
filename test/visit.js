@@ -47,7 +47,7 @@ const clock = (time) => `{
 // Looks in again, that long after the first time.
 async function comeBack(page, time) {
   const address = new URL(page.url());
-  address.search = `later=${time}`;
+  address.searchParams.set('later', time);
   await page.goto(address.href);
   await arrive(page);
   await step(page, 4);

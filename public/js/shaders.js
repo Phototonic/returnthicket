@@ -255,18 +255,24 @@ const SHADERS = (() => {
       layout(location=3) in vec4 size;
       layout(location=4) in float seed;
       ${TREE}
-      uniform float uThinnest;
-      out vec2 v, across;
+      uniform float uThinnest, uSlow, uTrunk; // how long wood takes to get thick, and how thick the trunk is
+      uniform vec2 uStout;
+      out vec2 v, across, skin;
       out vec3 shape;
       out float s;
+      // some trees have a trunk much thicker than their branches would need, or even a belly
+      float stout(float r, float y) {
+        float belly = 1. + uStout.y * exp(-pow((y / uPlace.w - .17) / .13, 2.));
+        return r + min(r, uTrunk) * uStout.x * belly * smoothstep(.04, .22, r);
+      }
       void main() {
         float grown = clamp((uGrown - size.z) / max(size.w - size.z, 1e-4), 0., 1.);
         if (grown <= 0.) { gl_Position = ${NOWHERE}; return; }
         vec2 A = toPage(from), B = toPage(mix(from, to, grown));
-        float thickA = pow(clamp((uGrown - size.z) / (1. - size.z), 0., 1.), 1.9);
-        float thickB = pow(clamp((uGrown - size.w) / (1. - size.w), 0., 1.), 1.9);
-        float a = max(size.x * uSize * uPlace.z * thickA, uThinnest);
-        float b = max(size.y * uSize * uPlace.z * thickB, uThinnest);
+        float thickA = pow(clamp((uGrown - size.z) / (1. - size.z), 0., 1.), uSlow);
+        float thickB = pow(clamp((uGrown - size.w) / (1. - size.w), 0., 1.), uSlow);
+        float a = max(stout(size.x, from.y) * uSize * uPlace.z * thickA, uThinnest);
+        float b = max(stout(size.y, to.y) * uSize * uPlace.z * thickB, uThinnest);
         vec2 d = B - A;
         float L = length(d);
         d = L > 1e-4 ? d / L : vec2(0., -1.);
@@ -276,22 +282,29 @@ const SHADERS = (() => {
         shape = vec3(L, a, b);
         across = n;
         s = seed;
-        gl_Position = clip((corner.x < 0. ? A : B) + d * corner.x * R + n * corner.y * R);
+        vec2 P = (corner.x < 0. ? A : B) + d * corner.x * R + n * corner.y * R;
+        skin = (P - uPlace.xy) / (uPlace.z * uSize);
+        gl_Position = clip(P);
       }`,
       `${NOISE}${DULL}
-      in vec2 v, across;
+      in vec2 v, across, skin; // skin is where on the tree this is, in metres
       in vec3 shape;
       in float s;
       out vec4 o;
       uniform float uDpr, uSnow, uFade;
-      uniform vec3 uBark, uLit, uWhite;
+      uniform vec3 uBark, uLit, uWhite, uTwig, uMark;
+      uniform vec4 uMarks; // how often they come across and up the trunk, how strong they are, how many
       void main() {
         float h = clamp(v.x / max(shape.x, 1e-4), 0., 1.), r = mix(shape.y, shape.z, h);
         float d = length(vec2(v.x - h * shape.x, v.y)) - r, a = clamp(.5 - d * uDpr, 0., 1.);
         if (a <= 0.) discard;
         vec2 facing = across * clamp(v.y / r, -1., 1.);
         float light = dot(facing, vec2(-.55, -.83)) * .5 + .5;
+        float thick = smoothstep(1., 3., r * uDpr) * step(s, 1.); // the midribs of palms aren't bark
         vec3 c = mix(uBark, uLit, smoothstep(.42, 1., light) * .85);
+        float marked = smoothstep(1. - uMarks.w, 1.12 - uMarks.w, noise(skin * uMarks.xy + 40.));
+        c = mix(c, uMark * (.55 + .6 * light), marked * uMarks.z * thick);
+        c = mix(uTwig * (.7 + .5 * light), c, thick);
         if (r > 2.5) c *= .9 + .2 * noise(vec2(v.y * 1.2 + s * 20., v.x * .16 + s * 9.));
         c = mix(c, uWhite, uSnow * smoothstep(.12, .42, -facing.y));
         o = vec4(dull(c), 1.) * a * uFade;
@@ -306,32 +319,37 @@ const SHADERS = (() => {
       layout(location=2) in vec4 life;
       layout(location=3) in vec4 looks;
       ${TREE}
-      uniform float uSeason, uSmallest, uFall;
-      uniform vec3 uSpring[5], uSummer[5], uAutumn[5], uSpringOther[5], uSummerOther[5], uAutumnOther[5];
+      uniform float uSeason, uSmallest, uFall, uEvergreen, uLoose, uSnow;
+      uniform vec4 uLeaf; // how big they are, what share of them there is, how wide, and how many are "others"
+      uniform vec2 uTend; // which way they like to point, and how much
+      uniform vec4 uBloom, uBloomOther; // whether they're really petals: in spring, summer, autumn and winter
+      uniform vec3 uColours[40]; // five for each season, and then five more for the others
+      uniform vec3 uWhite;
       out vec2 v;
       out vec3 colour;
       out float roundness, alpha;
 
-      // colours run from shade to light, and some leaves take theirs from the other list
-      vec3 pick(vec3 usual[5], vec3 others[5], float light, bool other) {
+      // colours run from shade to light
+      vec3 pick(int list, float light) {
         float x = clamp(light, 0., .999) * 4.;
-        int i = int(x);
-        float f = smoothstep(.25, .75, fract(x));
-        return other ? mix(others[i], others[i + 1], f) : mix(usual[i], usual[i + 1], f);
+        int i = list * 5 + int(x);
+        return mix(uColours[i], uColours[i + 1], smoothstep(.25, .75, fract(x)));
       }
 
       void main() {
         float here = smoothstep(life.x, life.x + .03, uGrown) * (1. - smoothstep(life.y, life.y + .05, uGrown));
+        here *= step(fract(life.w * 31.7), uLeaf.y);
+        bool ever = uEvergreen > .5;
 
         // every leaf runs a little early or late. They let go at different times in autumn,
         // all land before winter, and come back at the end of it
         float season = uSeason + (life.w - .5) * .36;
         float letGo = 2.10 + .50 * fract(life.w * 7.7);
-        float fallen = uSeason < 3.1 ? clamp((uSeason - letGo) / .36, 0., 1.) : 0.;
-        float size = here * (season < 3.1 ? 1. : smoothstep(3.36, 3.80, season));
-        if (looks.z > .992) fallen = max(fallen, fract(uTime * .075 + looks.w) * uFall);
+        float fallen = ever || uSeason >= 3.1 ? 0. : clamp((uSeason - letGo) / .36, 0., 1.);
+        float size = here * (ever || season < 3.1 ? 1. : smoothstep(3.36, 3.80, season));
+        if (looks.z > 1. - .008 * uFall) fallen = max(fallen, fract(uTime * .075 + looks.w));
         // when it's windy some get torn off and fly away, over and over
-        float torn = step(1. - .01 * (uWind - 1.), fract(looks.z * 97.)) * step(season, 2.6);
+        float torn = step(1. - .01 * (uWind - 1.), fract(looks.z * 97.)) * (ever ? 1. : step(season, 2.6)) * uLoose;
         float flown = torn * fract(uTime * (.16 + .1 * life.w) + looks.w);
         if (size < .02 || fallen >= .995) { gl_Position = ${NOWHERE}; return; }
 
@@ -341,20 +359,29 @@ const SHADERS = (() => {
         P += flown * vec2(uRes.x * .8, uPlace.w * uPlace.z * (.5 * flown - .3 * sin(flown * 9. + looks.w)));
         P += vec2(uBlow * uBlow * (.7 + life.w), (-.22 + .5 * looks.z) * uBlow) * uPlace.w * uPlace.z * vec2(1., -.6);
 
-        float angle = looks.x + sin(uTime * (1.4 + looks.z * 2.) + looks.w) * .2 * uWind + (fallen + uBlow + flown * 5.) * 8. * (looks.z - .5);
-        float tilt = mix(1., .62 + .38 * sin(uTime * (.8 + life.w * 1.5) + looks.w * 3.), min(.5 * uWind, .8) + .5 * step(.001, fallen));
-        float z = max(life.z * mix(.8, 1., uSize) * uPlace.z, uSmallest) * size;
-        roundness = 1. - smoothstep(.2, .8, season < 3.1 ? season : 0.); // blossom is rounder than leaves
-        vec2 e = corner * vec2(1., mix(.60, .86, roundness) * tilt) * z * 1.15, cs = vec2(cos(angle), sin(angle));
-        P += vec2(e.x * cs.x - e.y * cs.y, -(e.x * cs.y + e.y * cs.x));
-        v = corner * 1.15;
+        // how much of each season there is in this leaf. The ones that dropped come back in their spring colours
+        float y = ever || season < 3.1 ? season : 0.;
+        vec4 mixed = mix(vec4(1, 0, 0, 0), vec4(0, 1, 0, 0), smoothstep(.25, .75, y));
+        mixed = mix(mixed, vec4(0, 0, 1, 0), smoothstep(1.3, 1.85, y));
+        if (ever) mixed = mix(mix(mixed, vec4(0, 0, 0, 1), smoothstep(2.3, 2.85, y)), vec4(1, 0, 0, 0), smoothstep(3.3, 3.8, y));
+        bool other = looks.z < uLeaf.w;
+        roundness = dot(mixed, other ? uBloomOther : uBloom); // blossom is rounder than leaves
 
-        float light = looks.y + (looks.z - .5) * .2, y = season < 3.1 ? season : 0.;
-        bool other = looks.z < .26;
-        colour = mix(
-          mix(pick(uSpring, uSpringOther, light, other), pick(uSummer, uSummerOther, light, other), smoothstep(.25, .75, y)),
-          pick(uAutumn, uAutumnOther, light, other),
-          smoothstep(1.3, 1.85, y));
+        float to = uTend.x > 9. ? (cos(looks.x) < 0. ? 3.1416 : 0.) : uTend.x; // 10 is for left or right
+        float angle = to + (mod(looks.x - to + 3.1416, 6.2832) - 3.1416) * (1. - uTend.y * (1. - roundness));
+        angle += sin(uTime * (1.4 + looks.z * 2.) + looks.w) * .2 * uWind + (fallen + uBlow + flown * 5.) * 8. * (looks.z - .5);
+        float tilt = mix(1., .62 + .38 * sin(uTime * (.8 + life.w * 1.5) + looks.w * 3.), min(.5 * uWind, .8) + .5 * step(.001, fallen));
+        float z = max(life.z * mix(uLeaf.x, 1., roundness) * mix(.8, 1., uSize) * uPlace.z, uSmallest) * size;
+        vec2 e = corner * vec2(1., mix(uLeaf.z, .86, roundness) * tilt) * z * 1.15, cs = vec2(cos(angle), sin(angle));
+        P += vec2(e.x * cs.x - e.y * cs.y, -(e.x * cs.y + e.y * cs.x));
+        v = corner * vec2(1.15, fract(looks.z * 13.) < .5 ? 1.15 : -1.15);
+
+        float light = looks.y + (looks.z - .5) * .2;
+        int list = other ? 1 : 0;
+        colour = mixed.x * pick(list, light) + mixed.y * pick(2 + list, light)
+          + mixed.z * pick(4 + list, light) + mixed.w * pick(6 + list, light);
+        // snow stays on whatever still has leaves
+        colour = mix(colour, uWhite, uSnow * smoothstep(.5, .72, looks.y + (fract(life.w * 5.3) - .5) * .34) * .95);
         alpha = (1. - smoothstep(.86, 1., fallen)) * (1. - smoothstep(.45, 1., uBlow)) * (1. - smoothstep(.7, 1., flown));
         gl_Position = clip(P);
       }`,
@@ -363,10 +390,60 @@ const SHADERS = (() => {
       in vec3 colour;
       in float roundness, alpha;
       out vec4 o;
+      uniform float uKind;
+
+      // How far this point is outside of the leaf. Its stem is at x = -1 and its tip at x = 1.
+      float outline(float m) {
+        float side = abs(v.y);
+        if (uKind < .5) return side - pow(m, .8) * (1. - .26 * v.x); // a plain leaf
+        if (uKind < 1.5) // a sickle
+          return abs(v.y - .8 * v.x * v.x + .35) - .46 * pow(m, .6) * (1. - .3 * v.x);
+        if (uKind < 2.5) { // like a star, with five points
+          vec2 p = v + vec2(.3, 0.);
+          float turn = abs(atan(p.y, p.x));
+          float points = max(1.4 - 2.1 * turn, max(1.15 - 1.9 * abs(turn - .95), .78 - 1.3 * abs(turn - 1.9)));
+          return length(p) - max(points, .44);
+        }
+        if (uKind < 3.5) // wavy
+          return side - (.64 + .27 * cos(v.x * 9.5 + .5)) * sqrt(m) * (.86 + .3 * v.x);
+        if (uKind < 4.5) // a heart
+          return side - 1.02 * pow(max(1. + v.x, 0.), .42) * pow(max(1. - v.x, 0.), .95) * .78;
+        if (uKind < 5.5) { // a tuft of needles
+          vec2 p = vec2(v.x + 1.1, v.y * .9);
+          float turn = atan(p.y, p.x), far = length(p);
+          float needle = abs(fract(turn / .3 + .5) - .5) * .3 * far - .05;
+          return max(needle, max(far - 2.1 + .5 * abs(turn), abs(turn) - .8));
+        }
+        if (uKind < 6.5) // a twig with short needles
+          return side - pow(m, .45) * (1. - .25 * v.x) * (.3 + 1.3 * abs(fract(v.x * 3.5 - side * .6) - .5));
+        if (uKind < 7.5) // a feather
+          return side - pow(m, .4) * (.12 + .88 * smoothstep(.15, .6, abs(cos(v.x * 7.8))));
+        if (uKind > 8.5 && uKind < 9.5) { // a fan
+          vec2 p = vec2(v.x + 1., v.y);
+          float turn = abs(atan(p.y, p.x));
+          return max(length(p) - 1.95 + .55 * exp(-turn * 16.), (turn - .82) * 1.2);
+        }
+        if (uKind > 10.5) { // what a fan palm has
+          vec2 p = v + vec2(.45, 0.);
+          float turn = abs(atan(p.y, p.x));
+          return max(length(p) - 1.42 + .42 * abs(fract(turn * 3.2) - .5) * 2. + .1 * turn, (turn - 2.2) * length(p));
+        }
+        // a hand, or a tuft of long blades
+        bool blades = uKind > 9.;
+        vec2 p = v + vec2(blades ? 1. : .6, 0.);
+        float far = 9.;
+        for (float i = -2.; i < 2.5; i++) {
+          float turn = i * (blades ? .42 : .72), c = cos(turn), s = sin(turn), reach = blades ? 2.05 - .1 * i * i : 1.6 - .16 * i * i;
+          vec2 q = vec2(p.x * c + p.y * s, p.y * c - p.x * s) / reach;
+          far = min(far, abs(q.y) - (blades ? .065 : .15) * sqrt(max(q.x * (1. - q.x) * 4., 0.)) + step(q.x, 0.) * .2);
+        }
+        return far;
+      }
+
       void main() {
         float m = max(0., 1. - v.x * v.x);
-        float halfWidth = mix(pow(m, .8) * (1. - .26 * v.x), sqrt(m) * .96, roundness);
-        float d = abs(v.y) - halfWidth, a = clamp(.5 - d / max(fwidth(d), 1e-4), 0., 1.) * alpha;
+        float d = mix(outline(m), abs(v.y) - sqrt(m) * .96, roundness);
+        float a = clamp(.5 - d / max(fwidth(d), 1e-4), 0., 1.) * alpha;
         if (a <= 0.) discard;
         o = vec4(dull(colour * (.95 + .09 * v.x)), 1.) * a;
       }`,

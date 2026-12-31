@@ -1,6 +1,6 @@
 'use strict';
 
-// Makes public/js/zones.js, which says roughly where on Earth every time zone is. The page doesn't use this
+// Makes public/js/zones.js, which says roughly where on Earth every time zone is, and in which country. The page doesn't use this
 // file. To bring the list up to date, put these in a folder and run: node tools/zones.js <folder>
 //
 //   zone.tab and tzdata.zi
@@ -10,6 +10,9 @@
 //
 // A zone is named after one of its cities, but that one can be right at the edge. Kolkata sees the sun go
 // down an hour before Mumbai does. So this looks for the middle of where people live.
+//
+// The countries are for the trees in public/js/natives.js. Some of their most famous ones don't grow at the other
+// end of the country, or on its islands, so a few places have one of their own.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -34,6 +37,30 @@ function parse(place) {
   };
   return [degrees(lat, 3), degrees(lon, 4)];
 }
+
+const PARTS = {
+  'AU-LH': ['Australia/Lord_Howe'],
+  'AU-TAS': ['Australia/Hobart'],
+  'BR-AM': 'Araguaina Belem Boa_Vista Eirunepe Manaus Porto_Velho Rio_Branco Santarem', // the Amazon
+  'CA-BC': ['America/Vancouver'],
+  'CL-VS': ['Pacific/Easter'],
+  'EC-W': ['Pacific/Galapagos'],
+  'ES-CN': ['Atlantic/Canary'],
+  'PT-20': ['Atlantic/Azores'],
+  'PT-30': ['Atlantic/Madeira'],
+  'US-AK': 'Adak Anchorage Juneau Metlakatla Nome Sitka Yakutat',
+  'US-CA': ['America/Los_Angeles'], // the whole west coast
+  'US-CO': 'Boise Denver Phoenix', // the Rockies
+  'US-HI': ['Pacific/Honolulu'],
+};
+const partOf = new Map(
+  Object.entries(PARTS).flatMap(([part, names]) =>
+    (Array.isArray(names) ? names : names.split(' ').map((name) => `America/${name}`)).map((name) => [
+      name,
+      part,
+    ]),
+  ),
+);
 
 const zones = new Map(); // name to the countries in it, the place it's named after, and its towns
 const zonesIn = new Map(); // country to the names of its zones
@@ -64,8 +91,12 @@ function middle(towns, i) {
 }
 
 const table = new Map();
-for (const [name, { place, towns }] of zones)
-  table.set(name, towns.size ? [middle(towns, 0), middle(towns, 1)] : place);
+for (const [name, { country, place, towns }] of zones)
+  table.set(name, [
+    ...(towns.size ? [middle(towns, 0), middle(towns, 1)] : place).map((x) => +x.toFixed(1)),
+    `'${partOf.get(name) ?? country}'`,
+  ]);
+for (const name of partOf.keys()) if (!zones.has(name)) throw new Error(`There's no ${name}`);
 
 // Zones have had other names, and browsers still use some of those, such as Asia/Calcutta.
 const older = lines('tzdata.zi').flatMap((line) => (line.startsWith('L ') ? [line.split(' ').slice(1)] : []));
@@ -78,19 +109,19 @@ for (let found = true; found;) {
   }
 }
 
-const round = (x) => +x.toFixed(1);
 const list = [...table].sort(([a], [b]) => (a < b ? -1 : 1));
 fs.writeFileSync(
   path.join(__dirname, '..', 'public', 'js', 'zones.js'),
   `'use strict';
 
 // Roughly where on Earth you are if your clock is set to one of these time zones: the middle of where its
-// people live, as latitude and longitude. tools/zones.js makes this file, so change that one instead.
+// people live, as latitude and longitude, and the country. tools/zones.js makes this file, so change that one
+// instead.
 //
 // The zones are from the tz database (public domain), and the people from OpenTravelData (CC BY 4.0,
 // https://github.com/opentraveldata).
 const ZONES = {
-${list.map(([name, place]) => `  ${/^\w+$/.test(name) ? name : `'${name}'`}: [${place.map(round).join(', ')}],`).join('\n')}
+${list.map(([name, place]) => `  ${/^\w+$/.test(name) ? name : `'${name}'`}: [${place.join(', ')}],`).join('\n')}
 };
 `,
 );

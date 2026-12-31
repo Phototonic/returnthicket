@@ -939,7 +939,7 @@ describe('the page', { concurrency: 4 }, () => {
     await page.waitForFunction(() => !$('shot').hasAttribute('src'), null, { polling: 50 });
 
     // whoever opens it gets the same question, and nothing else of yours
-    const where = page.url();
+    const [where] = page.url().split('?');
     const question = () => ({
       ...{ what: $('what').value, from: state.from.name, to: state.to.name, seat: state.seat },
       ...{ land: $('land').value, who: $('who').value, amount: $('amount').textContent },

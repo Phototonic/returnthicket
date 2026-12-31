@@ -79,7 +79,7 @@ async function askOutside() {
   const isPlace = Object.values(ZONES).includes(HERE);
   let report = {};
   try {
-    const near = isPlace ? `?near=${HERE}` : '';
+    const near = isPlace ? `?near=${HERE.slice(0, 2)}` : '';
     const answer = await fetch(`${SERVER}weather${near}`, { signal: AbortSignal.timeout?.(15000) });
     if (answer.ok) report = await answer.json();
   } catch {

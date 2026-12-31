@@ -2,7 +2,7 @@
 
 Doodle a tree, see when it pays off your flight: [returnthicket.com](https://returnthicket.com)
 
-A real-looking tree grows into whatever shape you drew, and the page tells you which year it would finish soaking up the CO₂ from a flight, 10,000 km of driving or a year of living. Flights can be return or one way, between any two of about 4,200 cities, including two in the same country.
+A real-looking tree grows into whatever shape you drew, dressed up as one that's native to your part of the world. The page tells you which year it would finish soaking up the CO₂ from a flight, 10,000 km of driving or a year of living. Flights can be return or one way, between any two of about 4,200 cities, including two in the same country.
 
 Once the tree has grown, a tag on it offers to plant as many real ones, through a charity. If you do, you get your own thicket to watch them grow in, with a tab for all your flights and animals that drop in to comment. You can also try a year of a famous person's private jets, which takes a tree or two more.
 
@@ -45,7 +45,7 @@ A better seat counts for more, because it takes up more of the plane. The UK rat
 
 Medium flights have no rate for premium economy, so it counts as economy there.
 
-A tree does most of its work late. Half grown, it has soaked up only 18% of its CO₂. So planting ten trees doesn't get you there ten times sooner: a London to New York return takes the opening tree 39 years by itself, ten of them 15 years, and a hundred of them 6.
+A tree does most of its work late. Half grown, it has soaked up only 18% of its CO₂. So planting ten trees doesn't get you there ten times sooner: a London to New York return takes a round, 16 m tall tree 39 years by itself, ten of them 15 years, and a hundred of them 6.
 
 Every one of those comes with a give or take of a third, because no two trees grow alike. Two sets of real measurements come out near that:
 
@@ -103,6 +103,19 @@ It's doing on the page what it's doing outside, roughly where you are: clouds, f
 To see one of them whenever you like, put it at the end of the address: `?weather=storm`, or `clear`, `cloud`, `rain`, `snow`, `fog`, `wind` or `heat`.
 
 Open-Meteo needs no key. It's [free for sites without ads or subscriptions](https://open-meteo.com/en/terms), up to 10,000 questions a day. Everybody around the same spot gets the same answer for 15 minutes, so that goes a long way. The page asks the server once when you come in, and then every half hour for as long as you're looking.
+
+## Native trees
+
+![Eight trees: a river red gum, a sugar maple in autumn, a mountain cherry in bloom, a red-flowering pōhutukawa, a baobab, a Norway spruce in the snow, a coconut palm and a cedar of Lebanon](docs/natives.jpg)
+
+You draw the shape, and a well-known native tree of your part of the world lends it the leaves, the bark, the flowers and the autumn. In Australia that's a river red gum, in Canada a sugar maple and in Samoa a coconut palm. There are 167 of them, for 255 places.
+
+- **It goes by your clock**, like the sunset. Some countries have more than one, for parts where the usual one doesn't grow: Vancouver gets a bigleaf maple, and Honolulu an ʻōhiʻa lehua.
+- **It's only for looks.** The same drawing gives the same answer everywhere, because the sums are made for trees with broad leaves. A real palm or pine would come out differently. Only the tree that the page opens with has a shape of its own in every place, so the first answer is anything from 39 to 47 years.
+- **It's not the national tree.** Not every country has one.
+- **They really do grow wild there**, according to [Kew Gardens' list of every plant on Earth](https://powo.science.kew.org/), with two exceptions. Kew counts the kapok in West Africa as brought in, but [its genes](https://doi.org/10.1111/j.1365-294X.2007.03341.x) say it crossed the ocean by itself, long before there were ships. And the toromiro of Easter Island only lives on in gardens.
+
+To see the tree from somewhere else, put its two-letter code at the end of the address: `?tree=JP`. The parts have a few letters more, such as `?tree=US-HI`. They're all in `public/js/natives.js`, and `?tree=none` is a tree from nowhere in particular. That's what you get in Antarctica, too.
 
 ## Your thicket
 
@@ -215,6 +228,7 @@ On paper these jets belong to companies with names like Falcon Landing, which sh
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
 | When the sun goes down | [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) | `public/js/light.js` |
 | What the weather's like, at the moment you look | [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) | `server/worker.mjs` |
+| Which trees grow wild where | [World Checklist of Vascular Plants](https://doi.org/10.1038/s41597-021-00997-6) from Kew Gardens, version 16 | `public/js/natives.js` |
 | Where each time zone is | [The tz database](https://www.iana.org/time-zones) (public domain), and OpenTravelData for where the people in it live | `public/js/zones.js` |
 | How the animals get about | One link for each, in the file and in the list of arrivals | `public/js/animals.js` |
 | Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `public/js/jets.js` |
@@ -238,7 +252,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/fonts/` | The two typefaces, and their licence |
 | `public/link.jpg` | The picture that shows up when somebody shares a link. `tools/link.js` makes it |
 | `public/_headers` | What Cloudflare tells browsers: only load things from this site, fetch the typefaces early, and hang on to them |
-| `public/js/zones.js` | Roughly where on Earth each time zone is. `tools/zones.js` makes this one, so don't edit it by hand |
+| `public/js/zones.js` | Roughly where on Earth each time zone is, and in which country. `tools/zones.js` makes this one, so don't edit it by hand |
 | `public/js/light.js` | Where the sun is, so whether it's day or night, and which season it is |
 | `public/js/data.js` | CO₂ per person |
 | `public/js/jets.js` | A year of private jets for eight famous people |
@@ -248,6 +262,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/hours.js` | The hours and the seasons real trees keep |
 | `public/js/animals.js` | The animals: what they look like, what they say, and where their story is from |
 | `public/js/moves.js` | How they move: wings, legs, and what they get up to while they sit there |
+| `public/js/natives.js` | Which tree is from where, and what each of them looks like |
 | `public/js/state.js` | What the page is doing right now |
 | `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
 | `public/js/scene.js` | Colours, and putting the scene together |
@@ -311,6 +326,7 @@ npm test
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
 - `test/checkout.test.js` pays for trees at a stand-in for the charity's checkout, and tries to fool the page. None of the tests go near the real one.
 - `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
+- `test/natives.test.js` checks that every country has a tree, and draws all of them in every season.
 - `test/weather.test.js` tries every kind of weather, real and made up. It never asks the real Open-Meteo.
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 

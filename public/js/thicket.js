@@ -33,7 +33,8 @@ function treeFrom(drawing) {
   if (!nursery.has(key)) {
     const usable = isDrawing(drawing?.strokes) && isNear(drawing.floor);
     const { strokes, floor } = usable ? drawing : { strokes: DOODLES[0], floor: 0 };
-    nursery.set(key, loadTree(growShape(strokes, () => floor) ?? growShape(DOODLES[0], () => 0)));
+    const grow = (strokes, floor) => growShape(strokes, () => floor, clothes.palm);
+    nursery.set(key, loadTree(grow(strokes, floor) ?? grow(DOODLES[0], 0)));
   }
   return nursery.get(key);
 }

@@ -177,7 +177,7 @@ function tell() {
   const { mode, tree } = state;
   let words;
   if (mode == 'empty') words = ['Your turn', 'Trunk, branches, a cloud on a stick. Anything goes.'];
-  else if (mode == 'draw') words = ['Is that a tree?', 'Close enough. Add more, or grow it.'];
+  else if (mode == 'draw') words = [`Is that ${withA(NATIVE.name)}?`, 'Close enough. Add more, or grow it.'];
   else if (mode == 'hand') words = ['Like this', 'Or anything else, really.'];
   else if (!tree) return;
   else {
@@ -220,7 +220,11 @@ function setMode(mode) {
     const answer = verdict().join('. ');
     const tall = state.tree.height.toFixed(0);
     $('live').textContent = answer;
-    canvas.setAttribute('aria-label', `A landscape with your tree on a hill, ${tall} metres tall. ${answer}`);
+    const kind = NATIVE.latin ? `, ${withA(NATIVE.name)},` : '';
+    canvas.setAttribute(
+      'aria-label',
+      `A landscape with your tree${kind} on a hill, ${tall} metres tall. ${answer}`,
+    );
   }
   remember();
 }
@@ -232,7 +236,7 @@ const floorAt = (x) => -(groundY(view.width / 2 + x * view.scale) - view.ground)
 
 // "many" is where the slider goes, for a tree that comes back after a reload.
 function grow(strokes, atOnce = still, many = 0) {
-  const tree = growShape(strokes, floorAt);
+  const tree = growShape(strokes, floorAt, clothes.palm);
   if (!tree) return;
   dropTree(state.tree);
   dropTree(state.old);
@@ -277,7 +281,8 @@ function clearSky() {
 
 function drawForMe() {
   if (state.mode != 'empty') clearSky();
-  const strokes = DOODLES[state.nextDoodle++ % DOODLES.length];
+  const next = state.nextDoodle++ % DOODLES.length;
+  const strokes = next ? DOODLES[next] : clothes.drawing;
   state.mine = true;
   if (still) {
     grow(strokes);
@@ -943,6 +948,12 @@ function start() {
       $(id).setAttribute('hidden', '');
     return;
   }
+  if (NATIVE.latin) {
+    const [name, latin] = $('native').children;
+    name.textContent = withA(NATIVE.name);
+    latin.textContent = NATIVE.latin;
+    $('native').hidden = false;
+  }
   makeGL();
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => location.reload());
@@ -962,9 +973,9 @@ function start() {
       regrow();
     }
   } else {
-    grow(DOODLES[0]);
+    grow(clothes.drawing);
     if (!still) {
-      drawItself(DOODLES[0], 1);
+      drawItself(clothes.drawing, 1);
       state.pause = 1.2;
     }
   }

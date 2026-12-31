@@ -258,7 +258,7 @@ describe('the charity’s checkout', { concurrency: 3 }, () => {
     // closing the card isn't an answer
     await page.keyboard.press('Escape');
     const address = new URL(page.url());
-    address.search = `later=${30 * DAY}`;
+    address.searchParams.set('later', 30 * DAY);
     await page.goto(address.href);
     assert.equal((await card(page)).title, 'They’re planted', 'a month later');
     await page.keyboard.press('Escape');
