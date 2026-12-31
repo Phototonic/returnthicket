@@ -1,5 +1,6 @@
 // The small server that keeps everybody's trees. It runs on Cloudflare, and public/js/store.js is what
 // talks to it. There are no passwords: whoever knows the email gets the thicket, and the page says so.
+// It also finds out what the weather's like, for public/js/weather.js.
 
 // These match the page, and there's a test for that.
 export const LIMITS = {
@@ -245,22 +246,87 @@ function checkFit({ groves, tab, removed }, what, { id, remove }) {
   throw new Trouble(words, 409);
 }
 
+/* ---------- the weather ---------- */
+
+const FRESH = 15 * 60; // seconds. Open-Meteo works it out again that often
+
+// Whether two places are more than 30 degrees apart, which is about 3,300 km.
+function isFar(here, there) {
+  const [lat, lon, lat2, lon2, most] = [...here, ...there, 30].map((degrees) => (degrees * Math.PI) / 180);
+  const { sin, cos } = Math;
+  return sin(lat) * sin(lat2) + cos(lat) * cos(lat2) * cos(lon - lon2) < cos(most);
+}
+
+// Roughly where the visitor is, as latitude and longitude. Cloudflare says where on the network each request
+// comes from, which is about the right town, or the wrong end of a VPN. The page says where its clock
+// belongs. If the two are nowhere near each other, it's the clock that goes with the sky on the page.
+function whereabouts(request) {
+  const isPlace = ([lat, lon]) => Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  const { latitude, longitude } = request.cf ?? {};
+  const network = [latitude, longitude].map(parseFloat);
+  const near = new URL(request.url).searchParams.get('near') ?? '';
+  const clock = near.split(',', 2).map(parseFloat);
+  if (!isPlace(network)) return isPlace(clock) ? clock : null;
+  return isPlace(clock) && isFar(network, clock) ? clock : network;
+}
+
+// What Open-Meteo calls the things the page wants to know, and what they're called there.
+const REPORT = {
+  weather_code: 'code',
+  temperature_2m: 'temperature',
+  wind_speed_10m: 'wind',
+  wind_gusts_10m: 'gusts',
+  cloud_cover: 'cloud',
+};
+
+// Open-Meteo only gets to know a spot, rounded to half a degree, which is about 50 km. It's this server that
+// asks, so it doesn't see who that's for. Everybody around there gets the same answer for a while.
+async function lookOutside(request) {
+  const place = whereabouts(request);
+  if (!place) return {};
+  const [latitude, longitude] = place.map((degrees) => Math.round(2 * degrees) / 2);
+  const answer = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=${Object.keys(REPORT)}`,
+    {
+      signal: AbortSignal.timeout(4000),
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': FRESH, '300-599': 60 } },
+    },
+  );
+  if (!answer.ok) throw Error(`Open-Meteo says ${answer.status}`);
+  const { current } = await answer.json();
+  const report = {};
+  for (const name in REPORT) if (Number.isFinite(current[name])) report[REPORT[name]] = current[name];
+  return report;
+}
+
 /* ---------- the server ---------- */
 
 // The page says the same when it's Cloudflare itself that can't take any more.
 const TOO_BUSY = 'Too many visitors today, so the server has clocked off. Try again tomorrow.';
 
-const reply = (body, status = 200) =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const reply = (body, status = 200, keep = 'no-store') =>
+  Response.json(body, { status, headers: { 'Cache-Control': keep } });
+
+// If nobody knows, the report is empty and the page makes something up. That's nothing to bother anyone with.
+async function tellWeather(request) {
+  try {
+    return reply(await lookOutside(request), 200, `private, max-age=${FRESH}`);
+  } catch (error) {
+    console.error(JSON.stringify({ what: 'weather', message: error.message }));
+    return reply({}, 200, 'private, max-age=300');
+  }
+}
 
 export default {
   async fetch(request, env) {
     const what = new URL(request.url).pathname.match(/^\/api\/(\w+)$/)?.[1];
-    if (request.method != 'POST' || !Object.hasOwn(actions, what ?? ''))
+    const isWeather = request.method == 'GET' && what == 'weather';
+    if (!isWeather && (request.method != 'POST' || !Object.hasOwn(actions, what ?? '')))
       return new Response('Nothing here.', { status: 404 });
     try {
       checkOrigin(request);
       await slowDown(request, env, what);
+      if (isWeather) return await tellWeather(request);
       const details = await read(request);
       const owner = await scramble(tidy(details.email), env.EMAIL_KEY);
       await actions[what](env.DB, owner, details);

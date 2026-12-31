@@ -60,6 +60,23 @@ const state = {
   smallAt: -1, // and when. The first one is due straight away
 };
 
+// The weather. weather.js looks after it.
+const weather = {
+  // how much there is of everything right now, from 0 to 1, and how much there's going to be
+  now: { cloud: 0, fog: 0, rain: 0, snow: 0, storm: 0, wind: 0, heat: 0 },
+  next: { cloud: 0, fog: 0, rain: 0, snow: 0, storm: 0, wind: 0, heat: 0 },
+  from: 'nobody', // who says so: a real "report", the "address" of the page, or "nobody" if it's made up
+  due: Infinity, // when to ask what it's really like
+  left: Infinity, // seconds until something else gets made up
+  isOn: false, // whether that's something, or a break between two of them
+  had: [], // what it has been lately
+  gust: 0, // how hard the wind blows at this moment, 0 to 1
+  blown: 0, // how far it has carried things, in page widths
+  thunder: 3, // seconds until the next lightning
+  bolt: null, // where that struck: how far across, where it branches, and a random number
+  flash: 0, // how bright it still is, 0 to 1
+};
+
 // The other view: the trees you've really planted, as they are now. thicket.js looks after it.
 const thicket = {
   open: false,

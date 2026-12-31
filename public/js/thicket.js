@@ -683,6 +683,7 @@ function renderThicket() {
   const extras = { sheet, pictures: groves.map(({ picture }) => picture), scale, show: shown };
   drawCopies(copies.far, extras, colours.far, now);
   drawHill(now);
+  drawFog(now, 0.9);
   const showing = groves
     .map((grove) => ({ ...grove, foot: trunkOf(grove) }))
     .filter(({ foot, half }) => Math.abs(foot - width / 2) < width / 2 + (half + 0.6) * scale);
@@ -710,6 +711,7 @@ function renderThicket() {
     const flow = middle.risen * drift();
     drawSpecks(pickLeaves(middle), trail, place, middle.growth, flow, smoke(now), now);
   }
+  drawFog(now, 0.4);
   drawMist(now);
   drawGround(now, thicket.shift);
 
@@ -720,6 +722,6 @@ function renderThicket() {
     use(gfx.flower, { ...shared, ...flowers, uPetals: tint(PETALS, dim), uHeart: tint(HEART, dim) });
     drawRows(gfx.flowers);
   }
-  drawSnow(now);
+  drawFalling(now);
   drawDots();
 }

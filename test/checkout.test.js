@@ -19,7 +19,7 @@ const start = (options) => open({ where: server.address, ...options });
 const card = (page) =>
   page.evaluate(() => {
     const texts = (what) =>
-      [...document.querySelectorAll(`dialog[open] ${what}`)]
+      [...document.querySelectorAll(`dialog[open] :is(${what})`)]
         .filter((one) => one.checkVisibility())
         .map((one) => one.textContent.trim())
         .filter(Boolean);

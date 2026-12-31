@@ -24,6 +24,10 @@ const SHADERS = (() => {
         f.y);
     }`;
 
+  // For shaders that make up their own points, a random number for each of them.
+  const RANDOM = `
+    float rnd(float n) { return fract(sin(n * 91.7) * 4375.5); }`;
+
   // The shape of the land. scene.js has the same curves, so change both together.
   const LAND = `
     uniform vec2 uRes;
@@ -59,19 +63,28 @@ const SHADERS = (() => {
   // Takes a point on the tree, in metres, and puts it on the page with some wind in it.
   // uPlace: x and y of the foot of the tree, pixels per metre, full height in metres
   // uSize: how big it is so far, 0 to 1. uGrown: which parts have appeared, 0 to 1
+  // uWind: how much it sways. uLean: how far the wind pushes the top over, as a share of the height
   const TREE = `
     uniform vec2 uRes;
     uniform vec4 uPlace;
-    uniform float uGrown, uSize, uTime, uWind, uTurn, uBlow;
+    uniform float uGrown, uSize, uTime, uWind, uLean, uTurn, uBlow;
     ${CLIP}
     vec2 toPage(vec3 p) {
       p *= uSize;
       float y = max(p.y, 0.);
-      float sway = pow(y / uPlace.w, 1.6) * uPlace.w * uWind
-        * (sin(uTime * .9 + y * .12) * .010 + sin(uTime * 2.1 + p.x * .5 + y * .31) * .0032);
+      float sway = pow(y / uPlace.w, 1.6) * uPlace.w * (uLean
+        + uWind * (sin(uTime * .9 + y * .12) * .010 + sin(uTime * 2.1 + p.x * .5 + y * .31) * .0032));
       return vec2(
         uPlace.x + (p.x * cos(uTurn) + p.z * sin(uTurn) + sway) * uPlace.z,
         uPlace.y - p.y * uPlace.z);
+    }`;
+
+  // Under a grey sky everything is a bit greyer and darker. weather.js does the same to the sky and the hills.
+  const DULL = `
+    uniform float uDull;
+    vec3 dull(vec3 c) {
+      float grey = dot(c, vec3(.3, .59, .11));
+      return mix(c, grey * vec3(.95, 1., 1.05), uDull * .4) * (1. - uDull * .08);
     }`;
 
   // The line the plane, car or smoke follows, from 0 to 1.
@@ -92,7 +105,7 @@ const SHADERS = (() => {
       `${NOISE}${LAND}
       in vec2 p;
       out vec4 o;
-      uniform float uDpr, uNight, uAmount;
+      uniform float uDpr, uTime, uWind, uNight, uAmount, uCloud, uHeat, uFlash;
       uniform vec4 uTitle;
       uniform vec3 uSun, uTop, uLow, uSunColour, uFar;
       void main() {
@@ -106,9 +119,14 @@ const SHADERS = (() => {
         float down = p.y / uGround;
         vec3 c = mix(uTop, uLow, smoothstep(0., .86, down));
 
-        float d = length(p - uSun.xy);
-        c = mix(c, uSunColour, .42 * exp(-d * d / (uSun.z * uSun.z * 14.)));
-        c = mix(c, uSunColour, clamp(.5 - (d - uSun.z) * uDpr, 0., 1.) * mix(.92, 1., uNight));
+        // the glow of the sun, which goes behind clouds, and in the heat it gets bigger, with rings around it
+        float d = length(p - uSun.xy), hot = uHeat * (1. - uNight), moves = min(uWind, 1.);
+        c = mix(c, uSunColour, (.42 - .3 * uCloud + .2 * hot) * exp(-d * d / (uSun.z * uSun.z * (14. + 16. * hot))));
+        for (float i = 1.; i < 4. && uHeat > 0.; i++) {
+          float ring = uSun.z * (1. + i * (.55 + .06 * sin(uTime * .8 - i) * moves));
+          c = mix(c, uSunColour, clamp(.5 - (d - ring) * uDpr, 0., 1.) * mix(.2, .07, uNight) * uHeat);
+        }
+        c = mix(c, uSunColour, clamp(.5 - (d - uSun.z * (1. + .1 * uHeat)) * uDpr, 0., 1.) * mix(.92, 1., uNight));
 
         if (uNight > .01) {
           // one possible star in every 34 pixel square, but none behind the words
@@ -118,10 +136,12 @@ const SHADERS = (() => {
           float star = (1. - smoothstep(.3 / 34., 1.3 / 34., length(f - at * .8))) * step(.72, r) * (1. - smoothstep(.35, .8, down));
           vec2 z = (p - uTitle.xy) / uTitle.zw;
           star *= smoothstep(.72, 1.05, max(abs(z.x), abs(z.y)));
-          c += star * .55 * uNight * (.6 + .4 * r);
+          c += star * .55 * uNight * (.6 + .4 * r) * (1. - uCloud);
         }
+        c = mix(c, vec3(.88, .93, 1.), uFlash * mix(.5, .3, uNight) * (1. - .5 * down));
 
-        float y = farLine(p.x);
+        // the hills shimmer in the heat
+        float y = farLine(p.x) + uHeat * moves * 2. * sin(p.x * .05 + uTime * 2.6) * sin(p.x * .017 - uTime * .9);
         vec3 hills = mix(uFar, mix(uFar, uLow, .5), clamp((p.y - y) / (uGround * .17), 0., 1.));
         c = mix(c, hills, clamp((p.y - y) * uDpr + .5, 0., 1.));
 
@@ -166,14 +186,14 @@ const SHADERS = (() => {
     grass: [
       `layout(location=1) in vec4 blade;
       ${LAND}${CLIP}
-      uniform float uTime, uWind, uTall, uShift;
+      uniform float uTime, uWind, uLean, uTall, uShift;
       out vec2 edge;
       void main() {
         int k = gl_VertexID;
         float up = k == 4 ? 1. : k > 1 ? .55 : 0.;
         float side = k == 4 ? 0. : float(k % 2) * 2. - 1.;
         float x = fract(blade.x + uShift) * uRes.x, tall = blade.y * uTall;
-        float bend = (blade.z + sin(uTime * 1.2 + x * .018) * .13 * uWind) * tall;
+        float bend = (blade.z + sin(uTime * 1.2 + x * .018) * .13 * uWind + uLean * 9.) * tall;
         edge = vec2(side * (blade.w + 1.), blade.w * (1. - up * .75));
         gl_Position = clip(vec2(x + bend * up * up + edge.x, groundLine(x) + 4. - tall * up));
       }`,
@@ -193,7 +213,7 @@ const SHADERS = (() => {
       `layout(location=0) in vec2 corner;
       layout(location=1) in vec4 bloom;
       ${LAND}${CLIP}
-      uniform float uFoot, uScale, uShow, uTime, uWind;
+      uniform float uFoot, uScale, uShow, uTime, uWind, uLean;
       uniform vec3 uPetals[4];
       out vec2 v, size;
       out vec3 petals;
@@ -204,7 +224,7 @@ const SHADERS = (() => {
         g *= 1. + .5 * sin(g * 3.1416); // it pops up a little too far, then settles
         float x = uFoot + bloom.x * uScale, tall = bloom.y * uScale * g + 3.;
         float R = max(bloom.y * uScale * .3, 1.7) * g;
-        float lean = (bloom.w - .5) * .5 + sin(uTime * 1.3 + bloom.w * 40.) * .07 * uWind;
+        float lean = (bloom.w - .5) * .5 + sin(uTime * 1.3 + bloom.w * 40.) * .07 * uWind + uLean * 3.;
         v = vec2(corner.x * (R + 1.5), mix(0., tall + R + 1.5, corner.y * .5 + .5));
         size = vec2(tall, R);
         petals = uPetals[int(fract(bloom.w * 7.3) * 4.)];
@@ -258,7 +278,7 @@ const SHADERS = (() => {
         s = seed;
         gl_Position = clip((corner.x < 0. ? A : B) + d * corner.x * R + n * corner.y * R);
       }`,
-      `${NOISE}
+      `${NOISE}${DULL}
       in vec2 v, across;
       in vec3 shape;
       in float s;
@@ -274,7 +294,7 @@ const SHADERS = (() => {
         vec3 c = mix(uBark, uLit, smoothstep(.42, 1., light) * .85);
         if (r > 2.5) c *= .9 + .2 * noise(vec2(v.y * 1.2 + s * 20., v.x * .16 + s * 9.));
         c = mix(c, uWhite, uSnow * smoothstep(.12, .42, -facing.y));
-        o = vec4(c, 1.) * a * uFade;
+        o = vec4(dull(c), 1.) * a * uFade;
       }`,
     ],
 
@@ -310,15 +330,19 @@ const SHADERS = (() => {
         float fallen = uSeason < 3.1 ? clamp((uSeason - letGo) / .36, 0., 1.) : 0.;
         float size = here * (season < 3.1 ? 1. : smoothstep(3.36, 3.80, season));
         if (looks.z > .992) fallen = max(fallen, fract(uTime * .075 + looks.w) * uFall);
+        // when it's windy some get torn off and fly away, over and over
+        float torn = step(1. - .01 * (uWind - 1.), fract(looks.z * 97.)) * step(season, 2.6);
+        float flown = torn * fract(uTime * (.16 + .1 * life.w) + looks.w);
         if (size < .02 || fallen >= .995) { gl_Position = ${NOWHERE}; return; }
 
         vec2 P = toPage(at);
         P.y += mix(fallen, fallen * fallen, .6) * max(at.y * uSize * uPlace.z, 0.);
         P.x += (sin(fallen * 10. + looks.w) * .035 * uPlace.w + fallen * .09 * uPlace.w) * fallen * uPlace.z;
+        P += flown * vec2(uRes.x * .8, uPlace.w * uPlace.z * (.5 * flown - .3 * sin(flown * 9. + looks.w)));
         P += vec2(uBlow * uBlow * (.7 + life.w), (-.22 + .5 * looks.z) * uBlow) * uPlace.w * uPlace.z * vec2(1., -.6);
 
-        float angle = looks.x + sin(uTime * (1.4 + looks.z * 2.) + looks.w) * .2 * uWind + (fallen + uBlow) * 8. * (looks.z - .5);
-        float tilt = mix(1., .62 + .38 * sin(uTime * (.8 + life.w * 1.5) + looks.w * 3.), .5 * uWind + .5 * step(.001, fallen));
+        float angle = looks.x + sin(uTime * (1.4 + looks.z * 2.) + looks.w) * .2 * uWind + (fallen + uBlow + flown * 5.) * 8. * (looks.z - .5);
+        float tilt = mix(1., .62 + .38 * sin(uTime * (.8 + life.w * 1.5) + looks.w * 3.), min(.5 * uWind, .8) + .5 * step(.001, fallen));
         float z = max(life.z * mix(.8, 1., uSize) * uPlace.z, uSmallest) * size;
         roundness = 1. - smoothstep(.2, .8, season < 3.1 ? season : 0.); // blossom is rounder than leaves
         vec2 e = corner * vec2(1., mix(.60, .86, roundness) * tilt) * z * 1.15, cs = vec2(cos(angle), sin(angle));
@@ -331,10 +355,11 @@ const SHADERS = (() => {
           mix(pick(uSpring, uSpringOther, light, other), pick(uSummer, uSummerOther, light, other), smoothstep(.25, .75, y)),
           pick(uAutumn, uAutumnOther, light, other),
           smoothstep(1.3, 1.85, y));
-        alpha = (1. - smoothstep(.86, 1., fallen)) * (1. - smoothstep(.45, 1., uBlow));
+        alpha = (1. - smoothstep(.86, 1., fallen)) * (1. - smoothstep(.45, 1., uBlow)) * (1. - smoothstep(.7, 1., flown));
         gl_Position = clip(P);
       }`,
-      `in vec2 v;
+      `${DULL}
+      in vec2 v;
       in vec3 colour;
       in float roundness, alpha;
       out vec4 o;
@@ -343,7 +368,7 @@ const SHADERS = (() => {
         float halfWidth = mix(pow(m, .8) * (1. - .26 * v.x), sqrt(m) * .96, roundness);
         float d = abs(v.y) - halfWidth, a = clamp(.5 - d / max(fwidth(d), 1e-4), 0., 1.) * alpha;
         if (a <= 0.) discard;
-        o = vec4(colour * (.95 + .09 * v.x), 1.) * a;
+        o = vec4(dull(colour * (.95 + .09 * v.x)), 1.) * a;
       }`,
     ],
 
@@ -357,7 +382,7 @@ const SHADERS = (() => {
       uniform vec2 uRes;
       ${CLIP}
       uniform vec4 uBox[${MOST_GROVES}], uPart[${MOST_GROVES}];
-      uniform float uScale, uShow, uTime, uWind;
+      uniform float uScale, uShow, uTime, uWind, uLean, uHeat;
       out vec2 v, t;
       void main() {
         float g = clamp(uShow - extra.x, 0., 1.);
@@ -368,19 +393,21 @@ const SHADERS = (() => {
         vec2 q = corner * .5 + .5;
         float X = mix(box.x, box.y, q.x), Y = mix(box.z, box.w, q.y);
         float flip = extra.y < .5 ? -1. : 1., s = spot.z * (.8 + .36 * fract(extra.y * 7.)) * g * uScale;
-        X += sin(uTime * .8 + spot.x * .02) * .012 * uWind * Y * Y / box.w;
+        X += (sin(uTime * .8 + spot.x * .02) * .012 * uWind + uLean * .8) * Y * Y / box.w;
+        X += uHeat * min(uWind, 1.) * spot.w * .16 * sin(spot.y * .2 + Y * 1.6 - uTime * 5.);
         gl_Position = clip(vec2(spot.x + X * flip * s, spot.y - Y * s));
         v = mix(part.xy, part.zw, q);
         t = vec2(spot.w, extra.y);
       }`,
-      `in vec2 v, t;
+      `${DULL}
+      in vec2 v, t;
       out vec4 o;
       uniform sampler2D uPicture;
       uniform vec3 uHaze;
       void main() {
         vec4 k = texture(uPicture, v);
         if (k.a < .01) discard;
-        o = vec4(mix(k.rgb * (.94 + .12 * fract(t.y * 13.)), uHaze * k.a, t.x), k.a);
+        o = vec4(mix(dull(k.rgb) * (.94 + .12 * fract(t.y * 13.)), uHaze * k.a, t.x), k.a);
       }`,
     ],
 
@@ -408,8 +435,9 @@ const SHADERS = (() => {
       in float a;
       out vec4 o;
       uniform vec3 uDark;
+      uniform float uAmount;
       void main() {
-        float k = (1. - smoothstep(.25, 1., length(v))) * a * .42;
+        float k = (1. - smoothstep(.25, 1., length(v))) * a * uAmount;
         if (k <= 0.) discard;
         o = vec4(uDark, 1.) * k;
       }`,
@@ -522,25 +550,162 @@ const SHADERS = (() => {
       }`,
     ],
 
-    // Falling snow.
+    // Clouds: a row of bumps with a crisp edge at the top, and nothing much at the bottom, like the hills.
+    // Each one is a square that's stretched to fit.
+    cloud: [
+      `uniform vec2 uRes;
+      ${CLIP}${RANDOM}
+      uniform float uGround, uCloud, uBlown;
+      out vec2 v, size;
+      out float seed, alpha;
+      void main() {
+        float i = float(gl_InstanceID), near = fract(i * .7549 + .62);
+        alpha = clamp(uCloud * 9. - i, 0., 1.);
+        if (alpha <= 0.) { gl_Position = ${NOWHERE}; return; }
+        size = max(uRes.x, 640.) * mix(.11, .27, near) * vec2(1., .42 + .16 * rnd(i + 3.));
+        float x = fract(i * .618 + .13 + uBlown * mix(.35, 1., near)) * (uRes.x + 2. * size.x) - size.x;
+        float base = uGround * (mix(.66, .27, near) + .07 * rnd(i + 8.));
+        vec2 corner = vec2(gl_VertexID % 2, gl_VertexID / 2);
+        v = vec2((corner.x * 2. - 1.) * size.x, corner.y * size.y);
+        seed = i * 7.;
+        gl_Position = clip(vec2(x + v.x, base - v.y));
+      }`,
+      `${RANDOM}
+      in vec2 v, size;
+      in float seed, alpha;
+      out vec4 o;
+      uniform float uDpr, uThick;
+      uniform vec3 uLight, uShade;
+      void main() {
+        float d = 1e4;
+        for (float k = 0.; k < 7.; k++) {
+          float u = (k + .5) / 3.5 - 1., r = size.y * (.42 + .5 * rnd(seed + k)) * (1. - .62 * u * u);
+          d = min(d, length(v - vec2(u * (size.x - r), 0.)) - r);
+        }
+        float up = v.y / size.y, a = clamp(.5 - d * uDpr, 0., 1.) * smoothstep(0., .8, up) * alpha * uThick;
+        if (a <= 0.) discard;
+        o = vec4(mix(uShade, uLight, smoothstep(.05, .85, up)), 1.) * a;
+      }`,
+    ],
+
+    // Fog in slow bands. It's thickest near the ground.
+    fog: [
+      WHOLE_PAGE,
+      `${NOISE}${LAND}
+      in vec2 p;
+      out vec4 o;
+      uniform float uFog, uBlown;
+      uniform vec3 uColour;
+      void main() {
+        float up = (groundLine(p.x) - p.y) / uGround;
+        float band = noise(vec2(p.x * .0032 - uBlown * 9., up * 7. + 3.)) * .6 + noise(vec2(p.x * .008 - uBlown * 16., up * 17.)) * .4;
+        float a = (1. - smoothstep(.0, .62, up + (band - .5) * .34)) * uFog;
+        if (a <= 0.) discard;
+        o = vec4(uColour, 1.) * a;
+      }`,
+    ],
+
+    // Rain. Every drop is a streak on its way down, and then two droplets that jump apart. Each time it lands
+    // somewhere else.
+    drop: [
+      `${LAND}${CLIP}${RANDOM}
+      uniform float uTime, uRain, uMost, uSlant, uWords;
+      out vec2 v, size;
+      out float alpha, splash;
+      void main() {
+        int part = gl_VertexID % 12;
+        float i = float(gl_VertexID / 12), near = rnd(i + 1.);
+        float show = clamp(uRain * uMost - i, 0., 1.);
+        if (show <= 0.) { gl_Position = ${NOWHERE}; return; }
+        vec2 corner = vec2(part % 6 == 1 || part % 6 == 2 || part % 6 == 4, part % 6 == 2 || part % 6 == 4 || part % 6 == 5) * 2. - 1.;
+        splash = part > 5 ? 1. : 0.;
+
+        float t = uTime * mix(1.05, 1.75, near) + rnd(i + 5.), turn = floor(t) - splash, down = fract(t);
+        float x = fract(rnd(i + 9.) + turn * .618) * (uRes.x + uGround * uSlant);
+        float ground = groundLine(x) + 1. - 14. * rnd(i + 13.) * (1. - near);
+        if (splash > 0.) {
+          float s = down * 4.5; // from 0 to 1 while it lasts
+          if (s > 1.) { gl_Position = ${NOWHERE}; return; }
+          size = vec2(1. + 6. * s, 22. * s * (1. - s)) * mix(.6, 1., near);
+          v = corner * vec2(size.x + 2., size.y * .5 + 2.) - vec2(0., size.y * .5);
+          alpha = show * (1. - s * s) * mix(.5, .9, near);
+          gl_Position = clip(vec2(x, ground) + v);
+          return;
+        }
+        float len = mix(9., 24., near);
+        vec2 way = normalize(vec2(uSlant, 1.)), at = vec2(x, ground) - way * (1. - down) * (ground + len) / way.y;
+        size = vec2(mix(.42, .8, near), len * .5);
+        v = corner * (size + 1.);
+        alpha = show * mix(.3, .75, near) * mix(.6, 1., uRain) * mix(.35, 1., smoothstep(uWords * .5, uWords * 1.15, at.y));
+        gl_Position = clip(at - way * len * .5 + way * v.y + vec2(way.y, -way.x) * v.x);
+      }`,
+      `in vec2 v, size;
+      in float alpha, splash;
+      out vec4 o;
+      uniform float uDpr;
+      uniform vec3 uColour;
+      void main() {
+        vec2 q = clamp((size - abs(v)) * uDpr + .5, 0., 1.);
+        float droplet = clamp((.9 - length(vec2(abs(v.x) - size.x, v.y + size.y))) * uDpr + .5, 0., 1.);
+        float a = (splash > .5 ? droplet : q.x * q.y) * alpha;
+        if (a <= 0.) discard;
+        o = vec4(uColour, 1.) * a;
+      }`,
+    ],
+
+    // Lightning, from the clouds down to behind the hills, with one branch. uBolt: x, where the branch leaves,
+    // a random number, and how much of it is left.
+    bolt: [
+      `${LAND}${CLIP}${RANDOM}
+      uniform vec4 uBolt;
+      uniform float uWords;
+      out float across, thin;
+      vec2 point(float t, bool isBranch) {
+        float k = t * 15., i = floor(k), s = uBolt.z * 50.;
+        float jag = mix(rnd(s + i), rnd(s + i + 1.), fract(k)) - .5;
+        float x = uBolt.x + (jag * .045 + (t - .5) * (rnd(s) - .5) * .16) * uGround, y = mix(uWords + 8., uGround * .8, t);
+        if (!isBranch) return vec2(x, y);
+        float from = uBolt.y, u = max(t - from, 0.);
+        jag = mix(rnd(s + i + 40.), rnd(s + i + 41.), fract(k)) - .5;
+        return vec2(x + (rnd(s) < .5 ? 1. : -1.) * u * uGround * .5 + jag * .03 * uGround * step(.001, u), y - u * uGround * .16);
+      }
+      void main() {
+        bool isBranch = gl_InstanceID % 2 == 1, isGlow = gl_InstanceID > 1;
+        float t = float(gl_VertexID / 2) / 30., side = float(gl_VertexID % 2) * 2. - 1.;
+        if (isBranch) t = mix(uBolt.y, uBolt.y + .34, t);
+        vec2 a = point(t, isBranch), b = point(t + .008, isBranch), n = normalize(vec2(-(b - a).y, (b - a).x));
+        float w = (isGlow ? 9. : 1.7) * (isBranch ? .6 * (1.05 - (t - uBolt.y) / .34) : 1. - .4 * t);
+        across = side;
+        thin = isGlow ? .22 : 1.;
+        gl_Position = clip(a + n * side * w);
+      }`,
+      `in float across, thin;
+      out vec4 o;
+      uniform vec4 uBolt;
+      void main() {
+        float a = (1. - smoothstep(thin < 1. ? 0. : .5, 1., abs(across))) * thin * uBolt.w;
+        if (a <= 0.) discard;
+        o = vec4(1., .985, .92, 1.) * a;
+      }`,
+    ],
+
+    // Falling snow. The nearest flakes are the biggest, and the wind takes them along.
     flake: [
       `uniform vec2 uRes;
-      ${CLIP}
-      uniform float uTime, uDpr, uGround;
+      ${CLIP}${RANDOM}
+      uniform float uTime, uDpr, uGround, uSnow, uMost, uBlown;
       out float alpha;
-      float rnd(float n) { return fract(sin(n * 91.7) * 4375.5); }
       void main() {
         float i = float(gl_VertexID), r = rnd(i + 1.), y = fract(rnd(i + 5.) + uTime * (.018 + .03 * r));
-        float x = fract(rnd(i + 9.) + sin(uTime * .4 + i) * .012 + uTime * .006);
+        float x = fract(rnd(i + 9.) + sin(uTime * .4 + i) * .012 + uTime * .006 + uBlown * (.6 + .8 * r));
         gl_Position = clip(vec2(x * uRes.x, y * uGround * 1.02));
         gl_PointSize = (1.6 + 2.8 * r) * uDpr;
-        alpha = .9 * smoothstep(0., .08, y);
+        alpha = .9 * smoothstep(0., .08, y) * clamp(uSnow * uMost - i, 0., 1.);
       }`,
       `in float alpha;
       out vec4 o;
-      uniform float uSnow;
       void main() {
-        float a = (1. - smoothstep(.25, .5, length(gl_PointCoord - .5))) * alpha * uSnow;
+        float a = (1. - smoothstep(.25, .5, length(gl_PointCoord - .5))) * alpha;
         if (a <= 0.) discard;
         o = vec4(a);
       }`,

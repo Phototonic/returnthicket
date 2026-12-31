@@ -90,6 +90,20 @@ Both start out in the season you're really having. In December that's winter in 
 
 The page never asks where you are. It takes the time zone your clock is set to, and goes by the middle of where the people in it live. With the date, that gives the height of the sun. The sums themselves are good to about three minutes. The middle of a time zone is a rougher guess: for three in four people who live in one of the page's cities it's within half an hour, even on the worst day of the year. In the far west of China, which keeps Beijing's time, it's three hours.
 
+## The weather
+
+It's doing on the page what it's doing outside, roughly where you are: clouds, fog, rain, thunder, snow, wind or a heatwave. A small line at the top says what it's like and who says so. When it rains, the person next to the tree gets an umbrella out.
+
+- **Where you are is a guess.** Cloudflare tells the server roughly where each connection comes from, as it does for every site it runs. The server rounds that to half a degree, which is about 50 km, and asks [Open-Meteo](https://open-meteo.com/) what it's like there. They get to know the spot, but not the address it's for. The server doesn't keep any of it.
+- **A VPN can put you anywhere.** If that's more than 30 degrees from where your clock belongs, about 3,300 km, the server goes by the clock instead. Anything closer than that gets somebody else's rain.
+- **It belongs to the season you're really having.** Tap the sun, and real rain falls as snow in winter, or the other way round.
+- **If nobody knows, the page makes something up.** That's also what happens when you open it from a folder. Now and then there's something that suits the season, and then it's quiet again. The line at the top stays away, because it isn't true.
+- **If your device asks for less motion**, you get the clouds, the fog and the umbrella. Nothing falls, blows about or flashes.
+
+To see one of them whenever you like, put it at the end of the address: `?weather=storm`, or `clear`, `cloud`, `rain`, `snow`, `fog`, `wind` or `heat`.
+
+Open-Meteo needs no key. It's [free for sites without ads or subscriptions](https://open-meteo.com/en/terms), up to 10,000 questions a day. Everybody around the same spot gets the same answer for 15 minutes, so that goes a long way. The page asks the server once when you come in, and then every half hour for as long as you're looking.
+
 ## Your thicket
 
 ![Three trees in a row on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says "Barkley, 7 of 15 trees". Below it: "675 kg soaked up by then, out of 3.5 tonnes. Paid off in 2056, give or take 10 years."](docs/thicket.jpg)
@@ -200,6 +214,7 @@ On paper these jets belong to companies with names like Falcon Landing, which sh
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | `public/js/cities.js` |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | `public/js/cities.js` |
 | When the sun goes down | [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) | `public/js/light.js` |
+| What the weather's like, at the moment you look | [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) | `server/worker.mjs` |
 | Where each time zone is | [The tz database](https://www.iana.org/time-zones) (public domain), and OpenTravelData for where the people in it live | `public/js/zones.js` |
 | How the animals get about | One link for each, in the file and in the list of arrivals | `public/js/animals.js` |
 | Private jets | [Gössling, Humpe and Leitão](https://doi.org/10.5281/zenodo.24051265) (CC BY 4.0), and see above | `public/js/jets.js` |
@@ -237,6 +252,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/shaders.js` | The small programs that draw the sky, hills, bark, leaves and weather |
 | `public/js/scene.js` | Colours, and putting the scene together |
 | `public/js/store.js` | Where your thicket is kept: on the server, or in the browser if there isn't one |
+| `public/js/weather.js` | What the weather's like, or a made-up one, and what that does to the scene |
 | `public/js/checkout.js` | The charity's checkout: opening it, and listening to what it says |
 | `public/js/thicket.js` | Your thicket |
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
@@ -245,7 +261,7 @@ The rows with a year in them will go out of date, and so will the private jets. 
 | `public/js/share.js` | The picture to save or send, and links with a question filled in |
 | `public/js/opening.js` | How the page comes in, and how one view fades into the other |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |
-| `server/worker.mjs` | The server, which only looks after thickets |
+| `server/worker.mjs` | The server, which looks after thickets and finds out what the weather's like |
 | `server/migrations/` | The tables in its database |
 | `cloudflare.config.ts`, `vite.config.mjs` | How Cloudflare should run it |
 | `tools/cities.js` | Makes `public/js/cities.js`. How to run it is at the top of the file |
@@ -295,6 +311,7 @@ npm test
 - `test/thicket.test.js` goes through whole visits to a thicket, once with it kept in the browser and once on the server.
 - `test/checkout.test.js` pays for trees at a stand-in for the charity's checkout, and tries to fool the page. None of the tests go near the real one.
 - `test/visitors.test.js` meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored.
+- `test/weather.test.js` tries every kind of weather, real and made up. It never asks the real Open-Meteo.
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 
-The opening, thicket, checkout and server ones run the real server code on a throwaway database.
+The opening, thicket, checkout, weather and server ones run the real server code on a throwaway database.

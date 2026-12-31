@@ -386,8 +386,9 @@ function toPage([x, y, z]) {
   const { tree, time } = state;
   const { width, scale, ground } = view;
   const turn = still ? 0 : 0.1 * Math.sin(time * 0.23) + state.turn;
+  const { uWind, uLean } = breeze();
   const wave = Math.sin(time * 0.9 + y * 0.12) * 0.01 + Math.sin(time * 2.1 + x * 0.5 + y * 0.31) * 0.0032;
-  const sway = still ? 0 : (Math.max(y, 0) / tree.height) ** 1.6 * tree.height * wave;
+  const sway = (Math.max(y, 0) / tree.height) ** 1.6 * tree.height * (uLean + uWind * wave);
   return [
     width / 2 + (tree.x + x * Math.cos(turn) + z * Math.sin(turn) + sway) * scale,
     ground - (tree.y + y) * scale,
@@ -402,7 +403,8 @@ function swingTag(dt) {
   else {
     if (tag.out < 0 && tag.out + dt / 0.35 >= 0) tag.speed = 1.6; // dropping makes it swing
     tag.out = Math.min(1, tag.out + dt / 0.35);
-    const wind = Math.sin(time * 0.9) * 0.9 + Math.sin(time * 2.3 + 1) * 0.7;
+    const { uWind } = breeze();
+    const wind = (Math.sin(time * 0.9) * 0.9 + Math.sin(time * 2.3 + 1) * 0.7) * uWind - 14 * weather.gust;
     tag.speed += (wind - 42 * tag.angle - 1.7 * tag.speed) * dt;
     tag.angle += tag.speed * dt;
   }
@@ -823,6 +825,7 @@ function tickAnswer(dt) {
 function tick(dt) {
   setLight();
   state.time += dt;
+  tickWeather(dt);
   if (thicket.open) tickThicket(dt);
   else tickAnswer(dt);
 

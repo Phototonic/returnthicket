@@ -108,13 +108,13 @@ function takeOver() {
   }
   appear('#gl, #you');
   if (thicket.open) {
-    appear('h1, #left', 0.3);
+    appear('h1, #left, #outside', 0.3);
     sayGoodbye(0, 0);
     return;
   }
   if (state.mode == 'draw') appear('#ink', 0.4);
   appear('h1', 1, 10);
-  appear('#small', 1.2, 10);
+  appear('#small, #outside', 1.2, 10);
   appear('#big, #sub', 1.4, 10);
   appear('#dial', 1.5, 10);
   appear('#left, #right', 1.7);

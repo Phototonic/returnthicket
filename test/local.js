@@ -59,6 +59,19 @@ function headersFor(pathname) {
   return headers;
 }
 
+// The server never gets to ask the real Open-Meteo. According to this one it's a fine day everywhere, until a
+// test gives it another answer.
+const openMeteo = {
+  asked: [],
+  answer: () => Response.json({ current: { weather_code: 0, temperature_2m: 20, cloud_cover: 5 } }),
+};
+const { fetch: realFetch } = globalThis;
+globalThis.fetch = async (address, how) => {
+  if (new URL(address).host != 'api.open-meteo.com') return realFetch(address, how);
+  openMeteo.asked.push({ address, how });
+  return openMeteo.answer();
+};
+
 const worker = import('../server/worker.mjs').then((module) => module.default);
 const settings = (DB) => ({ DB, EMAIL_KEY: 'only for the tests' });
 
@@ -72,8 +85,9 @@ const TYPES = {
   '.png': 'image/png',
 };
 
-// The whole site on this computer: the files in public/, and the server for everything under /api/.
-async function serve(env = settings(database())) {
+// The whole site on this computer: the files in public/, and the server for everything under /api/. "cf" is
+// where Cloudflare says that everybody is.
+async function serve(env = settings(database()), cf = { latitude: '51.5', longitude: '-0.12' }) {
   const { fetch } = await worker;
   const server = http.createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
@@ -93,7 +107,8 @@ async function serve(env = settings(database())) {
     const { method, headers } = request;
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
     const address = `http://${headers.host}${request.url}`;
-    const answer = await fetch(new Request(address, { method, headers, body }), env);
+    const question = Object.assign(new Request(address, { method, headers, body }), { cf });
+    const answer = await fetch(question, env);
     response.writeHead(answer.status, Object.fromEntries(answer.headers));
     response.end(Buffer.from(await answer.arrayBuffer()));
   });
@@ -102,4 +117,4 @@ async function serve(env = settings(database())) {
   return { env, address: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() };
 }
 
-module.exports = { database, serve, settings, worker };
+module.exports = { database, openMeteo, serve, settings, worker };

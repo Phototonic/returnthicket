@@ -42,7 +42,7 @@ const style = `
     timezoneId: 'Europe/London',
   });
   await tab.addInitScript(() => (window.requestAnimationFrame = () => 0)); // it holds still
-  await tab.goto(pathToFileURL(path.join(site, 'index.html')).href);
+  await tab.goto(`${pathToFileURL(path.join(site, 'index.html')).href}?weather=clear`);
   await tab.addStyleTag({ content: style });
   await tab.evaluate((top) => {
     hurry(); // past the opening

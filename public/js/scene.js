@@ -120,21 +120,28 @@ const gfx = {}; // programs, buffers and pictures, filled in by makeGL()
 const SMALL = 768; // size of the small picture of the tree
 const MOST_FLOWERS = 60; // under one tree
 
+// Starts to put a program together. Browsers can do several at a time, as long as nobody asks how it's going.
 function program([vertex, fragment]) {
   const id = gl.createProgram();
   const sources = [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
   ];
-  for (const [type, source] of sources) {
+  const shaders = sources.map(([type, source]) => {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, `#version 300 es\nprecision highp float;\nprecision highp int;\n${source}`);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
     gl.attachShader(id, shader);
-  }
+    return shader;
+  });
   gl.linkProgram(id);
-  if (!gl.getProgramParameter(id, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(id));
+  return { id, shaders };
+}
+
+// Waits until it's done.
+function finish({ id, shaders }) {
+  if (!gl.getProgramParameter(id, gl.LINK_STATUS))
+    throw Error([gl.getProgramInfoLog(id), ...shaders.map((one) => gl.getShaderInfoLog(one))].join('\n'));
   const uniforms = {};
   const count = gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < count; i++) {
@@ -191,6 +198,7 @@ function drop({ vao, buffer }) {
 
 function makeGL() {
   for (const name in SHADERS) gfx[name] = program(SHADERS[name]);
+  for (const name in SHADERS) gfx[name] = finish(gfx[name]);
 
   gfx.square = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, gfx.square);
@@ -496,15 +504,16 @@ function arrange(spots, pictureOf = () => 0) {
 /* ---------- drawing a tree ---------- */
 
 // on: { size, at: [x, y, scale], dpr, small }, which is either the page or a small picture
-function drawTree(tree, growth, colours, on, { wind = still ? 0 : 1, turn = 0, blow = 0 } = {}) {
+function drawTree(tree, growth, colours, on, { turn = 0, blow = 0 } = {}) {
+  // the small ones hold still, and get their weather when they're put on the hills
   const shared = {
+    ...(on.small ? { uWind: 0, uLean: 0, uDull: 0 } : { ...breeze(), uDull: greyness() }),
     uRes: on.size,
     uDpr: on.dpr,
     uPlace: [...on.at, tree.height],
     uGrown: Math.max(growth, 1e-5) ** 0.32,
     uSize: Math.max(growth, 1e-4) ** 0.3,
     uTime: state.time,
-    uWind: wind,
     uTurn: turn,
     uBlow: blow,
   };
@@ -578,7 +587,7 @@ function drawSmall({ frame, side }, [x, y, room], tree, growth, colours) {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   const at = [-box[0] * scale, room + box[2] * scale, scale];
-  drawTree(tree, growth, colours, { size: [room, room], at, dpr: 1, small: true }, { wind: 0 });
+  drawTree(tree, growth, colours, { size: [room, room], at, dpr: 1, small: true });
   gl.disable(gl.SCISSOR_TEST);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const part = [x, y, x + width * scale, y + height * scale].map((v) => v / side);
@@ -608,14 +617,21 @@ function smallPicture(tree, colours) {
 // Everything about this moment that more than one part needs.
 function moment() {
   const { width, height, dpr, ground, dip, sun, title } = view;
-  const colours = palette(state.season, state.dark);
+  const season = palette(state.season, state.dark);
+  const outside = inThisSeason(season.snow[0]);
+  const colours = underThisSky(season, outside);
   const shared = {
+    ...breeze(),
     uRes: [width, height],
     uGround: ground,
     uDip: dip,
     uDpr: dpr,
     uTime: state.time,
-    uWind: still ? 0 : 1,
+    uCloud: weather.now.cloud,
+    uHeat: outside.heat,
+    uDull: greyness(),
+    uBlown: weather.blown,
+    uFlash: weather.flash,
   };
   const sky = {
     ...shared,
@@ -627,13 +643,15 @@ function moment() {
     uFar: colours.far,
     uTitle: title,
   };
-  return { colours, shared, sky, shade: tint(colours.near, [0.55, 0.52, 0.62]) };
+  return { colours, shared, sky, outside, shade: tint(colours.near, [0.55, 0.52, 0.62]) };
 }
 
-function drawSky({ sky }) {
+function drawSky(now) {
   gl.viewport(0, 0, canvas.width, canvas.height);
-  use(gfx.sky, { ...sky, uAmount: 9 });
+  use(gfx.sky, { ...now.sky, uAmount: 9 });
   drawSquare();
+  drawClouds(now);
+  drawBolt(now);
 }
 
 function drawHill({ shared, colours }) {
@@ -651,7 +669,7 @@ function drawCopies(group, { sheet, pictures, scale, show }, haze, { shared, sha
     uScale: scale,
     uShow: show,
   };
-  use(gfx.copyShadow, { ...copies, uDark: shade });
+  use(gfx.copyShadow, { ...copies, uDark: shade, uAmount: 0.42 * sunshine() });
   drawRows(group);
   gl.bindTexture(gl.TEXTURE_2D, sheet.texture);
   use(gfx.copy, { ...copies, uHaze: haze });
@@ -662,7 +680,8 @@ function drawCopies(group, { sheet, pictures, scale, show }, haze, { shared, sha
 function drawShadow(sheet, { box, part }, x, scale, { shared, shade }) {
   gl.bindTexture(gl.TEXTURE_2D, sheet.texture);
   const at = [x, groundY(x) + 3, scale, 0.13];
-  use(gfx.shadow, { ...shared, uBox: box, uPart: part, uAt: at, uDark: shade, uAmount: 0.34 });
+  const amount = 0.34 * sunshine();
+  use(gfx.shadow, { ...shared, uBox: box, uPart: part, uAt: at, uDark: shade, uAmount: amount });
   drawSquare();
 }
 
@@ -729,14 +748,6 @@ function drawGround({ shared, colours }, shift = 0) {
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 5, Math.min(900, Math.round(view.width * 0.62)));
 }
 
-function drawSnow({ shared, colours }) {
-  const snow = colours.snow[0];
-  if (snow < 0.02 || still) return;
-  use(gfx.flake, { ...shared, uSnow: snow });
-  gl.bindVertexArray(gfx.nothing);
-  gl.drawArrays(gl.POINTS, 0, Math.round(clamp(view.width / 7, 60, 190)));
-}
-
 /* ---------- drawing it all ---------- */
 
 function render() {
@@ -775,6 +786,7 @@ function renderAnswer() {
   const extras = { sheet: gfx.small, pictures: [picture], scale, show: tree ? state.extra : 0 };
   drawCopies(copies.far, extras, colours.far, now);
   drawHill(now);
+  drawFog(now, 0.9);
   if (what == 'live') stamp(HOUSE, ...view.house, 0);
   if (what == 'drive' && isMoving(head)) {
     const x = trailAt(trails[0], head)[0] + 14;
@@ -798,7 +810,8 @@ function renderAnswer() {
     }
   }
 
+  drawFog(now, 0.4);
   drawMist(now);
   drawGround(now);
-  drawSnow(now);
+  drawFalling(now);
 }

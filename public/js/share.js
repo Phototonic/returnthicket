@@ -30,17 +30,21 @@ async function picture() {
 
   // the person
   const you = $('you').cloneNode(true);
-  you.querySelectorAll('#can, #drops').forEach((thing) => thing.remove()); // style.css hides them here
+  // style.css hides these here
+  const hidden = ['#can', '#drops', you.matches('.wet') ? '#side' : '#brolly'];
+  you.querySelectorAll(hidden).forEach((thing) => thing.remove());
+  const [left, top, wide, high] = [-10, -50, 112, 222]; // or the umbrella would be cut off
   you.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  you.setAttribute('width', 70);
-  you.setAttribute('height', 172);
+  you.setAttribute('viewBox', [left, top, wide, high].join(' '));
+  you.setAttribute('width', wide);
+  you.setAttribute('height', high);
   you.removeAttribute('style');
   const image = new Image();
   const soil = state.dark ? '#0c1a18' : '#17302b';
   image.src = 'data:image/svg+xml,' + encodeURIComponent(you.outerHTML.replaceAll('var(--ground)', soil));
   await image.decode();
   const at = new DOMMatrix($('you').style.transform);
-  pen.drawImage(image, at.e, at.f, 70 * at.a, 172 * at.d);
+  pen.drawImage(image, at.e + left * at.a, at.f + top * at.d, wide * at.a, high * at.d);
 
   // the sentence
   const { fontFamily: serif, fontSize } = getComputedStyle($('big'));

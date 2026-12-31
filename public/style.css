@@ -228,6 +228,22 @@ body:not(.thicket) #can,
   display: none;
 }
 
+/* and the umbrella, which only does here. In the thicket there can be a pigeon in that place */
+#brolly {
+  transform-origin: 57px 66px;
+  scale: 0;
+  transition: scale 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.3);
+}
+
+.wet #brolly {
+  scale: 1;
+}
+
+.thicket #brolly,
+body:not(.thicket) .wet #side {
+  display: none;
+}
+
 #arm {
   transform-origin: 20px 54px;
   transition: transform 0.4s cubic-bezier(0.4, 0, 0.3, 1);
@@ -569,6 +585,46 @@ h1 {
   content: '';
   position: absolute;
   inset: -12px -10px;
+}
+
+/* what the weather's like where you are, and who says so. There's just enough room for it above the sentence */
+#outside {
+  position: absolute;
+  inset: 6px 0 auto;
+  margin: 0;
+  font: 12px / 1.45 var(--sans);
+  text-align: center;
+  pointer-events: none;
+  transition:
+    opacity 1s,
+    visibility 1s;
+}
+
+/* or in the corner, on a wide page */
+@media (min-width: 900px) and (min-height: 521px) {
+  #outside {
+    inset: clamp(18px, 3.6vh, 38px) clamp(18px, 3vw, 40px) auto auto;
+    width: 11em;
+    font-size: 13px;
+    text-align: right;
+  }
+}
+
+#outside b {
+  font-weight: inherit;
+}
+
+#outside span {
+  white-space: nowrap;
+}
+
+#outside a {
+  padding: 8px 4px;
+  margin: -8px -4px;
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  pointer-events: auto;
 }
 
 #trip span,
@@ -1946,6 +2002,16 @@ ol b {
 
   #small {
     margin-top: 0;
+  }
+
+  #outside {
+    inset: 60px 14px auto auto;
+    width: 11em;
+    text-align: right;
+  }
+
+  .thicket #outside {
+    top: 8px;
   }
 
   /* the answer gets the whole width, and everything you can tap goes on one line below it */

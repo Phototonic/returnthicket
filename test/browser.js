@@ -29,12 +29,15 @@ after(() => browser?.close());
 // Use step() to move time on. Any script error fails the test when it calls page.done(). The page gets dark
 // at night and bare in winter. So here it's a summer's day, or a summer's night with "night", or null leaves
 // it to the page's own clock. Only with "fades" do the opening and the fades between the views take any time.
+// There's no weather either, unless "weather" is what the server says about it, or null to leave that to the
+// page as well.
 async function open({
   width = 1280,
   height = 800,
   clockRuns = false,
   fades = false,
   night = false,
+  weather: report,
   prepare,
   context,
   where = address,
@@ -67,6 +70,16 @@ async function open({
         one.finish();
         return one;
       };
+    });
+  if (report === undefined)
+    await page.addInitScript(() => {
+      // or it starts to make something up after a while
+      addEventListener('DOMContentLoaded', () => typeof weather == 'object' && (weather.left = Infinity));
+    });
+  if (report)
+    await page.route('**/api/weather*', (route) => {
+      if (typeof report == 'function') report(route);
+      else route.fulfill({ json: report });
     });
   if (prepare) await page.addInitScript(prepare);
   await page.goto(where);
