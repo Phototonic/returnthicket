@@ -1115,6 +1115,8 @@ dialog {
   border-radius: 24px;
   background: var(--paper);
   color: #17302b;
+  color-scheme: light; /* it's paper, and that doesn't turn dark at night */
+  scrollbar-color: #17302b66 transparent;
   overscroll-behavior: contain;
 }
 

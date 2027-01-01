@@ -226,6 +226,19 @@ describe('the page', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
+  it('leaves the cards light at night, scrollbars and all', async () => {
+    const page = await open({ night: true });
+    const [scene, ...cards] = await page.evaluate(() =>
+      [document.body, ...document.querySelectorAll('dialog, dialog *')].map((part) => {
+        const { colorScheme, scrollbarColor } = getComputedStyle(part);
+        return `${colorScheme}, ${scrollbarColor}`;
+      }),
+    );
+    assert.equal(scene, 'dark, auto');
+    assert.deepEqual([...new Set(cards)], ['light, rgba(23, 48, 43, 0.4) rgba(0, 0, 0, 0)']);
+    await page.done();
+  });
+
   it('has the right words for every country', async () => {
     const page = await open();
     await step(page, 9);
