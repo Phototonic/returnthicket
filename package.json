@@ -7,6 +7,10 @@
     "dev": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir server/migrations && cf dev",
     "test": "node --test \"test/*.test.js\""
   },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 110
+  },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",
     "cf": "1.4.0",
