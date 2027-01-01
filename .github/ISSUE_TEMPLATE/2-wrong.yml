@@ -1,0 +1,15 @@
+name: A figure or a fact is wrong
+description: A flight, a city, a tree, somebody’s jet, or an animal’s travel story.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What’s wrong?
+      description: And where you saw it, if that’s not obvious.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Who says so?
+      description: A link to where it’s right. You can leave this empty, but it’s a lot quicker with one.
