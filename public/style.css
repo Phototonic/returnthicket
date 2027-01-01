@@ -1135,7 +1135,8 @@ dialog header {
   padding: 18px 14px 12px clamp(22px, 5vw, 40px);
 }
 
-.shut {
+.shut,
+#source {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1144,13 +1145,20 @@ dialog header {
   border-radius: 50%;
 }
 
-.shut:hover {
+.shut:hover,
+#source:hover {
   background: #17302b12;
 }
 
-.shut:focus-visible {
+.shut:focus-visible,
+#source:focus-visible {
   border-radius: 50%;
   outline-offset: 0;
+}
+
+/* up against the button that closes the card */
+#source {
+  margin-left: auto;
 }
 
 h2 {
@@ -1958,6 +1966,11 @@ ol b {
 @media (max-width: 345px) {
   #big {
     font-size: calc(34px * var(--fit, 1));
+  }
+
+  /* or it takes two lines next to the link and the button */
+  #sums-title {
+    font-size: 26px;
   }
 }
 

@@ -836,6 +836,20 @@ describe('the page', { concurrency: 4 }, () => {
     await page.done();
   });
 
+  it('links to its own code without getting in the way', async () => {
+    const page = await open({ width: 320, height: 640 });
+    await page.click('#why');
+    const isOpen = () => page.$eval('#sums', (box) => box.open);
+    assert.ok((await isOpen()) && (await page.isVisible('#source')));
+    const lines = await page.$eval('#sums-title', (title) =>
+      Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight)),
+    );
+    assert.equal(lines, 1);
+    await page.keyboard.press('Enter'); // it's the button that has the focus, so this doesn't go anywhere
+    assert.ok(!(await isOpen()));
+    await page.done();
+  });
+
   it('saves a picture', async () => {
     const page = await open({ width: 900, height: 700, deviceScaleFactor: 2 });
     await step(page, 9);

@@ -118,6 +118,14 @@ describe('everything around it', () => {
     await page.done();
   });
 
+  it('sends everybody who wants to see the code to the same place', () => {
+    const home = 'https://github.com/Phototonic/returnthicket';
+    const links = (name) =>
+      [...site(name).matchAll(/href="(https:\/\/github\.com\/Photo[^"]*)"/g)].map(([, to]) => to);
+    assert.deepEqual(links('index.html'), [home, home]);
+    assert.deepEqual(links('how-many-trees.html'), [home]);
+  });
+
   it('gives search engines the right addresses', () => {
     const addresses = [...site('sitemap.xml').matchAll(/<loc>(.+?)<\/loc>/g)].map(([, address]) => address);
     assert.equal(addresses.length, 2);
