@@ -332,3 +332,9 @@ npm test
 - `test/server.test.js` sends the server everything it should and shouldn't get.
 
 The opening, thicket, checkout, weather and server ones run the real server code on a throwaway database.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE), so do what you like with it, as long as that licence stays with it.
+
+What comes from somebody else keeps the licence it came with. That's the two typefaces, and the data in `public/js/cities.js`, `data.js`, `jets.js` and `zones.js`. Most of that data is CC BY 4.0, so if you use it, say where it's from, the way the table under [Where the figures come from](#where-the-figures-come-from) does.
