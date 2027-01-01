@@ -589,9 +589,9 @@ test('knows where a train goes, and what that’s worth', () => {
 test('every animal has a story, a source for it, and somewhere to be', () => {
   const { LIKES, MENU, VISITORS } = new Function(`${site('js', 'animals.js')}
     return { LIKES, MENU, VISITORS };`)();
-  assert.equal(VISITORS.length, 24);
+  assert.equal(VISITORS.length, 25);
   for (const key of ['kind', 'name', 'how'])
-    assert.equal(new Set(VISITORS.map((one) => one[key])).size, 24, key);
+    assert.equal(new Set(VISITORS.map((one) => one[key])).size, 25, key);
   for (const food of Object.keys(MENU))
     assert.ok(VISITORS.filter(({ likes }) => likes == food).length >= 2, `${food} is worth putting out`);
   const thickets = [1, 2, 3, 9, 10, 24, 25, 40, 500].flatMap((trees) =>
@@ -614,7 +614,7 @@ test('every animal has a story, a source for it, and somewhere to be', () => {
   } of VISITORS) {
     assert.ok(LIKES[likes], `${name} likes ${likes}`);
     assert.ok(['head', 'sign', 'ground', 'sky', 'flowers', 'moon'].includes(sits), name);
-    assert.ok(['fly', 'float', 'walk', 'hop', 'waddle', 'crawl'].includes(moves), name);
+    assert.ok(['fly', 'float', 'walk', 'hop', 'waddle', 'crawl', 'sidle'].includes(moves), name);
     assert.ok(name == 'Cat' ? !source : /^https:\/\/[\w./()-]+$/.test(source), `where ${name} is from`);
     assert.ok(how.length <= 23 && far.length <= 13, `${name} fits in the list`);
     assert.ok(wide > 0 && /^0 0 \d+ \d+$/.test(box) && art.includes('<path'), `${name} can be drawn`);

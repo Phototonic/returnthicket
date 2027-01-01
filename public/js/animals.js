@@ -10,7 +10,7 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 // likes:  what brings them, from LIKES below
 // sits:   on the person's head, on the sign, on the ground, up in the sky, or by the flowers
-// moves:  how they get there: fly, walk, hop, waddle, crawl or float
+// moves:  how they get there: fly, walk, hop, waddle, crawl, sidle or float
 // says:   the first thing they say, and what they say if you tap them again
 // nudge:  what they say instead of the second one while there aren't enough trees for them
 // weather: what they make of rain, snow, heat and wind, and of a storm if that's not just more rain
@@ -540,6 +540,49 @@ const VISITORS = [
       <path d="M84 33h1M108 32h1M92 48h1M120 48h1M74 58h1M104 60h1M136 58h1" stroke="#cfe3e3" stroke-width="3.4" stroke-linecap="round"/></g>
       <path data-part="front 66 60" d="M62 58c-18 4-32 11-42 23 21 3 42-2 58-16z" fill="#2b4249"/>`,
     acts: ['gasp', 'heave'],
+  },
+  {
+    kind: 'crab',
+    name: 'Red crab',
+    likes: 'water',
+    sits: 'ground',
+    moves: 'sidle',
+    says: [
+      'Walked to the beach with a few\nmillion others. They closed the road.',
+      'We’ve got our own bridge.\nWhat have you got, a lounge?',
+    ],
+    weather: {
+      rain: 'That’s the signal.\nEverybody to the beach!',
+      snow: 'What’s this? I know rain,\nand I know no rain.',
+      heat: 'I should be at home,\nwith leaves stuffed in the door.',
+    },
+    how: 'Sideways, to the sea',
+    far: '680 m a day',
+    source: 'https://www.journals.uchicago.edu/doi/10.2307/1543512',
+    wide: 52,
+    box: '0 0 140 86',
+    art: `<g stroke-linecap="round" stroke-linejoin="round" fill="none"><g data-part="body 70 80">
+      <g data-part="leg1 46 48"><path d="M46 48L21 42" stroke="#a92a1c" stroke-width="7.5"/><path d="M21 42L3 78" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg2 49 54"><path d="M49 54L26 52" stroke="#a92a1c" stroke-width="7.5"/><path d="M26 52L12 82" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg3 54 59"><path d="M54 59L33 60" stroke="#a92a1c" stroke-width="7.5"/><path d="M33 60L25 84" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg4 60 62"><path d="M60 62L45 65" stroke="#a92a1c" stroke-width="7.5"/><path d="M45 65L41 84" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg5 94 48"><path d="M94 48L119 42" stroke="#a92a1c" stroke-width="7.5"/><path d="M119 42L137 78" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg6 91 54"><path d="M91 54L114 52" stroke="#a92a1c" stroke-width="7.5"/><path d="M114 52L128 82" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg7 86 59"><path d="M86 59L107 60" stroke="#a92a1c" stroke-width="7.5"/><path d="M107 60L115 84" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="leg8 80 62"><path d="M80 62L95 65" stroke="#a92a1c" stroke-width="7.5"/><path d="M95 65L99 84" stroke="#c4382a" stroke-width="4.6"/></g>
+      <g data-part="stalk1 60 30"><path d="M60 31L58 18" stroke="#c4382a" stroke-width="4"/><g data-part="eye 58 15"><circle cx="58" cy="15" r="5" fill="#17201e"/><circle cx="56.5" cy="13.5" r="1.5" fill="#fff8ec"/></g></g><g data-part="stalk2 80 30"><path d="M80 31L82 18" stroke="#c4382a" stroke-width="4"/><g data-part="eye 82 15"><circle cx="82" cy="15" r="5" fill="#17201e"/><circle cx="80.5" cy="13.5" r="1.5" fill="#fff8ec"/></g></g>
+      <path d="M70 25C95 25 108 34 106 46 103 59 88 66 70 66S37 59 34 46C32 34 45 25 70 25z" fill="#e0342a"/>
+      <path d="M70 66C52 66 37 59 34 46c12 8 24 11 36 11s24-3 36-11c-3 13-18 20-36 20z" fill="#b92b1f"/>
+      <path d="M52 33c5-3 10-4 15-4" stroke="#ff8a6b" stroke-width="3.4"/>
+      <path d="M61 41c1 3 1 5-1 7M79 41c-1 3-1 5 1 7M62 45h16" stroke="#b92b1f" stroke-width="2.6"/>
+      <path d="M63 59c4 2 10 2 14 0" stroke="#5f1710" stroke-width="2.6"/>
+      <g data-part="claw1 46 44"><path d="M46 44 C36 46 24 44 20 34" stroke="#c4382a" stroke-width="8"/>
+      <g data-part="pinch1 19 24"><path d="M14 26 C8 18 8 8 14 2 C17 8 19 16 22 24 Z" fill="#e0452f"/><path d="M14 2 C15 5 16 8 17 11" stroke="#fff3e2" stroke-width="2.4"/></g>
+      <path d="M12 30 C10 22 18 20 22 20 C22 12 24 6 30 3 C36 12 34 28 28 35 C22 40 14 38 12 30 Z" fill="#e0452f"/><path d="M30 3 C28 5 27 7 26 10" stroke="#fff3e2" stroke-width="2.4"/></g>
+      <g data-part="claw2 94 44"><path d="M94 44 C104 46 116 44 120 34" stroke="#c4382a" stroke-width="8"/>
+      <g data-part="pinch2 121 24"><path d="M126 26 C132 18 132 8 126 2 C123 8 121 16 118 24 Z" fill="#e0452f"/><path d="M126 2 C125 5 124 8 123 11" stroke="#fff3e2" stroke-width="2.4"/></g>
+      <path d="M128 30 C130 22 122 20 118 20 C118 12 116 6 110 3 C104 12 106 28 112 35 C118 40 126 38 128 30 Z" fill="#e0452f"/><path d="M110 3 C112 5 113 7 114 10" stroke="#fff3e2" stroke-width="2.4"/></g></g></g>`,
+    acts: ['snip', 'snip', 'beckon', 'nibble', 'duck'],
   },
   {
     kind: 'snail',

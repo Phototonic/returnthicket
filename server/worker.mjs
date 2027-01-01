@@ -16,7 +16,7 @@ const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_DRAWING, DAY
 // So do these. Anything else doesn't get into the guest book.
 export const MENU = ['seeds', 'fruit', 'water', 'nothing'];
 export const GUESTS =
-  'pigeon jay goose waxwing crow godwit tern stork turtle snail spider ibis monarch hummingbird swift cat owl bat toad hedgehog moth cuckoo fox penguin'.split(
+  'pigeon jay goose waxwing crow godwit tern stork turtle crab snail spider ibis monarch hummingbird swift cat owl bat toad hedgehog moth cuckoo fox penguin'.split(
     ' ',
   );
 const DAY = 24 * 60 * 60 * 1000;

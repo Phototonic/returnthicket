@@ -303,6 +303,7 @@ function setOff(guest, home, { width }, isLeaving) {
     hop: () => JUMP * clamp(Math.round(far / (1.5 * wide)), 2, 9),
     waddle: () => clamp(far / (1.7 * wide), 3, 8),
     crawl: () => clamp(far / (0.45 * wide), 3, 11),
+    sidle: () => clamp(far / (1.1 * wide), 2.5, 9),
     float: () => 6,
   };
   guest.takes = times[who.moves]();
@@ -341,6 +342,7 @@ const COME = {
     if (guest.who.sits == 'sign') return { ...home, show: t, pose: {} }; // nobody ever sees a snail arrive
     return onFlippers(guest, guest.edge, home.x, t);
   },
+  sidle: (guest, home, geo, t) => onTiptoe(guest, home, guest.edge, home.x, t),
   float(guest, home, { words }, t) {
     const left = (1 - t) ** 1.5;
     const [x, y] = [lerp(home.x, guest.edge, left), home.y - left * 0.4 * words];
@@ -380,6 +382,7 @@ const GO = {
     if (guest.who.sits == 'sign') return { ...home, show: 1 - t, pose: {} };
     return onFlippers(guest, home.x, guest.edge, t);
   },
+  sidle: (guest, home, geo, t) => onTiptoe(guest, home, home.x, guest.edge, t),
   float(guest, home, { words }, t) {
     return { ...home, y: home.y - t * t * words * 1.2, show: 1 - t ** 4, pose: dangle(guest) };
   },
@@ -465,6 +468,23 @@ function onFlatFeet(guest, from, to, t) {
     fin2: -16 + 5 * turn - 20 * down,
   };
   return { x, y: groundY(x) + 4, flip: to > from, turn: -80 * down, pose };
+}
+
+// Sideways on eight legs, in a few short dashes, and it keeps an eye on you all the way. Every other leg takes
+// a turn, and like all feet these don't slide.
+function onTiptoe(guest, home, from, to, t) {
+  const gait = { stride: 15 * Math.sign(to - from), lift: 7, duty: 0.5 };
+  const dashes = Math.max(1, Math.round(guest.takes / 1.7));
+  const now = Math.min(t, 0.99999) * dashes;
+  const part = clamp((now % 1) / 0.82);
+  const x = lerp(from, to, (Math.floor(now) + part) / dashes);
+  const steps = (Math.abs(x - from) * gait.duty) / 15 / guest.px;
+  const effort = clamp(Math.min(part, 1 - part) / 0.08);
+  const pose = { body: 2.5 * effort * Math.sign(to - from), lift: 1.5 * effort * Math.abs(wave(steps)) };
+  for (let i = 0; i < 8; i++)
+    [pose[`leg${i + 1}X`], pose[`leg${i + 1}Y`]] = footAt(steps + (i % 2) / 2 + (i > 3) / 4, gait, effort);
+  const up = 9 * effort + 4 * wave(steps / 2) * effort;
+  return { ...home, x, y: groundY(x) + 4, pose: { ...pose, claw1: up, claw2: -up } };
 }
 
 // One heave after the other, with both front flippers at once.
@@ -673,6 +693,59 @@ const ACTS = {
   ],
   heave: [1.5, (t) => heave(t)],
   gasp: [2.6, (t) => ({ head: 13 * hold(t, 0.25), headY: -2 * hold(t, 0.25), blink: bump(t, 0.35, 0.6) })],
+  snip: [
+    1.5,
+    (t) => {
+      const shut = 20 * Math.abs(wave(t * 2.5)) * hold(t, 0.1);
+      return { claw1: 8 * hold(t), claw2: -8 * hold(t), pinch1: -shut, pinch2: shut };
+    },
+  ],
+  beckon: [
+    2.4,
+    (t) => {
+      const up = hold(t, 0.15);
+      return {
+        claw2: (-14 + 15 * wave(t * 4)) * up,
+        pinch2: 12 * up,
+        body: -3 * up,
+        stalk1: 6 * up,
+        stalk2: 6 * up,
+      };
+    },
+  ],
+  // something from the grass with one claw, and into its mouth with it, and then the same with the other
+  nibble: [
+    5.4,
+    (t) => {
+      const [one, two] = [0, 0.48].map((late) => {
+        const [pick, eat] = [bump(t, late + 0.03, late + 0.2), hold((t - late - 0.19) / 0.3, 0.25)];
+        const busy = eat * (1 + 0.04 * wave(t * 24));
+        return {
+          turn: 142 * busy - 84 * pick,
+          in: -8 * busy,
+          down: 3 * busy,
+          shut: 12 * bump(t, late + 0.05, late + 0.45),
+        };
+      });
+      return {
+        ...{ claw1: one.turn, claw1X: one.in, claw1Y: one.down, pinch1: one.shut },
+        ...{ claw2: -two.turn, claw2X: -two.in, claw2Y: two.down, pinch2: -two.shut },
+      };
+    },
+  ],
+  duck: [
+    2.6,
+    (t) => {
+      const down = hold(t, 0.1);
+      return {
+        stalk1: -52 * down,
+        stalk2: 52 * down,
+        stalk1Y: 7 * down,
+        stalk2Y: 7 * down,
+        squash: 0.1 * down,
+      };
+    },
+  ],
   hide: [3.4, (t) => ({ shy: hold(t, 0.12), hornX: 21 * hold(t, 0.12) })],
 };
 
@@ -687,6 +760,12 @@ const HABITS = {
   toad: (time) => ({ puff: 0.05 + 0.05 * wave(time * 1.8) }),
   turtle: (time) => ({ head: 2.5 * wave(time / 5) }),
   snail: (time) => ({ horn: 7 * wave(time / 4.3) + 3 * wave(time / 1.9), squash: 0.03 * wave(time / 2.4) }),
+  crab: (time) => ({
+    stalk1: 7 * wave(time / 3.7),
+    stalk2: 7 * wave(time / 4.9),
+    claw1: 2 * wave(time / 2.9),
+    claw2: 2 * wave(time / 3.3),
+  }),
   owl: (time) => ({ squash: 0.01 * wave(time / 3) }),
 };
 
@@ -700,6 +779,7 @@ function cheer(guest, dt) {
   const up = Math.abs(Math.sin(Math.PI * guest.hops));
   const pose = { shown: ['awake'], lift: 22 * up, squash: 0.12 * (1 - up) ** 3 };
   if (who.moves == 'waddle') Object.assign(pose, { fin1: 50 * up, fin2: -50 * up });
+  if (who.moves == 'sidle') Object.assign(pose, { claw1: 20 * up, claw2: -20 * up });
   if (who.wings) Object.assign(pose, wingShape(guest.hops * 2, who.flight), { open: Math.min(1, up * 1.5) });
   return pose;
 }

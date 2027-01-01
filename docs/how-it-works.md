@@ -96,11 +96,11 @@ Tapping the sun changes the season on your screen, not theirs.
 
 ![A small cherry tree in bloom on a hill. A pigeon stands on the person’s head, a jay is landing on the sign next to a snail, and a swift flies past with a dotted line behind it. Next to a bowl of seeds, a bar-tailed godwit is thinking: “Alaska to Tasmania. Eleven days, no stops. How was your legroom?”](visitors.jpg)
 
-There are 24 animals to meet, and they all get about without burning any fuel. They sit around, and if you tap them they tell you what they think.
+There are 25 animals to meet, and they all get about without burning any fuel. Now and then a new one joins them, and the latest is the red crab. They sit around, and if you tap them they tell you what they think.
 
 - **They take their time.** The first one finds a new thicket in three minutes. The second takes about seven hours, the tenth a day and the last one two, so meeting everybody takes a month or two. The line under the title opens a list of who has been. The others are only an outline and a hint.
 - **You choose what to put out for them**: seeds, fruit, water or nothing. That decides who comes next, but not how soon. Flowers, the dark and how long you've been away matter too.
-- **They move like themselves.** Birds flap, glide, brake and fold their wings away, and the hummingbird's are a blur. The cat walks in on four legs, and the penguin does part of it on its belly. While they're here they blink, peck and preen, and now and then one goes off for a bit so that somebody else gets a turn. If your device asks for less motion, they just sit there.
+- **They move like themselves.** Birds flap, glide, brake and fold their wings away, and the hummingbird's are a blur. The cat walks in on four legs, the crab comes in sideways on eight, and the penguin does part of it on its belly. While they're here they blink, peck and preen, and now and then one goes off for a bit so that somebody else gets a turn. If your device asks for less motion, they just sit there.
 - **One tree is enough to meet them all.** More trees only means more of them at once, from two with a single tree to six with 25, or four on a phone. Some of them do have opinions about how many trees you have.
 - **They notice the weather.** When it's raining, snowing, hot or windy, one of them brings it up, and the others have a view on it too. The person with the can wonders whether the trees really need watering. It changes nothing else.
 - **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.

@@ -134,7 +134,7 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
       return diary;
     });
     const last = diary.at(-1);
-    assert.equal(last.been.length, 24);
+    assert.equal(last.been.length, 25);
     const days = Math.round(last.day - diary[0].day);
     assert.ok(days > 28 && days < 90, `it takes ${days} days`);
 
@@ -617,7 +617,7 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
     const guests = { cat: 1, tern: 3, pigeon: 2 };
     const page = await visit({ groves: [{ years: 0.1 }], guests: { ...guests, crow: 0 }, now: MORNING });
     await page.click('#guests');
-    assert.equal(await page.textContent('#met'), '4 of 24 so far, and not one litre of fuel.');
+    assert.equal(await page.textContent('#met'), '4 of 25 so far, and not one litre of fuel.');
     const rows = await page.$$eval('#been li', (rows) => rows.map((row) => row.innerText.split(/\s*\n\s*/)));
     assert.deepEqual(rows, [
       ['Crow', 'Never once straight', 'the long way', '0 kg'],
@@ -633,7 +633,7 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
     assert.deepEqual(hints, [
       ['Two who like seeds', 2],
       ['Somebody who likes fruit', 1],
-      ['Three who come for the water', 3],
+      ['Four who come for the water', 4],
       ['Three who come when there’s nothing out', 3],
       ['Two who like flowers, so water the trees', 2],
       ['Somebody who comes and goes', 1],
@@ -644,14 +644,14 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
     const strangers = await page.evaluate(() =>
       VISITORS.filter(({ kind }) => !thicket.book.guests[kind]).map(({ name }) => name),
     );
-    assert.equal(strangers.length, 20);
+    assert.equal(strangers.length, 21);
     for (const name of strangers) assert.ok(!card.includes(name), `${name} is still a surprise`);
     assert.match(card, /The visits are made up/);
 
     await page.keyboard.press('Escape');
     await everybody(page);
     await page.click('#guests');
-    assert.equal(await page.textContent('#met'), 'All 24 of them, and not one litre of fuel.');
+    assert.equal(await page.textContent('#met'), 'All 25 of them, and not one litre of fuel.');
     assert.equal(await page.$$eval('#to-come li', (rows) => rows.length), 0);
     assert.equal(await page.textContent('#menu-news'), '', 'no use trying something else');
     await page.done();

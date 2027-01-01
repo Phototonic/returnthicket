@@ -43,7 +43,7 @@ Then you get a thicket of your own, where your trees grow as fast as real ones d
 
 ## Meet the arrivals
 
-For the first few years there isn’t much to look at, so 24 animals drop in whenever they feel like it. They all get about without burning any fuel, and some of them will bring that up.
+For the first few years there isn’t much to look at, so 25 animals drop in whenever they feel like it. They all get about without burning any fuel, and some of them will bring that up.
 
 You can put out food for them, water your trees and give them names. Or don’t. Nothing dies if you forget.
 
