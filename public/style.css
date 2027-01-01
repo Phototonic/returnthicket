@@ -1797,6 +1797,60 @@ ul li button {
   text-underline-offset: 3px;
 }
 
+/* the title is right above it */
+@media (max-width: 999px) {
+  #sums section:first-child h3 {
+    display: none;
+  }
+}
+
+/* A wide page has room for the headings at the side, where they stay until you've read their part.
+   That way the card gets wider and the lines don't, or you'd lose your place in them. */
+@media (min-width: 1000px) {
+  #sums {
+    width: 940px;
+    font-size: 17px;
+  }
+
+  #sums header {
+    padding-inline: 56px 41px; /* the cross ends where the text does */
+  }
+
+  #sums > div {
+    padding: 0 56px 48px;
+  }
+
+  #sums section {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    column-gap: 60px;
+    align-items: baseline;
+    padding-top: 34px;
+  }
+
+  #sums :is(p, ol) {
+    grid-column: 2;
+  }
+
+  #sums h3 {
+    position: sticky;
+    top: 34px;
+    grid-area: 1 / 1 / span 9; /* beside everything else */
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  #sums ol {
+    margin: 0;
+  }
+
+  #sums .tiny {
+    font-size: 15px;
+  }
+}
+
 ol {
   display: grid;
   gap: 7px;

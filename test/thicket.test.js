@@ -511,6 +511,26 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
+  it('opens "How it works" at the part about your thicket', async () => {
+    for (const width of [390, 1280]) {
+      const page = await visit({ groves: [{ years: 1 }], width });
+      for (let i = 0; i < 2; i++) {
+        await page.click('#why');
+        const [heading, first] = await page.evaluate(() => {
+          const text = $('sums').lastElementChild;
+          const { top } = text.getBoundingClientRect();
+          return [...$('about-thicket').children].map((part) => part.getBoundingClientRect().top - top);
+        });
+        assert.equal(await page.textContent('#about-thicket h3'), 'Your thicket');
+        assert.ok(heading >= 0 && first < 60, `${heading} and ${first}`);
+        // it does that even if you've read on since
+        await page.$eval('#sums > div', (text) => (text.scrollTop += 300));
+        await page.keyboard.press('Escape');
+      }
+      await page.done();
+    }
+  });
+
   it('works in browsers from a few years ago', async () => {
     const page = await open({
       where: server.address,

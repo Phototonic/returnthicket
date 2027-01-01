@@ -835,6 +835,54 @@ describe('the page', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
+  it('explains itself on a wide card with the headings at the side, if there’s room for one', async () => {
+    const page = await open();
+    await page.click('#why');
+    const read = () =>
+      page.evaluate(() => {
+        const text = $('sums').lastElementChild;
+        const top = text.getBoundingClientRect().top;
+        return {
+          width: $('sums').offsetWidth,
+          parts: [...text.children].map((part) => {
+            const [heading, first] = [...part.children].map((one) => one.getBoundingClientRect());
+            text.scrollTop = 0;
+            text.scrollTop = part.getBoundingClientRect().top - top + 60; // one line into it
+            return {
+              beside:
+                heading.width > 0 && heading.right < first.left && Math.abs(heading.top - first.top) < 8,
+              above: heading.bottom <= first.top,
+              stays: Math.round(part.firstElementChild.getBoundingClientRect().top - top),
+            };
+          }),
+          // how many letters there are to a line in the long ones
+          letters: [...text.querySelectorAll('p')]
+            .filter((p) => p.textContent.length > 300)
+            .map((p) => p.textContent.length / (p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight))),
+        };
+      });
+    const wide = await read();
+    assert.ok(wide.width > 900);
+    assert.equal(wide.parts.length, 9);
+    assert.ok(wide.parts.every(({ beside }) => beside));
+    assert.deepEqual([...new Set(wide.parts.slice(0, -1).map(({ stays }) => stays))], [34]); // the last one can't
+    assert.ok(wide.letters.length > 9 && Math.max(...wide.letters) < 80, `${wide.letters}`);
+
+    // and it starts at the top again every time
+    await page.keyboard.press('Escape');
+    await page.click('#why');
+    assert.equal(await page.$eval('#sums > div', (text) => text.scrollTop), 0);
+
+    await page.setViewportSize({ width: 1000, height: 800 });
+    assert.deepEqual(await read(), wide, 'there’s just enough room');
+    await page.setViewportSize({ width: 999, height: 800 });
+    const narrow = await read();
+    assert.equal(narrow.width, 560);
+    assert.ok(!(await page.isVisible('text=Weighing a doodle')), 'the title is right above it');
+    assert.ok(narrow.parts.slice(1, -1).every(({ above, stays }) => above && stays < 0));
+    await page.done();
+  });
+
   it('links to its own code without getting in the way', async () => {
     const page = await open({ width: 320, height: 640 });
     await page.click('#why');
