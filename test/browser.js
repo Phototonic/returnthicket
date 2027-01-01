@@ -25,8 +25,9 @@ before(async () => {
     '--use-angle=swiftshader',
     '--enable-unsafe-swiftshader',
     '--ignore-gpu-blocklist',
-    // can't find any other website, so nothing the tests do ever ends up at a real one
+    // can't find any other website, or ask a proxy for it, so nothing the tests do ever ends up at a real one
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+    '--no-proxy-server',
   ];
   browser = await chromium.launch({ args });
 });
@@ -59,10 +60,10 @@ async function open({
       timezoneId: 'Europe/London',
       ...options,
     });
+    context.setDefaultTimeout(120000); // a slow or crowded computer can take its time
     await standInForTheShop(context);
   }
   const page = await context.newPage();
-  page.setDefaultTimeout(120000); // a slow or crowded computer can take its time
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (line) => {

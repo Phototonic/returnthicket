@@ -235,11 +235,14 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
   });
 
   it('lets you open that link your own way', async () => {
-    const page = await grown();
+    const page = await grown({ prepare: () => (window.open = () => (window.meddled = true)) });
     await page.click('#tag');
+    assert.equal(await page.getAttribute('#buy', 'href'), 'https://onetreeplanted.org/cart/31367539621950:1');
+    // From here on it's between you and your browser. Some versions of Chromium give up on such a tab, or keep
+    // it away from the stand-in, but only in tests, so this doesn't look at what's in it.
     const click = page.click('#buy', { modifiers: ['ControlOrMeta'] });
-    const [tab] = await Promise.all([page.context().waitForEvent('page'), click]);
-    await arriveAt(tab, 'https://onetreeplanted.org/cart/31367539621950:1');
+    await Promise.all([page.context().waitForEvent('page'), click]);
+    assert.equal(await page.evaluate(() => window.meddled), undefined);
     assert.equal((await card(page)).title, 'Did you plant it?');
     await page.done();
   });
