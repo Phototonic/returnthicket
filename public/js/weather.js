@@ -231,6 +231,18 @@ function inThisSeason(winter) {
   };
 }
 
+// What there is to say about it, for everybody in your thicket, or nothing. The snow that always falls in winter
+// isn't news.
+function smallTalk() {
+  const { now, seen } = weather;
+  const isWet = Math.max(now.rain, now.snow) > 0.15;
+  if (isWet && seen.snow > seen.rain) return 'snow';
+  if (now.storm > 0.5) return 'storm';
+  if (isWet) return 'rain';
+  if (seen.heat > 0.3) return 'heat';
+  return now.wind > 0.5 ? 'wind' : '';
+}
+
 /* ---------- drawing it ---------- */
 
 function drawClouds({ shared, colours }) {

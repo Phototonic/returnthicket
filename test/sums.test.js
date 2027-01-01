@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
 const site = (...file) => read('public', ...file);
-const files = ['zones', 'light', 'data', 'jets', 'cities', 'places', 'tree', 'hours'];
+const files = ['zones', 'light', 'data', 'jets', 'cities', 'places', 'tree', 'trains', 'rail', 'hours'];
 const code = files.map((name) => site('js', `${name}.js`)).join('\n');
 // as much of a browser as light.js needs
 const html = { documentElement: { classList: { add() {}, toggle() {} } } };
@@ -18,8 +18,8 @@ const page = new Function(
   'location',
   `${code}
   return { AIRPORTS, CITIES, CO2_PER_KG, CO2_PER_PERSON, CO2_WITHOUT_IMPORTS, COUNTRIES, DOODLES, LATE,
-    JET_SET, SEATS, SURVIVORS, almanac, bounds, distance, findCities, flightKg, girthPerYear, growShape,
-    isShared, leeway, lived, pace, plain, seasonAt, seeded, soaked, soakedUp, treesShort, trunkCm, wakesIn,
+    JET_SET, SEATS, SURVIVORS, TRAINS, almanac, bounds, distance, findCities, flightKg, girthPerYear, growShape,
+    isShared, leeway, lived, pace, plain, seasonAt, seeded, soaked, soakedUp, treesShort, trainBetween, trainTime, trunkCm, wakesIn,
     woodKg, workDone, yearsToSoak, yearsWorked };`,
 )(html, { hash: '' });
 
@@ -547,6 +547,45 @@ test('nothing anybody draws takes forever', () => {
   assert.equal(page.growShape([[[0, -9], [1, -8]]], flat), null, 'it’s under the ground'); // prettier-ignore
 });
 
+test('knows where a train goes, and what that’s worth', () => {
+  const { AIRPORTS, TRAINS, distance, flightKg, trainBetween, trainTime } = page;
+  const train = (from, to) => trainBetween(AIRPORTS.get(from), AIRPORTS.get(to));
+  // in minutes, from the timetables on the railways' own websites
+  for (const [from, to, minutes] of [
+    ['LHR', 'CDG', 137],
+    ['LHR', 'EDI', 250],
+    ['MAD', 'BCN', 165],
+    ['ZRH', 'MXP', 197],
+    ['JFK', 'BOS', 215],
+    ['SYD', 'BNE', 850],
+    ['HND', 'ITM', 141],
+  ]) {
+    near(train(from, to).minutes, minutes, 0.12 * minutes);
+    assert.deepEqual(train(to, from), train(from, to), 'it goes back as well');
+  }
+  assert.equal(train('LHR', 'JFK'), null, 'there’s some water in the way');
+  assert.equal(train('JFK', 'ORD'), null, 'it goes, but it hardly saves anything');
+  assert.ok(train('SYD', 'BNE').isFull && !train('LHR', 'CDG').isFull);
+
+  assert.ok(TRAINS.size > 2500);
+  for (const [both, { minutes, km }] of TRAINS) {
+    const [from, to] = both.split(' ').map((code) => AIRPORTS.get(code));
+    assert.ok(from && to && from != to, `${both} are both cities`);
+    assert.equal(both, `${from.code} ${to.code}`);
+    assert.ok(from.code < to.code, `${both} is in the order of the alphabet`);
+    const [far, speed] = [distance(from, to), km / (minutes / 60)];
+    assert.ok(far >= 99 && minutes <= 24 * 60, both);
+    assert.ok(speed > 20 && speed < 330, `${both} goes at ${speed} km/h`);
+    assert.ok(km > 0.7 * far && km < 4 * far, `${both} is ${km} km by train and ${far} by plane`);
+    const found = trainBetween(from, to);
+    if (found) assert.ok(found.kg > 0 && found.kg < 0.75 * flightKg(far), both);
+  }
+
+  const times = { 44: '45 minutes', 57: '55 minutes', 62: '1 hour', 85: '1½ hours', 124: '2 hours' };
+  Object.assign(times, { 338: '5½ hours', 634: '11 hours', 648: '11 hours', 1440: '24 hours' });
+  for (const [minutes, words] of Object.entries(times)) assert.equal(trainTime(+minutes), words);
+});
+
 test('every animal has a story, a source for it, and somewhere to be', () => {
   const { LIKES, MENU, VISITORS } = new Function(`${site('js', 'animals.js')}
     return { LIKES, MENU, VISITORS };`)();
@@ -558,7 +597,21 @@ test('every animal has a story, a source for it, and somewhere to be', () => {
   const thickets = [1, 2, 3, 9, 10, 24, 25, 40, 500].flatMap((trees) =>
     [0.3, 2, 5, 20].map((tall) => ({ trees, tall })),
   );
-  for (const { name, likes, sits, moves, says, nudge, how, far, source, wide, box, art } of VISITORS) {
+  for (const {
+    name,
+    likes,
+    sits,
+    moves,
+    says,
+    nudge,
+    weather,
+    how,
+    far,
+    source,
+    wide,
+    box,
+    art,
+  } of VISITORS) {
     assert.ok(LIKES[likes], `${name} likes ${likes}`);
     assert.ok(['head', 'sign', 'ground', 'sky', 'flowers', 'moon'].includes(sits), name);
     assert.ok(['fly', 'float', 'walk', 'hop', 'waddle', 'crawl'].includes(moves), name);
@@ -567,8 +620,14 @@ test('every animal has a story, a source for it, and somewhere to be', () => {
     assert.ok(wide > 0 && /^0 0 \d+ \d+$/.test(box) && art.includes('<path'), `${name} can be drawn`);
     assert.ok(!/<script|href|url\(/.test(art), name);
     // whatever they say fits in a bubble on a phone, and has no holes in it
-    const lines = [...says, ...thickets.map((thicket) => nudge?.(thicket)).filter(Boolean)];
+    const lines = [
+      ...says,
+      ...Object.values(weather),
+      ...thickets.map((thicket) => nudge?.(thicket)).filter(Boolean),
+    ];
     assert.ok(says.length == 2 || (says.length == 1 && nudge), `${name} has something else to say`);
+    for (const sky of Object.keys(weather))
+      assert.ok(['rain', 'storm', 'snow', 'heat', 'wind'].includes(sky), `${name} on ${sky}`);
     for (const line of lines.flatMap((text) => text.split('\n'))) {
       assert.ok(line.length > 3 && line.length <= 44, `${name}: ${line}`);
       assert.ok(!/undefined|NaN|false|'/.test(line), `${name}: ${line}`);

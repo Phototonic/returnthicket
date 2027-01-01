@@ -269,6 +269,67 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
+  it('bring up the weather, once', async () => {
+    const page = await visit({
+      groves: [{ years: 2, trees: 3 }],
+      guests: { pigeon: 0, cat: 1 },
+      now: MORNING,
+    });
+    const water = () => page.textContent('#water');
+    const turn = async (kind) => {
+      await page.evaluate((kind) => setWeather({ ...KINDS[kind] }), kind);
+      const said = [];
+      for (let i = 0; i < 30; i++) {
+        await step(page, 1);
+        const words = await page.evaluate(() => yard.talker && $('thought').innerText.trim());
+        if (words && words != said.at(-1)) said.push(words);
+      }
+      return said;
+    };
+    const theirs = (sky) =>
+      page.evaluate(
+        (sky) =>
+          VISITORS.filter(({ kind }) => ['pigeon', 'cat'].includes(kind)).map((who) => who.weather[sky]),
+        sky,
+      );
+    assert.deepEqual(await turn('clear'), [], 'there’s nothing to say about that');
+    assert.equal(await water(), 'Water them?');
+    for (const [sky, asks] of [
+      ['rain', 'Water them anyway?'],
+      ['heat', 'Phew. Water them?'],
+    ]) {
+      const said = await turn(sky);
+      assert.equal(said.length, 1, `only one of them, about the ${sky}: ${said}`);
+      const lines = await theirs(sky);
+      assert.ok(lines.includes(said[0]), said[0]);
+      assert.equal(await water(), asks);
+      // the other one does as well, if you ask, and then they have other things to say
+      const all = await page.evaluate(() =>
+        yard.here.map((guest) => [remark(guest).text, remark(guest).text]),
+      );
+      const rest = all.flat().filter((text) => lines.includes(text));
+      assert.equal(rest.length, 1);
+      assert.notEqual(rest[0], said[0]);
+      await turn('clear');
+    }
+    assert.deepEqual(await turn('rain'), [], 'they’ve said so');
+    // in winter it all comes down as snow, with or without the thunder
+    await page.evaluate(() => {
+      goToSeason(3, true);
+      setWeather(KINDS.storm);
+    });
+    await step(page, 12);
+    assert.equal(await page.evaluate(() => smallTalk()), 'snow');
+    await page.evaluate(() => {
+      goToSeason(1, true);
+      setWeather(KINDS.rain);
+    });
+    await step(page, 12);
+    await page.click('#water');
+    await say(page, 'Watered, in the rain. Thorough. Here’s a flower.');
+    await page.done();
+  });
+
   it('come for the flowers once there are any', async () => {
     const guests = Object.fromEntries(fans('seeds', 'anything').map((kind, i) => [kind, i + 1]));
     const page = await visit({ groves: [{ years: 0.1 }], guests, now: MORNING });
@@ -779,7 +840,7 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
         };
 
         // every one of them on its own, with everything it says
-        for (const { kind, likes, sits, says } of VISITORS) {
+        for (const { kind, likes, sits, weather } of VISITORS) {
           meet([kind], likes == 'dark');
           const [guest] = yard.here;
           if (!guest) {
@@ -797,8 +858,9 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
                 found.add(`the ${kind} wanders off: ${[left, top, right, bottom].map(Math.round)}`);
             }
           guest.remarks = 0;
-          for (let i = 0; i < 3; i++) {
-            think(guest);
+          const more = Object.values(weather).map((text) => ({ text }));
+          for (const line of [null, null, null, ...more]) {
+            think(guest, line);
             wait(0.6);
             const bubble = box($('thought'));
             const said = $('thought').innerText;

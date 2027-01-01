@@ -76,7 +76,7 @@ async function askServer(what, details) {
 const SHED = 'return-thicket-trees';
 let shed = {}; // stays empty in browsers that don't allow saving, until something is planted
 
-function askBrowser(what, { email, id, ...details }) {
+function askBrowser(what, { email, id, paid, ...details }) {
   try {
     shed = JSON.parse(localStorage.getItem(SHED)) ?? shed;
   } catch {
@@ -150,7 +150,8 @@ function send(what, details) {
 const store = {
   open: (email) => send('open', { email }),
   // drawing: { strokes, floor }, where floor is how high the ground was under the tree
-  plant: (email, id, drawing, trees) => send('plant', { email, id, drawing, trees }),
+  // paid: how many trees the charity's checkout says are paid for
+  plant: (email, id, drawing, trees, paid = 0) => send('plant', { email, id, drawing, trees, paid }),
   // kind: fly, drive or live. Not which flight it was, only what it weighed
   owe: (email, id, kind, kg) => send('owe', { email, id, kind, kg }),
   // change: { name }, { water: '2027-01-31' }, or { remove: true or false }, which works for the tab too

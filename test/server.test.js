@@ -93,6 +93,21 @@ test('doesn’t plant twice when something is sent twice', async () => {
   assert.equal((await ask('open', stranger)).groves.length, 0);
 });
 
+test('counts the trees that the charity says are paid for', async () => {
+  const { plant, rows } = start();
+  const id = randomUUID();
+  const paid = () => rows('groves').map(({ paid }) => paid);
+  const { groves } = await plant({ id });
+  assert.deepEqual(paid(), [0], 'somebody’s word doesn’t count');
+  assert.deepEqual((await plant({ id, paid: 5 })).groves, groves, 'nobody gets to see it');
+  assert.deepEqual(paid(), [5]);
+  await plant({ id });
+  await plant({ id, paid: 2 });
+  assert.deepEqual(paid(), [5], 'what’s paid for stays paid for');
+  await plant({ paid: 3 });
+  assert.deepEqual(paid().sort(), [3, 5]);
+});
+
 test('only listens to its own page', async () => {
   const { send, rows } = start();
   const from = async (Origin) => {
@@ -283,6 +298,9 @@ test('turns down nonsense', async () => {
     plant({ trees: 1.5 }),
     plant({ trees: 501 }),
     plant({ trees: '5' }),
+    plant({ paid: -1 }),
+    plant({ paid: 501 }),
+    plant({ paid: true }),
     plant({ drawing: undefined }),
     plant({ drawing: { strokes: [], floor: 0 } }),
     plant({ drawing: { strokes: 'a tree', floor: 0 } }),

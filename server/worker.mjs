@@ -144,19 +144,20 @@ const actions = {
 
   // The page makes up the ids. The same one again is somebody trying again, maybe with another number, so a
   // shaky connection can't plant everything twice.
-  async plant(db, owner, { id, drawing, trees }) {
-    check(isId(id) && isWhole(trees, MOST_TREES));
+  // "paid" is how many of them the charity's checkout says are paid for.
+  async plant(db, owner, { id, drawing, trees, paid = 0 }) {
+    check(isId(id) && isWhole(trees, MOST_TREES) && (paid === 0 || isWhole(paid, MOST_TREES)));
     const { strokes, floor } = drawing ?? {};
     check(Array.isArray(strokes) && strokes.length && strokes.every(isLine) && isNear(floor));
     const text = JSON.stringify({ strokes, floor });
     check(text.length <= LONGEST_DRAWING, 'That drawing is too much to keep. Try one with fewer lines.');
     await db
       .prepare(
-        `INSERT INTO groves (id, owner, drawing, trees, planted) SELECT ?1, ?2, ?3, ?4, ?5
+        `INSERT INTO groves (id, owner, drawing, trees, planted, paid) SELECT ?1, ?2, ?3, ?4, ?5, ?6
         WHERE ${room('groves', MOST_GROVES)} ON CONFLICT DO UPDATE
-        SET trees = ?4, removed = NULL WHERE owner = ?2`,
+        SET trees = ?4, paid = max(paid, ?6), removed = NULL WHERE owner = ?2`,
       )
-      .bind(id, owner, text, trees, Date.now())
+      .bind(id, owner, text, trees, Date.now(), paid)
       .run();
   },
 

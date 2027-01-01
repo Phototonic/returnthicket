@@ -10,6 +10,8 @@
 | The hours trees keep | [Harvard Forest HF004](https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004) (CC0) | [`hours.js`](../public/js/hours.js) |
 | How much they breathe out again | [Collalti and Prentice 2019](https://doi.org/10.1093/treephys/tpz034) | [`hours.js`](../public/js/hours.js) |
 | Flying, and what each seat counts for, 2026 | [UK government](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026) | [`tree.js`](../public/js/tree.js) |
+| Taking a train, 2026 | The same file. For America the [US government's list for 2025](https://www.epa.gov/climateleadership/ghg-emission-factors-hub), and for Australia [the state of New South Wales](https://www.transport.nsw.gov.au/system/files/media/documents/2023/20231219_MR_AITCHISON_Regional%20rail%20travel%20on%20NSW%20TrainLink%20just%20the%20ticket.pdf) | [`rail.js`](../public/js/rail.js) |
+| Which trains there are, and how long they take | [See below](#trains) | [`trains.js`](../public/js/trains.js) |
 | Driving an average British car, 2026 | The same file | [`app.js`](../public/js/app.js) |
 | CO₂ per person, 2024 | [Our World in Data](https://ourworldindata.org/datasets/emissions/owid-co2), from the Global Carbon Budget 2026 (CC BY 4.0) | [`data.js`](../public/js/data.js) |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | [`cities.js`](../public/js/cities.js) |
@@ -51,8 +53,18 @@ On paper these jets belong to companies with names like Falcon Landing, which sh
 - **What people say about it goes on their card too.** [Gates](https://www.cnbc.com/2023/02/07/private-jet-use-and-climate-campaigning-not-hypocritical-bill-gates-.html), [Bezos](https://www.cnbc.com/amp/2021/11/05/why-bill-gates-and-jeff-bezos-buy-carbon-offsets-how-they-work.html) and [Swift](https://kleinmanenergy.upenn.edu/news-insights/carbon-offsets-taylors-version/) have said they offset theirs. For the others I found nothing either way.
 - **The bill uses US$25 a tonne**, in between two 2026 prices for well-rated tree-planting credits: [US$28.55](https://www.sylvera.com/blog/q2-2026-carbon-data-snapshot) for the first half and [US$23.47](https://www.kyroq.com/insights/carbon-credit-prices-2026/) for the third quarter. Machines cost [about US$1,000 a tonne](https://www.insurancejournal.com/news/international/2025/05/22/824741.htm).
 
+## Trains
+
+These are the timetables in [`trains.js`](../public/js/trains.js). Most come by way of the [Mobility Database](https://mobilitydatabase.org/), and [`tools/trains.js`](../tools/trains.js) has the number of each.
+
+- **Europe:** Austria (ÖBB, from 2024), Britain (National Rail, turned into a handier format by [Planar Network](https://github.com/planarnetwork/dtd2mysql)), Denmark (Rejseplanen), Finland (Fintraffic), France (SNCF, from 2025), Germany ([gtfs.de](https://gtfs.de/)), Ireland (Irish Rail), Italy (Trenitalia and Italo, both by way of Clément Desouche, [one](https://github.com/deryclem/trenitalia-gtfs) and [two](https://github.com/deryclem/italo-gtfs), CC BY 4.0), Lithuania (LTG Link), the Netherlands (OVapi), Norway (Entur), Poland (PKP PLK), Portugal (CP), Slovakia (ZSSK), Spain (Renfe), Sweden (Trafiklab), Switzerland ([opentransportdata.swiss](https://opentransportdata.swiss/)) and the night trains of European Sleeper
+- **Elsewhere:** Australia (Transport for NSW), Canada (VIA Rail), Taiwan ([TDX](https://tdx.transportdata.tw/)) and the United States (Amtrak and Brightline)
+- **Everywhere else**, and wherever those have a gap: the [World Train Map](https://worldtrainmap.com/dataset/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Its times are rounded. Where it has the same train as a timetable, more than half are within 10% and five in six within 25%.
+
+Only the time and the distance of the quickest train between two cities are in there, not the timetables themselves. China, India and Morocco have timetables out there as well, but without a licence that fits, so they only have what's on that last list.
+
 ## Whose is what
 
 The code is under the [MIT licence](../LICENSE), so do what you like with it, as long as that licence stays with it.
 
-What comes from somebody else keeps the licence it came with. That's the two typefaces, and the data in `cities.js`, `data.js`, `jets.js` and `zones.js`. Most of that data is CC BY 4.0, so if you use it, say where it's from, the way the table at the top does.
+What comes from somebody else keeps the licence it came with. That's the two typefaces, and the data in `cities.js`, `data.js`, `jets.js`, `trains.js` and `zones.js`. Most of that data is CC BY 4.0, so if you use it, say where it's from, the way the table at the top does.

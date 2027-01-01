@@ -91,6 +91,8 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/js/cities.js` | Every city with an airport. `tools/cities.js` makes this one, so don't edit it by hand |
 | `public/js/places.js` | Reading that list, and searching it |
 | `public/js/tree.js` | The sums, and growing a tree from a doodle |
+| `public/js/trains.js` | Which cities have a direct train between them. `tools/trains.js` makes this one, so don't edit it by hand |
+| `public/js/rail.js` | Reading that list, and what a train puts out |
 | `public/js/hours.js` | The hours and the seasons real trees keep |
 | `public/js/animals.js` | The animals: what they look like, what they say, and where their story is from |
 | `public/js/moves.js` | How they move: wings, legs, and what they get up to while they sit there |
@@ -112,6 +114,7 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `server/migrations/` | The tables in its database |
 | `cloudflare.config.ts`, `vite.config.mjs` | How Cloudflare should run it |
 | `tools/cities.js` | Makes `public/js/cities.js`. How to run it is at the top of the file |
+| `tools/trains.js` | Makes `public/js/trains.js` out of the railways' timetables. How to run it is at the top of the file |
 | `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
 | `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
 | `tools/zones.js` | Makes `public/js/zones.js`. How to run it is at the top of the file |

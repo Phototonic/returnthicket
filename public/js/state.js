@@ -65,6 +65,7 @@ const weather = {
   // how much there is of everything right now, from 0 to 1, and how much there's going to be
   now: { cloud: 0, fog: 0, rain: 0, snow: 0, storm: 0, wind: 0, heat: 0 },
   next: { cloud: 0, fog: 0, rain: 0, snow: 0, storm: 0, wind: 0, heat: 0 },
+  seen: { rain: 0, snow: 0, heat: 0 }, // what the season on the screen has made of it
   from: 'nobody', // who says so: a real "report", the "address" of the page, or "nobody" if it's made up
   due: Infinity, // when to ask what it's really like
   left: Infinity, // seconds until something else gets made up
@@ -139,6 +140,8 @@ const yard = {
   wait: 0, // seconds until it looks whether somebody new can come
   stir: 0, // seconds until one of them goes off for a bit
   news: null, // something for one of them to say about what you've just done. See gossip() in visitors.js
+  air: 0, // seconds until one of them may bring up the weather
+  aired: new Set(), // and what they've said already: 'rain' if anybody did, and 'cat rain'
   hurt: false, // whether they've asked about a one-way flight yet
 
   // what one of them thinks

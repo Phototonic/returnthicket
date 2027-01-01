@@ -13,6 +13,7 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
 // moves:  how they get there: fly, walk, hop, waddle, crawl or float
 // says:   the first thing they say, and what they say if you tap them again
 // nudge:  what they say instead of the second one while there aren't enough trees for them
+// weather: what they make of rain, snow, heat and wind, and of a storm if that's not just more rain
 // how, far, source: for the list. far is what it says where an airline would put the miles
 // wide:   how wide the drawing is in centimetres, next to a person of 172. The small ones are bigger
 //         than in real life, or nobody would see them
@@ -59,6 +60,11 @@ const VISITORS = [
     moves: 'fly',
     says: ['Could have flown.\nTook the Tube.', 'Nice tree.\nI prefer the hair.'],
     nudge: ({ tall }) => tall < 2.5 && 'I’d sit in the tree.\nHave you seen the tree?',
+    weather: {
+      rain: 'Lovely weather\nfor the Tube.',
+      snow: 'Your head’s the only bit\nthat isn’t white.',
+      heat: 'Is it me,\nor is your hair warm?',
+    },
     how: 'Took the Tube',
     far: '5 stops',
     source: 'https://www.sciencedaily.com/releases/2013/01/130108122724.htm',
@@ -108,6 +114,10 @@ const VISITORS = [
     moves: 'fly',
     says: ['I can bury 5,000 acorns a year.\nThe ones I leave are called oaks.'],
     nudge: ({ trees }) => `And you’ve planted ${inWords(trees)}?\nWell. It’s a start.`,
+    weather: {
+      wind: 'That’s three acorns down.\nSaves me picking them.',
+      snow: 'I left some acorns\nsomewhere under this.',
+    },
     how: 'Plants more than you',
     far: '5,000 acorns',
     source:
@@ -169,6 +179,10 @@ const VISITORS = [
     sits: 'ground',
     moves: 'fly',
     says: ['Came over the Himalayas.\nFlapping, not seated.', 'Seven kilometres up\nand no drinks trolley.'],
+    weather: {
+      rain: 'Runs right off my back.\nYours doesn’t do that?',
+      heat: 'It was nice and cool\nover the Himalayas.',
+    },
     how: 'Over the Himalayas',
     far: '7,290 m up',
     source: 'https://news-archive.exeter.ac.uk/2015/january/title_430059_en.html',
@@ -224,6 +238,10 @@ const VISITORS = [
     nudge: ({ trees }) =>
       trees < 40 &&
       `There are forty of us outside.\nYou’ve got ${inWords(trees)} ${trees == 1 ? 'tree' : 'trees'}.`,
+    weather: {
+      snow: 'Finally.\nFrozen berries.',
+      rain: 'Forty of us and one tree.\nBudge up.',
+    },
     how: 'Here for the berries',
     far: '1 car park',
     source: 'https://www.rspb.org.uk/birds-and-wildlife/waxwing',
@@ -280,6 +298,10 @@ const VISITORS = [
       if (trees == 1) return 'One tree isn’t a thicket.\nIt’s a stick with ambition.';
       if (trees < 10) return `${capital(inWords(trees))} trees isn’t a thicket.\nIt’s a queue.`;
       return trees < 25 && 'I’d call that a hedge.\nA good one, mind.';
+    },
+    weather: {
+      wind: 'In this wind,\nnobody flies as the crow flies.',
+      rain: 'It’s raining.\nI’m told that’s my fault.',
     },
     how: 'Never once straight',
     far: 'the long way',
@@ -341,6 +363,9 @@ const VISITORS = [
       'Alaska to Tasmania. Eleven days, no stops.\nHow was your legroom?',
       'It was my first big trip.\nI may have missed New Zealand.',
     ],
+    weather: {
+      wind: 'We wait for a good tailwind.\nYou wait for a gate.',
+    },
     how: 'Alaska, no stops',
     far: '13,560 km',
     source:
@@ -390,6 +415,9 @@ const VISITORS = [
       'Antarctica and back, every year.\nNobody’s offered me points.',
       'I get two summers a year.\nYou get hand luggage.',
     ],
+    weather: {
+      snow: 'I go to Antarctica for this.\nYou get it at home.',
+    },
     how: 'Antarctica and back',
     far: '96,000 km',
     source: 'https://www.ncl.ac.uk/press/articles/archive/2016/06/arctic-terns/',
@@ -429,6 +457,9 @@ const VISITORS = [
     says: ['I don’t do babies.\nI do Cape Town.', 'My nest can weigh a tonne.\nThis lot might just hold it.'],
     nudge: ({ trees, tall }) =>
       (trees < 10 || tall < 4) && 'My nest can weigh a tonne.\nI’d plant a few more, if I were you.',
+    weather: {
+      rain: 'And this is why\nI winter in Cape Town.',
+    },
     how: 'Winters in Cape Town',
     far: '13,000 km',
     source: 'https://www.croatiaweek.com/croatian-love-story-klepetan-returns-to-malena-again/',
@@ -490,6 +521,10 @@ const VISITORS = [
       'Swam 20,000 km.\nThe hill was the hard part.',
       'It took me 647 days.\nTell me about your delay again.',
     ],
+    weather: {
+      rain: 'At last.\nSomebody’s put the sea on.',
+      heat: 'Nice beach.\nWhere have you put the sea?',
+    },
     how: 'Indonesia to Oregon',
     far: '20,558 km',
     source: 'https://www.guinnessworldrecords.com/world-records/34159-longest-reptile-migration',
@@ -513,6 +548,10 @@ const VISITORS = [
     sits: 'sign',
     moves: 'crawl',
     says: ['Set off on Tuesday.\nDon’t ask which one.', 'A metre an hour.\nAnd I was flooring it.'],
+    weather: {
+      rain: 'Perfect conditions.\nI could be at the gate by Friday.',
+      heat: 'I’m sealing myself in.\nKnock when it rains.',
+    },
     how: 'Left on Tuesday',
     far: '25 m a day',
     source: 'https://news-archive.exeter.ac.uk/2013/august/title_315519_en.html',
@@ -535,6 +574,10 @@ const VISITORS = [
     moves: 'float',
     says: ['Came by balloon.\nMade it myself.', 'We landed on Darwin’s ship once.\nNobody had a ticket.'],
     nudge: ({ trees }) => trees == 1 && 'I’d spin you a web.\nIt needs a second tree.',
+    weather: {
+      wind: 'Perfect wind.\nWe’re boarding now.',
+      rain: 'All balloons are grounded.\nNobody’s offered me a voucher.',
+    },
     how: 'By home-made balloon',
     far: '1,600 km',
     source: 'https://en.wikipedia.org/wiki/Ballooning_(spider)',
@@ -554,6 +597,10 @@ const VISITORS = [
     sits: 'ground',
     moves: 'fly',
     says: ['I was told there’d be bins.', 'My wetlands dried up.\nSo I went into catering.'],
+    weather: {
+      rain: 'Puddles.\nIt’s like the old days.',
+      heat: 'The bins are coming along\nnicely in this.',
+    },
     how: 'Here for the bins',
     far: '30 km',
     source: 'https://australianmuseum.net.au/blogpost/Carb-loading-Ibis-are-long-term-stayers',
@@ -616,6 +663,10 @@ const VISITORS = [
       'Canada to Mexico on flower juice.\nI weigh half a gram.',
       'Four thousand kilometres,\nand I’m basically a napkin.',
     ],
+    weather: {
+      rain: 'I don’t do rain.\nI’m basically a napkin.',
+      wind: 'Could you hold on to me?\nHalf a gram, remember.',
+    },
     how: 'Canada to Mexico',
     far: '4,000 km',
     source: 'https://entnemdept.ufl.edu/walker/ufbir/chapters/chapter_35.shtml',
@@ -669,6 +720,9 @@ const VISITORS = [
       'Eight hundred kilometres over the sea.\nOn sugar water.',
       'Three grams.\nWhat did your suitcase weigh?',
     ],
+    weather: {
+      rain: 'I just shake it off.\nIn mid-air. You should try it.',
+    },
     how: 'Over the sea, no stops',
     far: '800 km',
     source: 'https://home.nps.gov/articles/netn-species-spotlight-ruby-throated-hummingbird.htm',
@@ -707,6 +761,10 @@ const VISITORS = [
     sits: 'sky',
     moves: 'fly',
     says: ['Ten months without landing.\nNo jet. No relation.', 'I eat up here as well.\nNo tray table.'],
+    weather: {
+      storm: 'We fly round these.\nYou sit on the runway.',
+      rain: 'No window seat.\nIt’s all window.',
+    },
     how: 'No relation',
     far: '10 months',
     source: 'https://www.lunduniversity.lu.se/article/watch-bird-can-stay-ten-months-air-without-landing',
@@ -749,6 +807,11 @@ const VISITORS = [
       const all = trees == 2 ? 'both' : `all ${inWords(trees)}`;
       return trees < 25 && `I’ve claimed ${all} trees.\nGet more. I’ll claim those too.`;
     },
+    weather: {
+      rain: 'It’s raining.\nDo something about it.',
+      snow: 'There’s something wrong\nwith the floor.',
+      heat: 'It’s too hot to own things.\nYou can have it back.',
+    },
     how: 'Lives next door',
     far: '1 fence',
     wide: 40,
@@ -784,6 +847,9 @@ const VISITORS = [
     moves: 'fly',
     says: ['You didn’t hear me come in.\nThat’s the idea.', 'Good branches, these.\nI’ve told nobody.'],
     nudge: ({ tall }) => tall < 3 && 'I’d like a branch, please.\nOne that holds an owl.',
+    weather: {
+      rain: 'Silent, yes.\nWaterproof, no.',
+    },
     how: 'Didn’t make a sound',
     far: 'shh',
     source: 'https://www.audubon.org/magazine/silent-flight-of-owls-explained',
@@ -835,6 +901,9 @@ const VISITORS = [
       'Russia to the Alps.\nUnder ten grams, so I pack light.',
       '63 days, mostly at night.\nYes, the red-eye.',
     ],
+    weather: {
+      rain: 'Nobody’s flying tonight.\nAnd by nobody I mean dinner.',
+    },
     how: 'Russia to the Alps',
     far: '2,486 km',
     source: 'https://phys.org/news/2022-04-nathusius-pipistrelle-migration-km-flight.html',
@@ -872,6 +941,10 @@ const VISITORS = [
       'Walked, until somebody carried me\nover the road in a bucket.',
       '156,227 of us went by bucket in 2025.\nIt’s nearly an airline.',
     ],
+    weather: {
+      rain: 'Best night of the year.\nGet the bucket.',
+      heat: 'Call me\nwhen it’s horrible again.',
+    },
     how: 'Carried over the road',
     far: '1 bucket',
     source: 'https://www.discoverwildlife.com/animal-facts/amphibians/toad-patrol',
@@ -898,6 +971,10 @@ const VISITORS = [
       'Plenty of leaves here.\nWake me in April.',
     ],
     nudge: ({ trees }) => trees < 10 && 'I need leaves to sleep under.\nIs that all of them?',
+    weather: {
+      rain: 'Worms!\nSorry. Where were we?',
+      snow: 'I’m meant to be asleep.\nYou haven’t seen me.',
+    },
     how: 'On foot, all night',
     far: '4 km',
     source: 'https://www.auckland.ac.nz/en/news/2026/12/04/dianne-brunton-hedgehog-distance-record.html',
@@ -925,6 +1002,9 @@ const VISITORS = [
       'A thousand kilometres, by the stars.\nYou need a phone to find the car.',
       'I was heading for the mountains.\nSomebody left a light on.',
     ],
+    weather: {
+      rain: 'I can’t see the stars.\nI live here now, I think.',
+    },
     how: 'By the stars',
     far: '1,000 km',
     source:
@@ -975,6 +1055,9 @@ const VISITORS = [
     ],
     nudge: ({ trees }) =>
       trees < 5 && 'I leave my eggs with the neighbours.\nYou’ll need more trees for those.',
+    weather: {
+      rain: 'You call this rain?\nI winter in the Congo.',
+    },
     how: 'Winters in the Congo',
     far: '8,000 km',
     source: 'https://bto.org/press-releases/worcestershire-cuckoos-are-go',
@@ -1030,6 +1113,10 @@ const VISITORS = [
       'Walked from Norway to Canada.\nThere’s no excuse.',
       'The sea was frozen, so I walked.\nIt’s getting harder to book.',
     ],
+    weather: {
+      snow: 'Oh good.\nI was starting to stand out.',
+      heat: 'I’m dressed for Canada.\nNobody said.',
+    },
     how: 'Norway to Canada',
     far: '3,506 km',
     source:
@@ -1061,6 +1148,11 @@ const VISITORS = [
     sits: 'ground',
     moves: 'waddle',
     says: ['Can’t fly.\nCame anyway.', 'Got a lift on some ice.\nLovely, while it lasted.'],
+    weather: {
+      rain: 'Nearly.\nNow make it colder.',
+      snow: 'Finally.\nSomebody’s tidied up.',
+      heat: 'I was told\nthere’d be ice.',
+    },
     how: 'Partly by ice',
     far: '17,600 km',
     source: 'https://antarcticsun.usap.gov/science/2230',

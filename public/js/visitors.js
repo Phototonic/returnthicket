@@ -658,6 +658,9 @@ function tickVisitors(dt) {
       const next = nextOne();
       if (next) bringIn(next);
       yard.wait = next ? 12 + 8 * Math.random() : 1;
+    } else if ((yard.air -= dt) <= 0) {
+      yard.air = 2;
+      airTheWeather();
     }
     goForTurns(dt);
   }
@@ -741,10 +744,35 @@ function gossip(what) {
   }
 }
 
+// They all have something to say about the weather, but only once.
+function onTheWeather(guest) {
+  const sky = smallTalk();
+  const { kind, weather: lines } = guest.who;
+  const about = sky == 'storm' && !lines.storm ? 'rain' : sky;
+  if (!lines[about] || yard.aired.has(`${kind} ${about}`)) return null;
+  yard.aired.add(`${kind} ${about}`);
+  return { text: lines[about] };
+}
+
+// When it has just started, one of them brings it up.
+function airTheWeather() {
+  const sky = smallTalk();
+  if (!sky || yard.aired.has(sky)) return;
+  for (const guest of shuffled(yard.here, `${sky} ${yard.slot}`)) {
+    const words = guest.trip >= 1 && !guest.leaving && !guest.isNew && onTheWeather(guest);
+    if (!words) continue;
+    yard.aired.add(sky);
+    think(guest, words);
+    return;
+  }
+}
+
 // They say one thing when they turn up and another if you tap them after that, or if they've been before.
 // If the trees aren't up to it yet, the second one is about those.
 function remark(guest) {
   const { says, nudge } = guest.who;
+  const fresh = guest.remarks && onTheWeather(guest);
+  if (fresh) return fresh;
   const turn = guest.remarks++ % 3;
   if (turn == 0) return { text: says[0] };
   if (turn == 2) {
@@ -836,7 +864,8 @@ addEventListener('keydown', (e) => {
 function openYard() {
   closeYard();
   countDays();
-  Object.assign(yard, { wait: 5 + 7 * Math.random(), stir: 25 + 25 * Math.random() });
+  Object.assign(yard, { wait: 5 + 7 * Math.random(), stir: 25 + 25 * Math.random(), air: 15 });
+  yard.aired.clear();
 }
 
 const daysAway = () => {

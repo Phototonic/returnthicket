@@ -12,9 +12,10 @@ const STANDARD = '2026-08-25'; // its version
 // https://onetreeplanted.org/products/one-dollar.json.
 const ONE_TREE = '31367539621950';
 
-// Goes straight to the checkout with that many of them. Adding ?storefront=true would stop at the basket
-// first, but its shop swaps that page for its homepage.
-const plantLink = (count) => `https://onetreeplanted.org/cart/${ONE_TREE}:${count}`;
+// Goes straight to the checkout with that many of them. Adding &storefront=true would stop at the basket
+// first, but its shop swaps that page for its homepage. "ref" tells the charity which site the order came from,
+// and nothing about who it's from: https://shopify.dev/docs/apps/build/checkout/create-cart-permalinks
+const plantLink = (count) => `https://onetreeplanted.org/cart/${ONE_TREE}:${count}?ref=returnthicket`;
 
 // Where it may speak from: the shop, which has two addresses, and Shopify's own pages, because that's where
 // people pay with Shop Pay.
@@ -35,7 +36,7 @@ function openCheckout(count, hear) {
   // on the right, so that the card stays in view. Phones make it a tab, whatever this says
   const place = { width, height, left: screenX + outerWidth - width - 16, top: screenY + 60 };
   const how = Object.entries(place).map(([what, pixels]) => `${what}=${Math.round(pixels)}`);
-  const link = `${plantLink(count)}?ec_version=${STANDARD}`; // that's what gets it to talk
+  const link = `${plantLink(count)}&ec_version=${STANDARD}`; // that's what gets it to talk
   const opened = window.open(link, 'checkout', `popup,${how}`);
   if (!opened) return false;
   opened.focus(); // it can be one from before that's behind everything else

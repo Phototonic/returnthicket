@@ -670,6 +670,7 @@ function moment() {
   const { width, height, dpr, ground, dip, sun, title } = view;
   const season = palette(state.season, state.dark);
   const outside = inThisSeason(season.snow[0]);
+  weather.seen = outside;
   const colours = underThisSky(season, outside);
   const shared = {
     ...breeze(),

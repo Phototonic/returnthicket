@@ -36,8 +36,8 @@ function debt() {
 }
 
 // Years until it's all paid off. If the trees fall short they're replaced by new ones, over and over.
-function payday() {
-  const share = (howMany() * state.tree.kg) / debt().kg;
+function payday(kg = debt().kg) {
+  const share = (howMany() * state.tree.kg) / kg;
   return state.tree.years * (share < 1 ? 1 / share : share ** (-1 / LATE));
 }
 
@@ -104,6 +104,15 @@ const TREATS = {
   first: 'of free caviar',
 };
 
+// What it would be like by train, if there's one that goes the whole way.
+function byTrain() {
+  const train = state.what == 'fly' && trainBetween(state.from, state.to);
+  if (!train) return '';
+  const done = Math.floor(today() + payday((state.oneWay ? 1 : 2) * train.kg));
+  const takes = `${trainTime(train.minutes)}${state.oneWay ? '' : ' each way'}`;
+  return `${train.isFull ? 'Full train' : 'By train'}: ${takes}, done by ${done}.`;
+}
+
 // The answer, as a headline and what goes under it.
 function verdict() {
   const { tree, what } = state;
@@ -128,12 +137,12 @@ function verdict() {
     const about = `${plural(Math.max(1, Math.round(years)), 'year')}, give or take ${orSo}.`;
     if (count > 1) {
       const land = landArea((count * tree.crown * tree.crown * Math.PI) / 4);
-      return [big, `${digits(count)} trees. ${about}\n${land} of land.`];
+      return [big, `${digits(count)} trees. ${about}\n${byTrain() || `${land} of land.`}`];
     }
     let prize = 'one person’s year';
     if (what == 'fly') prize = `${plural(Math.round(owed.hours), 'hour')} ${TREATS[state.seat]}`;
     if (what == 'drive') prize = '10,000 km in a car';
-    return [big, `One tree. ${about}\nAll for ${prize}.`];
+    return [big, `One tree. ${about}\n${byTrain() || `All for ${prize}.`}`];
   }
 
   const percent = share * 100;

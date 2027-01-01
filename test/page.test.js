@@ -278,6 +278,28 @@ describe('the page', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
+  it('says what the train would do, if there is one', async () => {
+    const page = await open();
+    await step(page, 9);
+    const line = (from, to, more = {}) =>
+      page.evaluate(
+        ([from, to, more]) => {
+          Object.assign(state, { from: AIRPORTS.get(from), to: AIRPORTS.get(to), oneWay: false, ...more });
+          const [big, sub] = verdict();
+          const second = sub.split('\n')[1];
+          return { second, sooner: big.match(/\d+$/)[0] - (second.match(/done by (\d+)\.$/)?.[1] ?? NaN) };
+        },
+        [from, to, more],
+      );
+    const there = await line('LHR', 'EDI');
+    assert.match(there.second, /^By train: 4 hours each way, done by 20\d\d\.$/);
+    assert.ok(there.sooner > 3, `${there.sooner} years sooner`);
+    assert.match((await line('LHR', 'EDI', { oneWay: true })).second, /^By train: 4 hours, done by/);
+    assert.match((await line('SYD', 'BNE')).second, /^Full train: 14 hours each way, done by/);
+    assert.match((await line('LHR', 'JFK')).second, /^All for 14 hours on a plane\.$/);
+    await page.done();
+  });
+
   it('says how far it is and how much CO₂ that makes', async () => {
     const page = await open();
     const line = () => page.textContent('#amount');
@@ -558,7 +580,7 @@ describe('the page', { concurrency: AT_ONCE }, () => {
       rel,
       textContent,
     ]);
-    const checkout = 'https://onetreeplanted.org/cart/31367539621950:10'; // and nothing after it
+    const checkout = 'https://onetreeplanted.org/cart/31367539621950:10?ref=returnthicket';
     assert.deepEqual(link, [checkout, '_blank', 'noopener', 'Plant 10 trees']);
     await page.keyboard.press('Escape');
 

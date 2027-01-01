@@ -24,6 +24,6 @@ Some lines need the full address, so they only work at returnthicket.com. They'r
 
 ## Putting a change online
 
-`npx cf deploy` does it, every time. On a new computer, do step 1 first. The database and its key stay as they are.
+If there's a new file in `server/migrations/`, do step 3 again first. Then `npx cf deploy` does it, every time. On a new computer, do step 1 first. The database and its key stay as they are.
 
 The first time you do that for returnthicket.com itself, it warns you that the site was last updated "via the script API". That's how it got there, so say yes.

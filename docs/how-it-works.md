@@ -31,6 +31,21 @@ A better seat counts for more, because it takes up more of the plane. The UK rat
 
 Medium flights have no rate for premium economy, so it counts as economy there.
 
+### Or take the train
+
+If a direct train goes the whole way, the page says how long that takes and when your tree would be done with it instead. It knows about 2,900 pairs of cities. Most come from the railways' own timetables, and the rest from [a list of well-known trains](https://worldtrainmap.com/dataset/) all over the world. [`tools/trains.js`](../tools/trains.js) puts them together.
+
+- **Direct means you can stay in your seat.** It takes the quickest train that goes at least once a week. If you'd have to change, the page keeps quiet, even if that would be easy.
+- **The CO₂ is an average**, and how long the tracks are is an estimate. Most trains get the UK's rate for 2026, 31 grams per km for each passenger. That one is for all British trains together, and some of those still burn diesel.
+- **America has its own rates**: 14 grams between Boston and Washington, where the trains are electric, and 93 everywhere else. That's hardly better than flying, so there the page keeps quiet, as it does wherever a train saves less than a quarter.
+- **In Australia it's 45 grams, if the train is full.** Nobody publishes how full they really are, so the page says so.
+- **It can be out of date.** Most timetables are from 2026, and those for France and Austria are older. Look it up before you go.
+- **Some places hardly have any**, because there was no timetable that anybody may use. India is the biggest gap.
+
+Your flight doesn't go anywhere for this. The whole list comes with the page.
+
+### A tree works late
+
 A tree does most of its work late. Half grown, it has soaked up only 18% of its CO₂. So planting ten trees doesn't get you there ten times sooner: a London to New York return takes a round, 16 m tall tree 39 years by itself, ten of them 15 years, and a hundred of them 6.
 
 Every one of those comes with a give or take of a third, because no two trees grow alike. Two sets of real measurements come out near that:
@@ -42,13 +57,13 @@ So the page works the year out again with trees that take a third longer and tre
 
 ## Planting real ones
 
-The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. This page never touches the money and isn't connected to the charity.
+The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. The link ends in `ref=returnthicket`, so the charity can tell which site an order came from. This page never touches the money and isn't connected to the charity.
 
 The checkout runs on Shopify, and opens in a window of its own. From there it tells this page what's in the basket and when it's been paid for, by [an open standard](https://ucp.dev/2026-08-25/specification/shopping/checkout/embedded/) that needs no key, no account and none of Shopify's code. Paid trees turn up in your thicket by themselves. If you're not logged in, it asks for your email first.
 
 - **It only looks at the number of trees, the total and whether it's paid.** The message can say who's buying as well, and the page leaves that alone.
 - **If nothing comes, it asks.** Some browsers don't allow windows, and somebody might close it too soon. Then the page wants to know if you planted them, and your word will do. If your phone has dropped the page in the meantime, it still remembers for a week.
-- **It isn't proof.** Anyone who knows their way around a browser could fake that message, but they'd only be fooling their own thicket.
+- **It isn't proof.** Anyone who knows their way around a browser could fake that message, but they'd only be fooling their own thicket, and the count of paid trees on the server.
 
 The charity has four stars out of four from [Charity Navigator](https://www.charitynavigator.org/ein/464664562) and [checks on each project for three years](https://onetreeplanted.org/pages/faq), but doesn't publish how many of its trees survive. That's why the card says "plant 10 trees" and never says that the flight is cancelled out. Across [176 planted sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948), 18% of the young trees were dead after a year and 44% after five.
 
@@ -87,6 +102,7 @@ There are 24 animals to meet, and they all get about without burning any fuel. T
 - **You choose what to put out for them**: seeds, fruit, water or nothing. That decides who comes next, but not how soon. Flowers, the dark and how long you've been away matter too.
 - **They move like themselves.** Birds flap, glide, brake and fold their wings away, and the hummingbird's are a blur. The cat walks in on four legs, and the penguin does part of it on its belly. While they're here they blink, peck and preen, and now and then one goes off for a bit so that somebody else gets a turn. If your device asks for less motion, they just sit there.
 - **One tree is enough to meet them all.** More trees only means more of them at once, from two with a single tree to six with 25, or four on a phone. Some of them do have opinions about how many trees you have.
+- **They notice the weather.** When it's raining, snowing, hot or windy, one of them brings it up, and the others have a view on it too. The person with the can wonders whether the trees really need watering. It changes nothing else.
 - **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.
 
 The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke.
@@ -96,7 +112,7 @@ The visits are made up. How the animals get about isn't, and every story links t
 You log in by typing an email. There's no password and nothing gets sent, so **anyone who knows the address can open that thicket**. That's why the server keeps as little as it can:
 
 - A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
-- Your drawings, how many trees there are, what they're called, and when they were planted and watered.
+- Your drawings, how many trees there are, how many of those the charity's checkout says are paid for, what they're called, and when they were planted and watered.
 - Which animals have dropped in and when they first came, what's on the menu for them, and the last day you looked in.
 - How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A flight".
 

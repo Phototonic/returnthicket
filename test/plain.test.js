@@ -122,7 +122,15 @@ describe('everything around it', () => {
     const home = 'https://github.com/Phototonic/returnthicket';
     const links = (name) =>
       [...site(name).matchAll(/href="(https:\/\/github\.com\/Photo[^"]*)"/g)].map(([, to]) => to);
-    assert.deepEqual(links('index.html'), [home, home]);
+    const [about, ...rest] = links('index.html').sort((a, b) => b.length - a.length);
+    assert.deepEqual(rest, [home, home]);
+    // and one to a part of the docs, which has to be there
+    const [, name, part] = about.match(/^.+\/blob\/main\/(docs\/[\w-]+\.md)#([\w-]+)$/);
+    const titles = [...fs.readFileSync(path.join(__dirname, '..', name), 'utf8').matchAll(/^#+ (.+)$/gm)];
+    assert.ok(
+      titles.some(([, title]) => title.toLowerCase().replaceAll(' ', '-') == part),
+      about,
+    );
     assert.deepEqual(links('how-many-trees.html'), [home]);
   });
 

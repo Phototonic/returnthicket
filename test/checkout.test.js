@@ -31,6 +31,13 @@ const titled = (page, title) =>
     polling: 50,
   });
 const trees = (page) => page.evaluate(() => thicket.groves.map(({ trees }) => trees));
+// how many trees of each lot the server has as paid for. The page never gets to see that
+const paidFor = (page) =>
+  page
+    .evaluate(() => thicket.groves.map(({ id }) => id))
+    .then((ids) =>
+      ids.map((id) => server.env.DB.db.prepare('SELECT paid FROM groves WHERE id = ?').get(id).paid),
+    );
 // what the server has for that email
 const kept = (page, email) =>
   page.evaluate(async (email) => {
@@ -66,7 +73,10 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     page.on('request', (request) => sent.push(request.postData()));
     await page.click('#tag');
     const till = await shop(page);
-    assert.equal(till.url(), 'https://onetreeplanted.org/cart/31367539621950:1?ec_version=2026-08-25');
+    assert.equal(
+      till.url(),
+      'https://onetreeplanted.org/cart/31367539621950:1?ref=returnthicket&ec_version=2026-08-25',
+    );
     assert.equal(await till.evaluate(() => version), '2026-08-25', 'the page has answered');
     assert.deepEqual(await card(page), {
       title: 'At the checkout',
@@ -145,6 +155,7 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     assert.equal(await card(page), undefined);
     assert.equal(await page.evaluate(() => thicket.chosen), 1);
     assert.deepEqual(await kept(page, 'two@example.com'), [[1, 12], 1]);
+    assert.deepEqual(await paidFor(page), [1, 12]);
     await page.done();
   });
 
@@ -161,7 +172,10 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     assert.equal(page.context().pages().length, 2);
     await till.close();
     const [next] = await Promise.all([page.waitForEvent('popup'), page.click('#to-checkout')]);
-    assert.equal(next.url(), 'https://onetreeplanted.org/cart/31367539621950:2?ec_version=2026-08-25');
+    assert.equal(
+      next.url(),
+      'https://onetreeplanted.org/cart/31367539621950:2?ref=returnthicket&ec_version=2026-08-25',
+    );
     await next.close();
     await lookAgain(page);
     await titled(page, 'Did you plant them?');
@@ -183,10 +197,12 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     await page.fill('#new-email', 'three@example.com');
     await page.click('#watch');
     await arrive(page);
+    assert.deepEqual(await paidFor(page), [0], 'that’s only their word so far');
     await again.evaluate(() => pay()); // it's only saying the same thing
     await step(page, 9);
     assert.equal(await card(page), undefined);
     assert.deepEqual(await kept(page, 'three@example.com'), [[1], 1]);
+    assert.deepEqual(await paidFor(page), [1], 'and now it’s the charity’s too');
     await page.done();
   });
 
@@ -210,7 +226,7 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     await other.click('#tag');
     till = await shop(other);
     await till.evaluate(() => say({ method: 'ec.error', params: { error: { messages: [] } } }));
-    await till.waitForURL('https://onetreeplanted.org/cart/31367539621950:1');
+    await till.waitForURL('https://onetreeplanted.org/cart/31367539621950:1?ref=returnthicket');
     await say(other, 'Come back here once you’ve paid');
     assert.ok(!(await other.isVisible('#price')));
     // nobody's this quick, so it waits a bit before it asks
@@ -228,7 +244,7 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     await setSlider(page, 6);
     await page.click('#tag');
     const [till] = await Promise.all([page.context().waitForEvent('page'), page.click('#buy')]);
-    await arriveAt(till, 'https://onetreeplanted.org/cart/31367539621950:10');
+    await arriveAt(till, 'https://onetreeplanted.org/cart/31367539621950:10?ref=returnthicket');
     assert.equal(await till.evaluate(() => opener), null);
     assert.equal((await card(page)).title, 'Did you plant them?');
     await page.done();
@@ -237,7 +253,10 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
   it('lets you open that link your own way', async () => {
     const page = await grown({ prepare: () => (window.open = () => (window.meddled = true)) });
     await page.click('#tag');
-    assert.equal(await page.getAttribute('#buy', 'href'), 'https://onetreeplanted.org/cart/31367539621950:1');
+    assert.equal(
+      await page.getAttribute('#buy', 'href'),
+      'https://onetreeplanted.org/cart/31367539621950:1?ref=returnthicket',
+    );
     // From here on it's between you and your browser. Some versions of Chromium give up on such a tab, or keep
     // it away from the stand-in, but only in tests, so this doesn't look at what's in it.
     const click = page.click('#buy', { modifiers: ['ControlOrMeta'] });
@@ -342,7 +361,10 @@ describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
     const [other] = await Promise.all([
       page.waitForEvent('popup'),
       page.evaluate(
-        () => void open('https://onetreeplanted.org/cart/31367539621950:7?ec_version=2026-08-25'),
+        () =>
+          void open(
+            'https://onetreeplanted.org/cart/31367539621950:7?ref=returnthicket&ec_version=2026-08-25',
+          ),
       ),
     ]);
     await other.waitForLoadState();

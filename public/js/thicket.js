@@ -412,7 +412,6 @@ function fillControls() {
     words.style.setProperty('--fit', 1);
     words.style.setProperty('--fit', Math.min(1, room / words.offsetWidth)); // long ones get smaller letters
   }
-  $('water').textContent = `Water ${them(grove)}?`;
   canvas.setAttribute(
     'aria-label',
     `Your thicket on a hill. In the middle, ${plural(grove.trees, 'tree')} ${grove.name ? `called ${grove.name}` : 'without a name'}, planted ${dateOf(grove.planted)}.`,
@@ -441,6 +440,15 @@ $('newer').onclick = () => goAlong(thicket.chosen + 1);
 
 /* ---------- water ---------- */
 
+// what they wonder when it's raining, and so on, and what they say afterwards
+const WET = { ask: (it) => `Water ${it} anyway?`, done: 'Watered, in the rain. Thorough.' };
+const WATERING = {
+  rain: WET,
+  storm: WET,
+  snow: { ask: (it) => `Water ${it}? In this?`, done: 'Watered. That’ll be ice by tonight.' },
+  heat: { ask: (it) => `Phew. Water ${it}?`, done: 'Watered, and not a minute too soon.' },
+};
+
 // The date where you are, like 2027-01-31.
 const localDay = () => {
   const now = new Date();
@@ -452,12 +460,15 @@ async function water() {
   const grove = chosenGrove();
   if (!grove || !isThirsty(grove)) return;
   const { waterings, watered } = grove;
+  const sky = smallTalk();
   Object.assign(grove, { waterings: waterings + 1, watered: localDay() }); // don't wait for the answer
   thicket.pour = 2;
   try {
     fillThicket(await store.care(thicket.email, grove.id, { water: localDay() }));
-    if (waterings) return;
-    mention(`Watered. ${grove.trees == 1 ? 'It likes' : 'They like'} you now. Here’s a flower.`);
+    const likes = `Watered. ${grove.trees == 1 ? 'It likes' : 'They like'} you now.`;
+    const { done } = WATERING[sky] ?? {};
+    if (!waterings) mention(`${done ?? likes} Here’s a flower.`);
+    else if (done) mention(done);
   } catch (error) {
     if (!(error instanceof Trouble)) throw error;
     Object.assign(grove, { waterings, watered });
@@ -597,6 +608,7 @@ function placeThicket(dt, arrived) {
     grove && arrived && thicket.look < 0.5 && isThirsty(grove) && grove.risen >= 1 && !yard.talker;
   const thought = $('water');
   thought.classList.toggle('off', !thirsty);
+  if (thirsty) write('water', WATERING[smallTalk()]?.ask(them(grove)) ?? `Water ${them(grove)}?`);
   const across = thought.offsetWidth;
   const margin = lastGrove() && view.width >= 700 ? 74 : 10; // there's an arrow at the side of a wide page
   const over = clamp(x - 34, 10, view.width - across - margin);

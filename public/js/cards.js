@@ -87,6 +87,7 @@ const basket = {
   tripId: '', // for on the tab
   tried: '', // the email it was last sent under, if nobody knows whether that worked
   paid: false, // whether the charity says so
+  confirmed: 0, // and for how many trees
   at: 0, // when they opened the card
 };
 
@@ -97,7 +98,7 @@ function fillBasket(count, drawn) {
   if (!isSame) Object.assign(basket, { id: newId(), tripId: newId(), tried: '' });
   const isTrip = !thicket.open && what != 'jets';
   const trip = isTrip ? { kind: what, kg: Math.round(debt().kg), name: tripName() } : null;
-  Object.assign(basket, { count, drawing, trip, paid: false, at: Date.now() });
+  Object.assign(basket, { count, drawing, trip, paid: false, confirmed: 0, at: Date.now() });
 }
 
 function openPlant(count, drawing) {
@@ -238,8 +239,13 @@ const isWaiting = () => order.open && !$('wait').hidden;
 // Once it says what's in the basket, it's sure to say when that's been paid as well.
 function hearCheckout(paying, news) {
   if (news?.isPaid) {
-    if (thicket.groves.some(({ id }) => id == paying.id)) return; // they've told the page themselves
-    Object.assign(basket, paying, { count: Math.min(news.trees, MOST_TREES), paid: true });
+    const count = Math.min(news.trees, MOST_TREES);
+    const grove = thicket.groves.find(({ id }) => id == paying.id);
+    if (grove) {
+      countAsPaid(grove, count); // they've told the page themselves
+      return;
+    }
+    Object.assign(basket, paying, { count, paid: true, confirmed: count });
     plantPaid();
     return;
   }
@@ -426,8 +432,9 @@ async function plantBasket(email, isForTab) {
   if (basket.tried && basket.tried != email) Object.assign(basket, { id: newId(), tripId: newId() });
   basket.tried = email;
   keepBasket();
-  const { id, tripId, drawing, trip, count } = basket; // by the time there's an answer it can be another one
-  let answer = await store.plant(email, id, drawing, count);
+  // by the time there's an answer it can be another one
+  const { id, tripId, drawing, trip, count, confirmed } = basket;
+  let answer = await store.plant(email, id, drawing, count, confirmed);
   if (isForTab) {
     answer = await store.owe(email, tripId, trip.kind, trip.kg);
     keepRoute(tripId, trip.name);
@@ -435,6 +442,15 @@ async function plantBasket(email, isForTab) {
   logIn(email);
   fillThicket(answer);
   return id;
+}
+
+// They said they'd paid before the charity did. Nothing changes here, only the count gets it right.
+async function countAsPaid({ id, drawing, trees }, paid) {
+  try {
+    await store.plant(thicket.email, id, drawing, trees, paid);
+  } catch (error) {
+    if (!(error instanceof Trouble)) throw error; // they've got their trees either way
+  }
 }
 
 // Goes and has a look at them. "before" is when the tab would have been paid off without them.
