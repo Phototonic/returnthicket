@@ -167,7 +167,7 @@
     </div>
     <div id="mid">
       <p id="big"></p>
-      <p id="sub"></p>
+      <p id="sub"><span id="sub-first"></span><button id="spot" type="button" aria-haspopup="dialog" hidden></button><span id="sub-rest"></span></p>
       <div id="dial" class="dial here">
         <span id="count" aria-hidden="true">1 tree</span>
         <input type="range" id="many" aria-label="How many trees" min="0" max="16" step="1" value="0">
@@ -326,6 +326,37 @@
   </div>
 </dialog>
 
+<!-- where your trees have got to along the flight, like the screen in the seat in front of you. See route.js -->
+<dialog id="chart" aria-labelledby="chart-title">
+  <header>
+    <div>
+      <h2 id="chart-title"></h2>
+      <p id="chart-trip"></p>
+    </div>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div>
+    <div id="screen">
+      <canvas id="globe" role="img" aria-label="A map of the flight"></canvas>
+      <dl>
+        <div><dt>Flown</dt><dd><b id="flown"></b> <span id="flown-of"></span></dd></div>
+        <div><dt>Ground speed</dt><dd><b id="speed"></b> <span id="speed-of"></span></dd></div>
+        <div><dt>Altitude</dt><dd><b id="height"></b> <span>treetop</span></dd></div>
+        <div><dt>Landing</dt><dd><b id="lands"></b> <span id="lands-of"></span></dd></div>
+      </dl>
+      <div class="dial">
+        <span id="chart-later" aria-hidden="true">Look ahead</span>
+        <input type="range" id="chart-years" aria-label="Look ahead" min="0" max="50" step="1" value="0">
+      </div>
+    </div>
+    <p id="pacing"></p>
+  </div>
+</dialog>
+
 <!-- the flights your trees are paying off -->
 <dialog id="tab" aria-labelledby="tab-title">
   <header>
@@ -472,8 +503,9 @@
       <h3>Your thicket</h3>
       <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
       <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. The tag tells you the later one before you pay. Watering them does nothing for the CO₂. You do get flowers.</p>
-      <p>They keep the hours of real trees, going by the time and the season where you are. The number climbs by day, slips back a little at night and hardly moves in winter, even if yours keeps its leaves. That comes from <a href="https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004">a tower in an oak and maple forest in Massachusetts</a>, which has followed what the leaves take in, hour by hour, since 1991. Trees breathe <a href="https://doi.org/10.1093/treephys/tpz034">a bit over half of that</a> back out, day and night. The tower can’t tell their breath from the soil’s, so that part is worked out instead of measured. Whatever the season, a whole year adds up to a whole year.</p>
-      <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. The first one finds you in a few minutes. The next one takes hours and the last ones days, so meeting all 24 takes a month or two. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look.</p>
+      <p>Your flights get paid off one after the other, oldest first. Every gram pays for a bit of the way, and under the number it says where that’s got them. Tap the place for a map. The vapour trail in the sky is the part they haven’t got to yet.</p>
+      <p>Your trees keep the hours of real ones, going by the time and the season where you are. The number climbs by day, slips back a little at night and hardly moves in winter, even if yours keeps its leaves. That comes from <a href="https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004">a tower in an oak and maple forest in Massachusetts</a>, which has followed what the leaves take in, hour by hour, since 1991. Trees breathe <a href="https://doi.org/10.1093/treephys/tpz034">a bit over half of that</a> back out, day and night. The tower can’t tell their breath from the soil’s, so that part is worked out instead of measured. Whatever the season, a whole year adds up to a whole year.</p>
+      <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. The first one finds you in a few minutes. The next one takes hours and the last ones days, so meeting all 25 takes a month or two. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look.</p>
       <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted, when, and how many of them the charity says are paid for, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. All of that is stored in the EU. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
     </section>
 
@@ -494,7 +526,7 @@
       <h3>What it can’t tell you</h3>
       <p>Real trees vary wildly, so every date comes with a give or take of a third. Out of thousands of <a href="https://doi.org/10.2737/RDS-2016-0005">street trees in the US</a>, two in three are as thick as a typical one that’s between 31% younger and 43% older. <a href="https://doi.org/10.5281/zenodo.3983644">Forests growing back</a> give about the same answer. That still leaves one in three outside of it, and it doesn’t count fires, droughts or chainsaws. A tree also only holds CO₂ while it’s standing. Burn it, or let it rot, and most of it goes back up.</p>
       <p class="tiny">Dry weight above ground is 0.016 × (height × crown width)<sup>2.013</sup> kg, corrected for scatter. Roots add <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/">24%</a>, 47% of dry wood is carbon, and each kilo of carbon came from 3.67 kg of CO₂.</p>
-      <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand. The record of private jets is by Gössling, Humpe and Leitão (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), added up for this page. The one of forests growing back is by <a href="https://doi.org/10.1038/s41586-020-2686-x">Cook-Patton and others</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The weather is by <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), turned into a picture.</p>
+      <p class="tiny">The list of cities is put together from <a href="https://github.com/davidmegginson/ourairports-data">OurAirports</a> and <a href="https://github.com/opentraveldata/opentraveldata">OpenTravelData</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with some names and airports tidied up by hand. The coastlines on the map are from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. The record of private jets is by Gössling, Humpe and Leitão (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), added up for this page. The one of forests growing back is by <a href="https://doi.org/10.1038/s41586-020-2686-x">Cook-Patton and others</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The weather is by <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), turned into a picture.</p>
       <p class="tiny">If you’d rather check than trust it, <a href="https://github.com/Phototonic/returnthicket">all of the code is on GitHub</a>.</p>
     </section>
   </div>
@@ -518,11 +550,13 @@
 <script src="js/store.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/checkout.js"></script>
+<script src="js/land.js"></script>
 <script src="js/thicket.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/visitors.js"></script>
 <script src="js/picker.js"></script>
 <script src="js/share.js"></script>
+<script src="js/route.js"></script>
 <script src="js/opening.js"></script>
 <script src="js/app.js"></script>
 </body>

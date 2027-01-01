@@ -4,7 +4,7 @@ The long version, for whoever wants to check the sums or is simply that curious.
 
 - [From a doodle to a year](#from-a-doodle-to-a-year)
 - [Planting real ones](#planting-real-ones)
-- [Your thicket](#your-thicket): [real hours](#real-hours), [arrivals](#arrivals) and [what it keeps](#what-it-keeps)
+- [Your thicket](#your-thicket): [how far they’ve got](#how-far-theyve-got), [real hours](#real-hours), [arrivals](#arrivals) and [what it keeps](#what-it-keeps)
 - [Day, night and the seasons](#day-night-and-the-seasons)
 - [The weather](#the-weather)
 - [Native trees](#native-trees)
@@ -71,16 +71,31 @@ The drawing page is about your drawing, so every tree lives there. The card with
 
 ## Your thicket
 
-![Maples in autumn colours on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says “Barkley, 7 of 15 trees”. Below it: “710 kg soaked up by then, out of 3.5 tonnes. Paid off in 2056, give or take 10 years.”](thicket.jpg)
+![Maples in autumn colours on a hill, with smaller ones on the hills behind, a person with a watering can, and a sign that says “Barkley, 7 of 15 trees”. Below it: “710 kg of 3.7 tonnes soaked up. Back over Canada. Paid off in 2057, give or take 10 years.”](thicket.jpg)
 
 Once you've planted some, the tag takes you to your own hill, where the trees you drew grow as fast as real ones would. The CO₂ goes up while you watch, unless it's night or winter, and a slider looks ahead.
 
-- **Your flights go on a tab.** The page says which year the trees will have paid it off, or how many trees you're short. A flag on the slider marks the year.
+- **Your flights go on a tab.** The page says which year the trees will have paid it off, or how many trees you're short. A flag on the slider marks the year, and there's [a map](#how-far-theyve-got) of how far they've got.
 - **You can plant more**, and it says how much sooner that pays off the tab.
 - **You can look after them.** Trees can have a name, and you can water them once a day. That does nothing for the CO₂, but you do get flowers. Nothing dies if you forget.
 - **Animals drop in**, because for the first few years there isn't much else to look at.
 
 It's an estimate. The charity can't say which trees are yours, so these are the ones you drew. They go in a year old and grow at the same pace as on the drawing page. Each one counts for 56% of a tree from the first day, because 44% didn't make it through their first five years at the sites above.
+
+### How far they've got
+
+<img src="map.jpg" width="420" alt="A card that says “Back over the Atlantic. London to New York and back.” On a map, an orange line goes from London to New York and part of the way back, where a leaf is flying. Below it: 7,500 km of 11,100 flown, 96 m an hour, landing in 2051. “Faster than a red crab, and it isn’t even going sideways.”">
+
+Say your flight put out 770 kg of CO₂, and the trees have soaked up 77 kg. Then they've paid for a tenth of the way, so that's where they are. The page says what's down there, and if you tap it you get a map, like the screen in the seat in front of you.
+
+- **Flights take turns**, oldest first. Whatever is left over goes to the next one.
+- **The first few km are slow.** A tree that has just been planted needs weeks to get to the runway, so the map starts at the airport. The plane does leave in the right direction, and the runway has the right number for it. It just isn't the real airport.
+- **Ground speed** is the average over a year, or it would be parked every night. **Altitude** is the top of the tree in the middle.
+- **What it's called down there** is the nearest big city, or else the country or the sea. Near a border it can be the wrong side of it.
+- **If you don't have enough trees**, it says where they give up.
+- **The trail in the sky** is the part that isn't paid for yet. You can see that one from any device. The map only works in the browser where you put the flight on the tab, because [nobody else knows where you went](#what-it-keeps).
+
+The line is the shortest way from one airport to the other. Real flights go around storms, mountains and wars.
 
 ### Real hours
 
@@ -114,7 +129,7 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 - A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
 - Your drawings, how many trees there are, how many of those the charity's checkout says are paid for, what they're called, and when they were planted and watered.
 - Which animals have dropped in and when they first came, what's on the menu for them, and the last day you looked in.
-- How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A flight".
+- How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A flight", and there's no map.
 
 Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
 

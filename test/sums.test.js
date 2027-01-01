@@ -590,6 +590,10 @@ test('every animal has a story, a source for it, and somewhere to be', () => {
   const { LIKES, MENU, VISITORS } = new Function(`${site('js', 'animals.js')}
     return { LIKES, MENU, VISITORS };`)();
   assert.equal(VISITORS.length, 25);
+  assert.ok(
+    site('index.html').includes(`meeting all ${VISITORS.length} takes`),
+    'and so does “How it works”',
+  );
   for (const key of ['kind', 'name', 'how'])
     assert.equal(new Set(VISITORS.map((one) => one[key])).size, 25, key);
   for (const food of Object.keys(MENU))

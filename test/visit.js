@@ -56,10 +56,12 @@ async function comeBack(page, time) {
 
 // Opens a thicket that has been growing for a while. Every grove can have its own years. Two animals
 // came just now, so nobody new turns up for hours, unless "guests" says who came and how many days ago.
-// "now" is the time to open it, and otherwise it's just always daytime.
+// "routes" is what this browser calls the flights on the tab, such as "London to New York". "now" is the
+// time to open it, and otherwise it's just always daytime.
 async function visit({
   groves,
   tab = [],
+  routes = [],
   guests = { pigeon: 0, jay: 0 },
   menu = 'seeds',
   away = 0,
@@ -83,10 +85,15 @@ async function visit({
   };
   const page = await open({ prepare: now && clock(now), night: now ? null : false, ...options });
   // Not before the page has loaded. Chrome can lose what a page from a folder keeps in its first moments
-  await page.evaluate((kept) => {
-    localStorage.setItem('return-thicket-trees', JSON.stringify({ 'someone@example.com': kept }));
-    logIn('someone@example.com');
-  }, kept);
+  const names = Object.fromEntries(routes.map((name, i) => [`flight ${i}`, name]));
+  await page.evaluate(
+    ([kept, names]) => {
+      localStorage.setItem('return-thicket-trees', JSON.stringify({ 'someone@example.com': kept }));
+      localStorage.setItem('return-thicket-routes', JSON.stringify(names));
+      logIn('someone@example.com');
+    },
+    [kept, names],
+  );
   await page.click('#mine');
   await arrive(page);
   await step(page, 4);

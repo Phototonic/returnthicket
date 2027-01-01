@@ -16,6 +16,7 @@
 | CO₂ per person, 2024 | [Our World in Data](https://ourworldindata.org/datasets/emissions/owid-co2), from the Global Carbon Budget 2026 (CC BY 4.0) | [`data.js`](../public/js/data.js) |
 | Which airports have airline flights, and where they are | [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) | [`cities.js`](../public/js/cities.js) |
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | [`cities.js`](../public/js/cities.js) |
+| Coastlines, for the map in your thicket | [Natural Earth](https://github.com/nvkelso/natural-earth-vector) (public domain) | [`land.js`](../public/js/land.js) |
 | When the sun goes down | [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) | [`light.js`](../public/js/light.js) |
 | What the weather's like, at the moment you look | [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) | [`worker.mjs`](../server/worker.mjs) |
 | Which trees grow wild where | [World Checklist of Vascular Plants](https://doi.org/10.1038/s41597-021-00997-6) from Kew Gardens, version 16 | [`natives.js`](../public/js/natives.js) |
@@ -67,4 +68,4 @@ Only the time and the distance of the quickest train between two cities are in t
 
 The code is under the [MIT licence](../LICENSE), so do what you like with it, as long as that licence stays with it.
 
-What comes from somebody else keeps the licence it came with. That's the two typefaces, and the data in `cities.js`, `data.js`, `jets.js`, `trains.js` and `zones.js`. Most of that data is CC BY 4.0, so if you use it, say where it's from, the way the table at the top does.
+What comes from somebody else keeps the licence it came with. That's the two typefaces, and the data in `cities.js`, `data.js`, `jets.js`, `land.js`, `trains.js` and `zones.js`. Most of that data is CC BY 4.0, so if you use it, say where it's from, the way the table at the top does.

@@ -584,7 +584,7 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
     assert.equal(before.when, 'Your thicket, hard at work');
     assert.match(before.amount, /^21 trees, the first planted on \d+ \w+ 20\d\d$/);
     assert.match(before.big, /^\d+\.\d+ kg$/);
-    assert.match(before.sub[0], /^soaked up, out of 1\.4 tonnes\.$/);
+    assert.match(before.sub[0], /^of 1\.4 tonnes soaked up\.$/);
     assert.ok(before.flag);
     await page.waitForTimeout(400);
     await step(page, 0.1);
@@ -600,7 +600,7 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
       assert.equal(now.look, years);
       assert.match(now.when, /^Your thicket in 20\d\d$/);
       assert.equal(now.later, `In ${years} years`);
-      assert.match(now.sub[0], /^soaked up by then, out of 1\.4 tonnes\.$/);
+      assert.match(now.sub[0], /^of 1\.4 tonnes soaked up\.$/);
       const wait = /^Paid off in 20\d\d, give or take \d+ years\.$/;
       const done = /^Paid off, with [\d.]+ (kg|tonnes) to spare\.$/;
       assert.match(now.sub[1], years < paidOff ? wait : done);
@@ -671,7 +671,7 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
     await step(night, 0.1);
     now = await peek(night);
     assert.match(now.big, /^[\d.]+ grams$/);
-    assert.deepEqual([now.when, now.sub[0]], ['Your thicket, hard at work', 'soaked up, out of 770 kg.']);
+    assert.deepEqual([now.when, now.sub[0]], ['Your thicket, hard at work', 'of 770 kg soaked up.']);
 
     const snow = await plant('2027-01-10T23:30:00Z', 1);
     now = await peek(snow);

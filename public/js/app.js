@@ -182,6 +182,15 @@ const write = (id, text) => {
   if ($(id).textContent !== text) $(id).textContent = text;
 };
 
+// The two small lines. The first one can end in a place, which opens the map.
+function writeSub(text, where = '') {
+  const end = text.indexOf('\n') < 0 ? text.length : text.indexOf('\n');
+  write('sub-first', text.slice(0, end) + (end && where ? ' ' : ''));
+  write('spot', where);
+  $('spot').hidden = !where;
+  write('sub-rest', text.slice(end));
+}
+
 function tell() {
   const { mode, tree } = state;
   let words;
@@ -202,7 +211,7 @@ function tell() {
     if (mode == 'grown') write('count', howMany() == 1 ? 'Plant more of them' : `${digits(howMany())} trees`);
   }
   write('big', words[0]);
-  write('sub', words[1]);
+  writeSub(words[1]);
   $('big').style.setProperty('--fit', Math.min(1, 17 / words[0].length)); // the longest dates get smaller letters
 }
 
@@ -952,7 +961,7 @@ function start() {
     document.fonts.ready.then(fitMenus);
     $('head').inert = true;
     write('big', 'No WebGL here');
-    write('sub', 'This page needs a browser with graphics switched on.');
+    writeSub('This page needs a browser with graphics switched on.');
     for (const id of ['ink', 'sun', 'you', 'dial', 'share', 'mine', 'right'])
       $(id).setAttribute('hidden', '');
     return;

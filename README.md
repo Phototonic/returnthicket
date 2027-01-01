@@ -37,9 +37,9 @@ Anywhere. There are about 4,200 cities to fly between, there and back or just on
 
 Once your tree has grown, there’s a tag on it. It offers to plant real ones, at a dollar each, through a charity called [One Tree Planted](https://onetreeplanted.org/). The money goes straight to them. This site never touches it and isn’t connected to the charity.
 
-Then you get a thicket of your own, where your trees grow as fast as real ones do. That’s not very fast, so there’s a slider to look ahead. Your flights go on a tab, and a little flag marks the year they’re paid off.
+Then you get a thicket of your own, where your trees grow as fast as real ones do. That’s not very fast, so there’s a slider to look ahead. Your flights go on a tab, and a little flag marks the year they’re paid off. Until then there’s a map that shows how far along the flight your trees have got. Expect to spend the first few weeks on the runway.
 
-![Maples in autumn colours on a hill, with a sign that says “Barkley, 7 of 15 trees”. Below it: “710 kg soaked up by then, out of 3.5 tonnes. Paid off in 2056, give or take 10 years.”](docs/thicket.jpg)
+![Maples in autumn colours on a hill, with a sign that says “Barkley, 7 of 15 trees”. Below it: “710 kg of 3.7 tonnes soaked up. Back over Canada. Paid off in 2057, give or take 10 years.”](docs/thicket.jpg)
 
 ## Meet the arrivals
 

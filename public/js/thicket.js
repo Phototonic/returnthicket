@@ -328,7 +328,14 @@ function thicketWords() {
   const later = look >= 0.5;
   const big = later ? heft(kg) : ticking(kg, soakedUp(groves, 1 / YEAR_LONG + look) * 1000 - kg * 1000);
   if (note) return [big, note.text];
-  if (all) return [big, `soaked up${later ? ' by then' : ''}, out of ${heft(all)}.\n${tabLine(kg)}`];
+  if (all) {
+    const trip = journey(kg);
+    const where = trip ? whereNow(trip) : '';
+    // it has to fit on one line of a phone
+    const fits = (text) => `${text} ${where}`.length < (view.width - 62) / 7;
+    const first = [`of ${heft(all)} soaked up.`, `of ${heft(all)}.`].find(fits) ?? '';
+    return [big, `${first}\n${tabLine(kg)}`, where];
+  }
   const when = later ? `by then` : 'so far';
   return [big, `of CO₂ soaked up ${when}, give or take.\nEnough to drive ${road(kg)}.`];
 }
@@ -345,9 +352,10 @@ function tellThicket() {
   const planted = groves.length ? dateOf(groves[0].planted) : '';
   const first = groves.length > 1 ? 'the first planted' : 'planted';
   write('amount', trees ? `${plural(trees, 'tree')}, ${first} ${planted}` : 'Plenty of room');
-  const [big, sub] = thicketWords();
+  const [big, sub, where] = thicketWords();
   write('big', big);
-  write('sub', sub);
+  writeSub(sub, where);
+  if (chart.open) fillChart();
   $('big').style.setProperty('--fit', Math.min(1, 17 / big.length));
 }
 
@@ -684,11 +692,14 @@ function renderThicket() {
   refreshPictures(colours);
   drawSky(now);
 
-  // whatever has just gone on the tab flies past, and what it leaves behind goes after a while
-  if (thicket.flown != null) {
+  // what you flew leaves a trail, which goes as it gets paid off. If it has only just gone on the tab, you see
+  // the plane as well
+  const paidOff = groves.length ? trailGone(soakedUp(groves, thicket.look)) : 1;
+  if (thicket.flown != null || paidOff < 1) {
     const { flight } = view;
-    const along = thicket.flown / 2.1;
-    drawTrail(flight, along, clamp((thicket.flown - 2.6) / 3.4), vapour(), now);
+    const along = (thicket.flown ?? 99) / 2.1;
+    const gone = paidOff < 1 ? paidOff : clamp((thicket.flown - 2.6) / 3.4);
+    drawTrail(flight, along, gone, { ...vapour(), amount: paidOff < 1 ? 0.85 : 1 }, now);
     drawPlane(PLANE, flight, along);
     if (thicket.flown > 6) thicket.flown = null;
   }

@@ -61,6 +61,7 @@ That takes about ten minutes. GitHub runs the same tests on every pull request, 
 | `opening.test.js` | Watches the page come in, and one view fade into the other |
 | `plain.test.js` | Works out every number on the page with the table again, and checks what search engines get |
 | `thicket.test.js` | Goes through whole visits to a thicket, once with it kept in the browser and once on the server |
+| `route.test.js` | Follows the trees along a flight, in words, on the map and in the sky |
 | `checkout.test.js` | Pays for trees at a stand-in for the charity's checkout, and tries to fool the page. The real one was tried by hand on 31 December 2026, in Firefox, with a tree that was really paid for |
 | `visitors.test.js` | Meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored |
 | `natives.test.js` | Checks that every country has a tree, and draws all of them in every season |
@@ -103,11 +104,13 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/js/store.js` | Where your thicket is kept: on the server, or in the browser if there isn't one |
 | `public/js/weather.js` | What the weather's like, or a made-up one, and what that does to the scene |
 | `public/js/checkout.js` | The charity's checkout: opening it, and listening to what it says |
+| `public/js/land.js` | The coastlines of the world. `tools/land.js` makes this one, so don't edit it by hand |
 | `public/js/thicket.js` | Your thicket |
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
 | `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
 | `public/js/picker.js` | The card where you pick a city |
 | `public/js/share.js` | The picture to save or send, and links with a question filled in |
+| `public/js/route.js` | How far along your flight the trees have got, and the map of it |
 | `public/js/opening.js` | How the page comes in, and how one view fades into the other |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |
 | `server/worker.mjs` | The server, which looks after thickets and finds out what the weather's like |
@@ -118,5 +121,6 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `tools/jets.js` | Adds up the flights for `public/js/jets.js`. How to run it is at the top of the file |
 | `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
 | `tools/zones.js` | Makes `public/js/zones.js`. How to run it is at the top of the file |
+| `tools/land.js` | Makes `public/js/land.js`. How to run it is at the top of the file |
 | `tools/link.js` | Takes the picture for shared links |
 | `tools/icons.js` | Makes `public/favicon.ico` out of `public/icon.svg`, and `public/icon.png` out of `tools/home-screen.svg` |
