@@ -374,9 +374,13 @@ describe('the weather on the page', { concurrency: 3 }, () => {
       await page.waitForTimeout(300);
       return asked.length - before;
     };
+    // a good answer is good for half an hour
+    const answered = () =>
+      page.waitForFunction(() => weather.due > Date.now() + 20 * MINUTE, null, { polling: 50 });
     assert.equal(await wait(28), 0);
     report = REPORTS.snow;
     assert.equal(await wait(3), 1);
+    await answered();
     await step(page, 11);
     assert.equal((await sky(page)).line, 'Snowing near you, says Open-Meteo');
 
@@ -388,6 +392,7 @@ describe('the weather on the page', { concurrency: 3 }, () => {
     assert.equal(await wait(3), 0);
     report = REPORTS.clouds;
     assert.equal(await wait(3), 1);
+    await answered();
     await step(page, 11);
     assert.equal((await sky(page)).line, 'A few clouds near you, says Open-Meteo');
     assert.equal(asked[0], '?near=51.6,-1.1', 'the middle of the time zone');
