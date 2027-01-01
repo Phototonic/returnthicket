@@ -8,10 +8,14 @@ Doodle a tree, see when it pays off your flight.
 
 **[returnthicket.com](https://returnthicket.com)**
 
-<a href="https://returnthicket.com"><picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/tree.jpg">
-  <img src="docs/tree.webp" width="900" alt="A pencil draws a heart on a stick on an empty hill. The page asks: “Is that an English oak?” It grows into a heart-shaped oak while the seasons fly by, and then it says: “Paid off in 2066. One tree. 39 years, give or take 13. All for 14 hours on a plane.”">
-</picture></a>
+<p>
+  <a href="https://returnthicket.com">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/tree.jpg">
+      <img src="docs/tree.webp" width="900" alt="A pencil draws a heart on a stick on an empty hill. The page asks: “Is that an English oak?” It grows into a heart-shaped oak while the seasons fly by, and then it says: “Paid off in 2066. One tree. 39 years, give or take 13. All for 14 hours on a plane.”">
+    </picture>
+  </a>
+</p>
 
 </div>
 
