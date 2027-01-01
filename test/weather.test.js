@@ -5,7 +5,7 @@
 
 const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { open, step } = require('./browser.js');
+const { AT_ONCE, open, step } = require('./browser.js');
 const { openMeteo, serve, settings, worker } = require('./local.js');
 const { arrive, clock, visit } = require('./visit.js');
 
@@ -164,7 +164,7 @@ describe('finding out what it’s like', () => {
 
 /* ---------- the page ---------- */
 
-describe('the weather on the page', { concurrency: 3 }, () => {
+describe('the weather on the page', { concurrency: AT_ONCE }, () => {
   let server;
   before(async () => (server = await serve()));
   after(() => server?.close());

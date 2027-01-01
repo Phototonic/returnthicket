@@ -4,7 +4,7 @@
 
 const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { doodle, draw, look, open, step } = require('./browser.js');
+const { AT_ONCE, doodle, draw, look, open, step } = require('./browser.js');
 const { serve } = require('./local.js');
 const { arrive, clock, say } = require('./visit.js');
 
@@ -92,7 +92,7 @@ async function owner(
   return { page, answer };
 }
 
-describe('the opening', { concurrency: 3 }, () => {
+describe('the opening', { concurrency: AT_ONCE }, () => {
   it('has a name and a sprout before anything else is there, in the same place as the real thing', async () => {
     const where = server.address;
     const first = await drawer({ where });
@@ -392,7 +392,7 @@ describe('the opening', { concurrency: 3 }, () => {
   });
 });
 
-describe('from one view to the other', { concurrency: 3 }, () => {
+describe('from one view to the other', { concurrency: AT_ONCE }, () => {
   it('fades, with the back button too', async () => {
     const { page, answer } = await owner('eve@example.com', { fades: true, prepare: countFades });
     answer();
@@ -423,7 +423,7 @@ describe('from one view to the other', { concurrency: 3 }, () => {
 
   it('takes its time to get dark, and everything keeps working', async () => {
     const page = await open({
-      prepare: clock(Date.parse('2027-07-10T21:20:40+01:00')),
+      prepare: clock(Date.parse('2027-07-10T21:10:00+01:00')),
       night: null,
       fades: true,
     });
@@ -445,7 +445,7 @@ describe('from one view to the other', { concurrency: 3 }, () => {
     const words = () => page.evaluate(() => getComputedStyle($('trip')).color);
     const [bright, dark] = [await sky(), await words()];
     await page.evaluate(() => {
-      later(30000);
+      later(15 * 60 * 1000);
       for (let i = 0; i < 9; i++) tick(1 / 20);
       for (const one of document.getAnimations()) if (one.effect.getTiming().duration == 4000) one.pause();
     });

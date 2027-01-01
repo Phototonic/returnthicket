@@ -6,7 +6,7 @@ const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { doodle, draw, look, open, step } = require('./browser.js');
+const { AT_ONCE, doodle, draw, look, open, step } = require('./browser.js');
 const { visit } = require('./visit.js');
 
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', `${name}.js`), 'utf8');
@@ -142,7 +142,7 @@ test('a palm does the same sums as any other tree', () => {
   assert.equal(page.growShape([[[0, -3], [0, -2]]], flat, whole('coconut').palm), null, 'nothing grows underground'); // prettier-ignore
 });
 
-describe('in the browser', { concurrency: 2 }, () => {
+describe('in the browser', { concurrency: AT_ONCE }, () => {
   const story = (page) =>
     page.evaluate(() => ({
       shape: Object.keys(SILHOUETTES).find((name) => SILHOUETTES[name] == state.strokes),

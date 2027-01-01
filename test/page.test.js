@@ -5,10 +5,10 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { doodle, draw, flight, look, loop, open, pick, setSlider, step } = require('./browser.js');
+const { AT_ONCE, doodle, draw, flight, look, loop, open, pick, setSlider, step } = require('./browser.js');
 const { clock, say } = require('./visit.js');
 
-describe('the page', { concurrency: 4 }, () => {
+describe('the page', { concurrency: AT_ONCE }, () => {
   it('grows a tree by itself and gives an answer', async () => {
     const page = await open();
     let now = await look(page);
@@ -38,9 +38,7 @@ describe('the page', { concurrency: 4 }, () => {
 
   it('does the same with its own clock running', async () => {
     const page = await open({ width: 390, height: 640, clockRuns: true });
-    await page.waitForFunction(() => /^Paid off in 20\d\d$/.test($('big').textContent), null, {
-      timeout: 40000,
-    });
+    await page.waitForFunction(() => /^Paid off in 20\d\d$/.test($('big').textContent));
     await page.done();
   });
 
@@ -203,7 +201,8 @@ describe('the page', { concurrency: 4 }, () => {
   });
 
   it('gets dark and light again while you’re at it', async () => {
-    const page = await open({ prepare: clock(Date.parse('2027-07-10T21:20:40+01:00')), night: null });
+    // ten minutes before it gets dark, because this clock goes on while a slow computer is still at it
+    const page = await open({ prepare: clock(Date.parse('2027-07-10T21:10:00+01:00')), night: null });
     await step(page, 9);
     await draw(page, doodle.slice(0, 1));
     const line = () =>
@@ -220,7 +219,7 @@ describe('the page', { concurrency: 4 }, () => {
       return [dark, (await line()) > 128];
     };
     assert.deepEqual(await peek(), [false, false], 'a dark line by day');
-    await page.evaluate(() => later(60 * 1000));
+    await page.evaluate(() => later(15 * 60 * 1000));
     assert.deepEqual(await peek(), [true, true], 'and a light one at night');
     await page.evaluate(() => later(10 * 60 * 60 * 1000));
     assert.deepEqual(await peek(), [false, false]);

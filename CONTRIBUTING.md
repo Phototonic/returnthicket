@@ -52,7 +52,7 @@ npx playwright install chromium
 npm test
 ```
 
-That takes a few minutes. GitHub runs the same tests on every pull request, so it's fine to leave it to that.
+That takes about ten minutes. GitHub runs the same tests on every pull request, so it's fine to leave it to that. None of them can get to a real website, so nothing gets ordered by accident.
 
 | File | What it does |
 | --- | --- |
@@ -61,7 +61,7 @@ That takes a few minutes. GitHub runs the same tests on every pull request, so i
 | `opening.test.js` | Watches the page come in, and one view fade into the other |
 | `plain.test.js` | Works out every number on the page with the table again, and checks what search engines get |
 | `thicket.test.js` | Goes through whole visits to a thicket, once with it kept in the browser and once on the server |
-| `checkout.test.js` | Pays for trees at a stand-in for the charity's checkout, and tries to fool the page. None of the tests go near the real one. That was tried by hand on 31 December 2026, in Firefox, with a tree that was really paid for |
+| `checkout.test.js` | Pays for trees at a stand-in for the charity's checkout, and tries to fool the page. The real one was tried by hand on 31 December 2026, in Firefox, with a tree that was really paid for |
 | `visitors.test.js` | Meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored |
 | `natives.test.js` | Checks that every country has a tree, and draws all of them in every season |
 | `weather.test.js` | Tries every kind of weather, real and made up. It never asks the real Open-Meteo |

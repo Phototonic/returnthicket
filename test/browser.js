@@ -5,21 +5,28 @@
 
 const { after, before } = require('node:test');
 const assert = require('node:assert/strict');
+const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const { standInForTheShop } = require('./shop.js');
 
 const address = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).href;
+
+// How many pages to have open at once. There's no graphics card to help, so each of them keeps a core busy.
+const AT_ONCE = Math.min(4, os.availableParallelism());
+
 let browser;
 
 before(async () => {
-  // draws without a graphics card, so it gives the same result on any computer
   const args = [
+    // draws without a graphics card, so it gives the same result on any computer
     '--use-gl=angle',
     '--use-angle=swiftshader',
     '--enable-unsafe-swiftshader',
     '--ignore-gpu-blocklist',
+    // can't find any other website, so nothing the tests do ever ends up at a real one
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
   ];
   browser = await chromium.launch({ args });
 });
@@ -55,7 +62,7 @@ async function open({
     await standInForTheShop(context);
   }
   const page = await context.newPage();
-  page.setDefaultTimeout(30000); // a crowded computer can take its time
+  page.setDefaultTimeout(120000); // a slow or crowded computer can take its time
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (line) => {
@@ -173,4 +180,4 @@ const doodle = [
   loop(640, 305, 146, 114),
 ];
 
-module.exports = { doodle, draw, flight, look, loop, open, pick, setSlider, step };
+module.exports = { AT_ONCE, doodle, draw, flight, look, loop, open, pick, setSlider, step };

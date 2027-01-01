@@ -4,7 +4,7 @@
 
 const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { look, open, pick, setSlider, step } = require('./browser.js');
+const { AT_ONCE, look, open, pick, setSlider, step } = require('./browser.js');
 const { serve } = require('./local.js');
 const { arrive, say, settle, visit } = require('./visit.js');
 
@@ -101,7 +101,7 @@ for (const [kept, where] of [
   ['in the browser', () => undefined],
   ['on the server', () => server.address],
 ])
-  describe(`a thicket kept ${kept}`, { concurrency: 3 }, () => {
+  describe(`a thicket kept ${kept}`, { concurrency: AT_ONCE }, () => {
     const start = (options) => open({ where: where(), ...options });
 
     it('shows the trees you planted, and is still there tomorrow', async () => {
@@ -438,7 +438,7 @@ for (const [kept, where] of [
     });
   });
 
-describe('the thicket', { concurrency: 4 }, () => {
+describe('the thicket', { concurrency: AT_ONCE }, () => {
   it('says before you pay what your thicket will say afterwards', async () => {
     const page = await open();
     await step(page, 9);

@@ -4,7 +4,7 @@
 
 const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { open, setSlider, step } = require('./browser.js');
+const { AT_ONCE, open, setSlider, step } = require('./browser.js');
 const { serve } = require('./local.js');
 const { standInForTheShop } = require('./shop.js');
 const { DAY, arrive, clock, say } = require('./visit.js');
@@ -51,13 +51,15 @@ async function grown(options) {
 }
 // these pages always think somebody's looking, so they have to be told when somebody looks again
 const lookAgain = (page) => page.evaluate(() => dispatchEvent(new Event('focus')));
+// whether anything on that website has loaded doesn't matter
+const arriveAt = (tab, address) => tab.waitForURL(address, { waitUntil: 'commit' });
 // follows a link there. An address that's typed in would cut the window off from the page
 async function goTo(till, address) {
   await till.evaluate((address) => void (location = address), address);
   await till.waitForURL(address);
 }
 
-describe('the charity’s checkout', { concurrency: 3 }, () => {
+describe('the charity’s checkout', { concurrency: AT_ONCE }, () => {
   it('plants what you’ve paid for, without asking whether you did', async () => {
     const page = await grown();
     const sent = [];
@@ -226,8 +228,7 @@ describe('the charity’s checkout', { concurrency: 3 }, () => {
     await setSlider(page, 6);
     await page.click('#tag');
     const [till] = await Promise.all([page.context().waitForEvent('page'), page.click('#buy')]);
-    await till.waitForLoadState();
-    assert.equal(till.url(), 'https://onetreeplanted.org/cart/31367539621950:10');
+    await arriveAt(till, 'https://onetreeplanted.org/cart/31367539621950:10');
     assert.equal(await till.evaluate(() => opener), null);
     assert.equal((await card(page)).title, 'Did you plant them?');
     await page.done();
@@ -238,8 +239,7 @@ describe('the charity’s checkout', { concurrency: 3 }, () => {
     await page.click('#tag');
     const click = page.click('#buy', { modifiers: ['ControlOrMeta'] });
     const [tab] = await Promise.all([page.context().waitForEvent('page'), click]);
-    await tab.waitForLoadState();
-    assert.equal(tab.url(), 'https://onetreeplanted.org/cart/31367539621950:1');
+    await arriveAt(tab, 'https://onetreeplanted.org/cart/31367539621950:1');
     assert.equal((await card(page)).title, 'Did you plant it?');
     await page.done();
   });

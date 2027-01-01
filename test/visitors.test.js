@@ -5,7 +5,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { pick, step } = require('./browser.js');
+const { AT_ONCE, pick, step } = require('./browser.js');
 const { DAY, VISITORS, arrive, comeBack, say, settle, visit } = require('./visit.js');
 
 const HOUR = DAY / 24;
@@ -51,7 +51,7 @@ const everybody = async (page, days = 3) =>
     MORNING - days * DAY,
   );
 
-describe('the visitors', { concurrency: 4 }, () => {
+describe('the visitors', { concurrency: AT_ONCE }, () => {
   it('take their time, and a reload doesn’t bring somebody else', async () => {
     const page = await visit({ groves: [{}], guests: {}, now: MORNING });
     await step(page, 60);
@@ -600,7 +600,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     // everybody who'd come for what's here has been, except for the ones who wait until dark
     const regulars = fans('seeds', 'anything').map((kind, i) => [kind, i + 1]);
     const guests = { owl: 9, toad: 8, ...Object.fromEntries(regulars) };
-    const evening = Date.parse('2027-03-01T17:42:30Z'); // a last bit of sun
+    const evening = Date.parse('2027-03-01T17:36:00Z'); // a last bit of sun
     const page = await visit({ groves: [{ trees: 5 }], guests, now: evening });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     await settle(page);
@@ -611,7 +611,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     const before = now.been;
     assert.equal(before.length, Object.keys(guests).length);
 
-    await wait(page, 0.02);
+    await wait(page, 0.2);
     await settle(page);
     now = await peek(page);
     assert.equal(now.dark, true);
@@ -629,7 +629,7 @@ describe('the visitors', { concurrency: 4 }, () => {
     await step(page, 3);
     assert.equal((await peek(page)).dark, true);
 
-    await wait(page, 13.2);
+    await wait(page, 13.1);
     await settle(page);
     now = await peek(page);
     assert.equal(now.dark, false, 'it’s five to seven');

@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir server/migrations && cf dev",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
   },
   "prettier": {
     "singleQuote": true,
