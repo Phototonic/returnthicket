@@ -4,8 +4,9 @@
 // from an open record of private jet flights: https://doi.org/10.5281/zenodo.24051265 (CC BY 4.0).
 //
 // The year is the latest one with a decent record of all their jets. Nobody outside knows who was on
-// board, and trackers miss some flights, so the page says "at least". The README says which jets are
-// left out, and how we know whose the others are. "note" goes at the end of the bill, to be fair to them.
+// board, and trackers miss some flights, so the page says "at least". docs/sources.md says which jets
+// are left out, and how we know whose the others are. "note" goes at the end of the bill, to be fair to
+// them.
 const JET_SET = [
   {
     name: 'Elon Musk',

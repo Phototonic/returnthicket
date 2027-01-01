@@ -331,7 +331,7 @@ test('knows which season it is where you are', () => {
 
 test('the private jets make sense', () => {
   const { JET_SET } = page;
-  const readme = read('README.md');
+  const sources = read('docs', 'sources.md');
   assert.equal(new Set(JET_SET.map(({ name }) => name)).size, JET_SET.length);
   const jets = JET_SET.flatMap((person) => person.jets);
   assert.equal(new Set(jets).size, jets.length, 'a jet belongs to two people');
@@ -348,7 +348,7 @@ test('the private jets make sense', () => {
   );
   for (const person of JET_SET)
     assert.ok(
-      readme.includes(`| ${person.name} | ${person.jets.join(', ')} | ${person.year} |`),
+      sources.includes(`| ${person.name} | ${person.jets.join(', ')} | ${person.year} |`),
       person.name,
     );
 });
@@ -358,8 +358,8 @@ test('the prices are the same everywhere they’re written', () => {
   const tonne = `US$${price('TONNE_PRICE')} a tonne`;
   const machine = `US$${price('MACHINE_PRICE').toLocaleString('en-GB')} a tonne`;
   assert.equal(site('index.html').split(tonne).length, 3, 'on the card and in "How it works"');
-  assert.ok(site('index.html').includes(machine) && read('README.md').includes(machine));
-  assert.ok(read('README.md').includes(tonne));
+  assert.ok(site('index.html').includes(machine));
+  assert.ok([tonne, machine].every((price) => read('docs', 'sources.md').includes(price)));
   assert.equal(price('TREE_PRICE'), 1); // "a dollar each"
 });
 

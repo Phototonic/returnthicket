@@ -402,7 +402,7 @@ describe('the page', { concurrency: 4 }, () => {
     );
     assert.ok(years[0] > years[16]);
 
-    // the example in the README
+    // the example in docs/how-it-works.md
     for (const [trees, wait, orSo] of [
       [1, 39, 13],
       [10, 15, 5],
