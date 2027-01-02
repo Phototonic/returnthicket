@@ -126,6 +126,9 @@
     </g>
   </svg>
 
+  <!-- whatever falls out when you shake the tree. See shake.js -->
+  <div id="pile" class="there" aria-hidden="true"></div>
+
   <!-- "here" is only for the drawing, and "there" is only for your thicket -->
 
   <!-- visitors.js puts the animals in here -->
@@ -162,7 +165,7 @@
     <h1 class="there" id="when"></h1>
     <div id="small">
       <p id="amount"></p>
-      <p id="company" class="there" hidden><button id="guests" type="button" aria-haspopup="dialog"></button> so far</p>
+      <p id="company" class="there" hidden><button id="guests" type="button" aria-haspopup="dialog"></button><span id="and"></span><button id="finds" type="button" aria-haspopup="dialog"></button> so far</p>
     </div>
   </header>
 
@@ -251,6 +254,13 @@
 
   <!-- what one of the animals is thinking, in front of everything else -->
   <div id="thought" class="there off">
+    <p></p>
+    <button type="button"></button>
+  </div>
+
+  <!-- and what it is that fell out of the tree -->
+  <div id="find" class="there off">
+    <b></b>
     <p></p>
     <button type="button"></button>
   </div>
@@ -356,6 +366,7 @@
     <button id="water-them" class="main" type="button">Water them</button>
     <p class="plain">
       <button id="again" type="button">Plant more like this</button>
+      <button id="shake-them" type="button">Shake the tree</button>
       <button id="take-out" type="button">Take them out</button>
     </p>
   </div>
@@ -457,6 +468,25 @@
   </div>
 </dialog>
 
+<!-- everything that has fallen out of the tree. shake.js looks after this one -->
+<dialog id="lost" aria-labelledby="lost-title">
+  <header>
+    <h2 id="lost-title">Lost property</h2>
+    <button class="shut" type="button" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+  <div tabindex="0">
+    <p id="handed-in"></p>
+    <div id="item" aria-live="polite"><i></i><p><b></b><span></span></p></div>
+    <ul id="shelf"></ul>
+    <button id="shake-it" class="main" type="button">Shake the tree</button>
+    <p class="tiny">Some things only come down at night, in another season, or if you look far enough ahead. This list stays in this browser.</p>
+  </div>
+</dialog>
+
 <!-- logging in, and what you find under "Account" -->
 <dialog id="door" aria-labelledby="door-title">
   <header>
@@ -553,7 +583,8 @@
       <p>Your flights get paid off one after the other, oldest first. Every gram pays for a bit of the way, and under the number it says where that’s got them. Tap the place for a map. The vapour trail in the sky is the part they haven’t got to yet.</p>
       <p>Your trees keep the hours of real ones, going by the time and the season where you are. The number climbs by day, slips back a little at night and hardly moves in winter, even if yours keeps its leaves. That comes from <a href="https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004">a tower in an oak and maple forest in Massachusetts</a>, which has followed what the leaves take in, hour by hour, since 1991. Trees breathe <a href="https://doi.org/10.1093/treephys/tpz034">a bit over half of that</a> back out, day and night. The tower can’t tell their breath from the soil’s, so that part is worked out instead of measured. Whatever the season, a whole year adds up to a whole year.</p>
       <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. The first one finds you in a few minutes. The next one takes hours and the last ones days, so meeting all 25 takes a month or two. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look.</p>
-      <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted, when, and how many of them the charity says are paid for, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. All of that is stored in the EU. Where you flew stays in your browser. Anything you take out is deleted after 30 days.</p>
+      <p>Tap your tree and something falls out. It does nothing for the climate.</p>
+      <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted, when, and how many of them the charity says are paid for, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. All of that is stored in the EU. Where you flew and what fell out of your tree stay in your browser. Anything you take out is deleted after 30 days.</p>
     </section>
 
     <section>
@@ -605,6 +636,8 @@
 <script src="js/family.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/visitors.js"></script>
+<script src="js/junk.js"></script>
+<script src="js/shake.js"></script>
 <script src="js/picker.js"></script>
 <script src="js/share.js"></script>
 <script src="js/route.js"></script>

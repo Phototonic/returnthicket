@@ -39,6 +39,8 @@ Once your tree has grown, there’s a tag on it. It offers to plant real ones, a
 
 Then you get a thicket of your own, where your trees grow as fast as real ones do. That’s not very fast, so there’s a slider to look ahead. Your flights go on a tab, and a little flag marks the year they’re paid off. Until then there’s a map that shows how far along the flight your trees have got. Expect to spend the first few weeks on the runway.
 
+Tap the tree and something falls out of it. There's no good reason for that.
+
 The share button turns it into a wallpaper for your phone, or puts it on the whole screen with everything else hidden. It looks good on a telly.
 
 ![Maples in autumn colours on a hill, with a sign that says “Barkley, 7 of 15 trees”. Below it: “710 kg of 3.7 tonnes soaked up. Back over Canada. Paid off in 2057, give or take 10 years.”](docs/thicket.jpg)

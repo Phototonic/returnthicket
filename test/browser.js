@@ -39,7 +39,7 @@ after(() => browser?.close());
 // it to the page's own clock. Only with "fades" do the opening and the fades between the views take any time.
 // There's no weather either, unless "weather" is what the server says about it, or null to leave that to the
 // page as well. And it's no tree in particular, unless "tree" is the code of a place in natives.js, or null for
-// the one that belongs to the clock.
+// the one that belongs to the clock. Nothing falls out of it without being shaken, except with "hints".
 async function open({
   width = 1280,
   height = 800,
@@ -48,6 +48,7 @@ async function open({
   night = false,
   weather: report,
   tree = 'none',
+  hints = false,
   prepare,
   context,
   where = address,
@@ -85,6 +86,11 @@ async function open({
     await page.addInitScript(() => {
       // or it starts to make something up after a while
       addEventListener('DOMContentLoaded', () => typeof weather == 'object' && (weather.left = Infinity));
+    });
+  if (!hints)
+    await page.addInitScript(() => {
+      // or something falls out of the tree by itself, to show that it can
+      addEventListener('DOMContentLoaded', () => typeof shaking == 'object' && (shaking.idle = -Infinity));
     });
   if (report)
     await page.route('**/api/weather*', (route) => {

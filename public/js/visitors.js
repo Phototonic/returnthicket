@@ -649,7 +649,7 @@ function tickVisitors(dt) {
   }
 
   // the new ones come one after the other, and wait until you can see them
-  const isBusy = yard.talker || document.querySelector('dialog[open]') || thicket.pour > 0;
+  const isBusy = yard.talker || shaking.told || document.querySelector('dialog[open]') || thicket.pour > 0;
   if (yard.shown >= 1 && !isBusy) {
     if (yard.news) {
       const { hops, ...words } = yard.news;
@@ -707,9 +707,11 @@ function placeBowl({ bowl: x, unit }) {
 let dotted = false;
 function drawDots() {
   const { dots, shown } = yard;
-  if (!dots.length && !dotted) return;
+  const { bits } = shaking;
+  if (!dots.length && !bits.length && !dotted) return;
   paint(); // wipes it clean
-  dotted = dots.length > 0;
+  dotted = dots.length + bits.length > 0;
+  drawBits();
   pen.fillStyle = '#fff8ec';
   for (const { x, y, left } of dots) {
     pen.globalAlpha = Math.min(1, left * 2) * shown;
@@ -798,6 +800,7 @@ function remark(guest) {
 }
 
 function think(guest, words) {
+  untell();
   const { text, link = '', go = null } = words ?? remark(guest);
   const [said, button] = thought.children;
   said.textContent = text;
@@ -903,8 +906,13 @@ function closeYard() {
 // The line under the title, which is the way in.
 function fillCompany() {
   const count = met().length;
-  $('company').hidden = !count;
+  const finds = countFinds();
+  $('company').hidden = !count && !finds;
+  $('guests').hidden = !count;
   write('guests', plural(count, 'arrival'));
+  $('finds').hidden = !finds;
+  write('finds', finds ? plural(finds, 'find') : '');
+  write('and', count && finds ? ' and ' : '');
   fitWords();
 }
 

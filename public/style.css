@@ -582,7 +582,7 @@ h1 {
   content: '.';
 }
 
-#guests {
+:is(#guests, #finds) {
   position: relative;
   min-height: 0;
   padding: 0;
@@ -593,7 +593,7 @@ h1 {
 }
 
 /* easier to hit with a finger */
-#guests::before {
+:is(#guests, #finds)::before {
   content: '';
   position: absolute;
   inset: -12px -10px;
@@ -1565,7 +1565,7 @@ dialog li button {
 
 /* ---------- nothing but the thicket ---------- */
 
-.telly :is(#head, #panel, #along, #water, #thought, #outside) {
+.telly :is(#head, #panel, #along, #water, #thought, #find, #outside) {
   display: none;
 }
 
@@ -1786,6 +1786,270 @@ ul li button {
 #to-come + .tiny {
   padding-top: 14px;
   border-top: 1px solid #17302b1f;
+}
+
+/* ---------- what falls out of the tree ---------- */
+
+#pile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#pile svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* the parts that move by themselves. These go by their own middle */
+#pile :is(.flap, .spin, .kick, .clack, .lid, .peep) {
+  transform-box: fill-box;
+}
+
+#pile .flap {
+  transform-origin: 50% 60%;
+  animation: flap 0.22s ease-in-out infinite alternate;
+}
+
+#pile .spin {
+  transform-origin: 50% 50%;
+}
+
+#pile .runs .spin {
+  animation: spin 0.3s linear infinite;
+}
+
+#pile .runs .kick {
+  animation: kick 0.16s linear infinite alternate;
+}
+
+#pile .clack {
+  animation: clack 0.13s ease-in-out infinite alternate;
+}
+
+#pile .blink {
+  animation: blink 0.9s ease-in-out infinite alternate;
+}
+
+/* somebody in there comes out */
+#pile .peep {
+  translate: 0 14px;
+  transition: translate 0.5s 0.15s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+
+#pile .open .peep {
+  translate: 0 0;
+}
+
+#pile .lid {
+  transition:
+    translate 0.5s cubic-bezier(0.2, 0.6, 0.4, 1),
+    rotate 0.5s,
+    opacity 0.3s 0.3s;
+}
+
+#pile .open .lid {
+  translate: 20px -26px;
+  rotate: 70deg;
+  opacity: 0;
+}
+
+@keyframes flap {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes kick {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes clack {
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+#you.ouch > g {
+  animation: ouch 0.5s ease-out;
+}
+
+@keyframes ouch {
+  20% {
+    transform: scaleY(0.9) rotate(3deg);
+  }
+  50% {
+    transform: scaleY(1.02) rotate(-3deg);
+  }
+}
+
+/* the label that comes with it */
+#find {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(300px, calc(100% - 20px));
+  padding: 9px 16px 11px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: #17302b;
+  line-height: 1.38;
+  text-align: center;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 5px #0c1a1833);
+  transition: opacity 0.25s;
+}
+
+#find::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(var(--head, 50%) - 7px);
+  border: 7px solid transparent;
+  border-top-color: var(--paper);
+  border-bottom: 0;
+}
+
+/* or below it */
+#find.under::after {
+  top: -6px;
+  border-top: 0;
+  border-bottom: 7px solid var(--paper);
+}
+
+#find b {
+  display: block;
+  font: 400 19px/1.25 var(--serif);
+}
+
+#find p {
+  margin: 1px 0 0;
+  white-space: pre-line;
+}
+
+#find button {
+  min-height: 36px;
+  margin: 2px 0 -7px;
+  padding: 0 8px;
+  text-decoration: underline var(--pop);
+  text-underline-offset: 4px;
+}
+
+/* and everything there has been */
+#lost {
+  width: min(520px, calc(100% - 28px));
+}
+
+#lost header {
+  padding-left: clamp(20px, 5vw, 32px);
+}
+
+#lost > div {
+  padding: 0 clamp(20px, 5vw, 32px) 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#lost p {
+  margin: 0;
+}
+
+/* this stays in view while you go through the rest */
+#item {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 112px;
+  padding: 14px 0 12px;
+  background: var(--paper);
+}
+
+#item i {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  border-radius: 18px;
+  background: linear-gradient(#f5a78d, #fbdcc0);
+}
+
+#item i svg {
+  width: 84px;
+  height: 70px;
+}
+
+#item b {
+  display: block;
+  font: 400 22px/1.25 var(--serif);
+}
+
+#shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+  margin: 4px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+#shelf li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+#shelf button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 54px;
+  padding: 0;
+  border-radius: 14px;
+  background: #17302b0d;
+}
+
+#shelf button:hover {
+  background: #17302b1a;
+}
+
+#shelf button[aria-pressed='true'] {
+  background: linear-gradient(#f5a78d, #fbdcc0);
+}
+
+#shelf svg {
+  width: 42px;
+  height: 38px;
+}
+
+#lost .tiny {
+  margin-top: 14px;
 }
 
 /* ---------- picking a city ---------- */
@@ -2396,7 +2660,9 @@ ol b {
 
   .wing,
   #sprout,
-  #sprout i {
+  #sprout i,
+  #pile :is(.flap, .spin, .kick, .clack, .blink),
+  #you.ouch > g {
     animation: none;
   }
 }

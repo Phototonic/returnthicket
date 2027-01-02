@@ -230,6 +230,7 @@ function leaveThicket() {
   growOld(0);
   ink.style.cursor = '';
   closeYard();
+  clearPile();
   goToSeason(thicket.season, true);
   setAddress('');
   state.extra = 0; // the extra trees come up again
@@ -506,16 +507,21 @@ const pull = {
     if (thicket.held || e.button) return;
     ink.setPointerCapture(e.pointerId);
     thicket.held = { id: e.pointerId, x: e.clientX, from: thicket.at, moved: false };
+    startWave(e);
   },
   move(e) {
     const { held, groves } = thicket;
     if (!held) {
-      ink.style.cursor = overSun(e) || treeAt(e) >= 0 ? 'pointer' : '';
+      ink.style.cursor = overSun(e) || treeAt(e) >= 0 || pickUp(e) ? 'pointer' : '';
       return;
     }
     if (e.pointerId != held.id) return;
     const by = e.clientX - held.x;
     if (Math.abs(by) > 7) held.moved = true;
+    if (keepWaving(e)) {
+      slide(towards(thicket.at, held.from, 20, 1 / 60));
+      return;
+    }
     if (!held.moved || groves.length < 2) return;
     const i = clamp(Math.floor(held.from), 0, groves.length - 2);
     const step = (groves[i + 1].x - groves[i].x) * zoom();
@@ -527,6 +533,10 @@ const pull = {
     if (!held || e.pointerId != held.id) return;
     thicket.held = null;
     ink.style.cursor = '';
+    if (shaking.wave?.did) {
+      goAlong(Math.round(held.from));
+      return;
+    }
     if (held.moved) {
       // a short flick is enough to get to the next one
       const by = thicket.at - held.from;
@@ -534,8 +544,13 @@ const pull = {
       return;
     }
     if (e.type != 'pointerup') return;
+    const thing = pickUp(e);
+    if (thing) {
+      announce(thing);
+      return;
+    }
     const tapped = treeAt(e);
-    if (tapped == thicket.chosen) openCare();
+    if (tapped == thicket.chosen) shake();
     else if (tapped >= 0) goAlong(tapped);
     else if (overSun(e)) nextSeason();
   },
@@ -595,6 +610,7 @@ function tickThicket(dt) {
   thicket.settled = arrived && Math.abs(thicket.metres / metres - 1) < 0.02;
   placeThicket(dt, arrived);
   tickVisitors(dt);
+  tickShaking(dt);
   tellThicket();
 
   const crowded = tall * zoom() > view.ground - view.words - 4;
@@ -627,7 +643,13 @@ function placeThicket(dt, arrived) {
 
   // one thought at a time, or nobody can read any of them
   const thirsty =
-    grove && arrived && thicket.look < 0.5 && isThirsty(grove) && grove.risen >= 1 && !yard.talker;
+    grove &&
+    arrived &&
+    thicket.look < 0.5 &&
+    isThirsty(grove) &&
+    grove.risen >= 1 &&
+    !yard.talker &&
+    !shaking.told;
   const thought = $('water');
   thought.classList.toggle('off', !thirsty);
   if (thirsty) write('water', WATERING[smallTalk()]?.ask(them(grove)) ?? `Water ${them(grove)}?`);
@@ -735,8 +757,14 @@ function renderThicket() {
   const turn = treeTurn();
   const middle = chosenGrove();
   showing.sort((a, b) => (a.id == middle.id) - (b.id == middle.id));
-  for (const { tree, growth, foot } of showing)
-    drawTree(tree, growth, colours, { ...page, at: [foot, groundY(foot), scale] }, { turn });
+  for (const { id, tree, growth, foot } of showing)
+    drawTree(
+      tree,
+      growth,
+      colours,
+      { ...page, at: [foot, groundY(foot), scale] },
+      { turn, lean: id == middle.id ? jolt() : 0 },
+    );
 
   if (middle && !still) {
     const foot = trunkOf(middle);

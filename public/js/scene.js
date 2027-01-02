@@ -93,6 +93,7 @@ function clothe(name) {
   const isPetal = (bit) => names.map((name) => ((petals[name] ?? 0) & bit ? 1 : 0));
   const [mark, ...often] = marks;
   Object.assign(clothes, {
+    look: name,
     palm: look.palm,
     drawing: SILHOUETTES[look.shape],
     uKind: LEAF[kind],
@@ -538,7 +539,7 @@ function arrange(spots, pictureOf = () => 0) {
 /* ---------- drawing a tree ---------- */
 
 // on: { size, at: [x, y, scale], dpr, small }, which is either the page or a small picture
-function drawTree(tree, growth, colours, on, { turn = 0, blow = 0 } = {}) {
+function drawTree(tree, growth, colours, on, { turn = 0, blow = 0, lean = 0 } = {}) {
   // the small ones hold still, and get their weather when they're put on the hills
   const shared = {
     ...(on.small ? { uWind: 0, uLean: 0, uDull: 0 } : { ...breeze(), uDull: greyness() }),
@@ -552,6 +553,7 @@ function drawTree(tree, growth, colours, on, { turn = 0, blow = 0 } = {}) {
     uTurn: turn,
     uBlow: blow,
   };
+  shared.uLean += lean;
   const season = ((state.season % 4) + 4) % 4;
   const nearAutumn = 1 - Math.abs(season - 2) * 1.6;
   const nearSpring = 1 - Math.min(season, 4 - season) * 1.6;

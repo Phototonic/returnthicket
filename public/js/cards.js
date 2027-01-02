@@ -787,6 +787,7 @@ $('burn').onclick = () => {
   attempt(button, async () => {
     const answer = await store.forget(thicket.email);
     Object.assign(yard, { slot: '', unsaved: [] }); // whoever was on their way as well
+    forgetFinds();
     fillThicket(answer);
     fillAccount();
   });

@@ -124,7 +124,8 @@ function findBranch(tree) {
 function branchEnd({ tree, growth }, foot) {
   const size = growth ** 0.3;
   const [x, y, z] = tree.branches.subarray(family.branch + 3, family.branch + 6).map((v) => v * size);
-  const { uWind, uLean } = breeze();
+  const { uWind, uLean: wind } = breeze();
+  const uLean = wind + jolt();
   const { time } = state;
   const gusts = Math.sin(time * 0.9 + y * 0.12) * 0.01 + Math.sin(time * 2.1 + x * 0.5 + y * 0.31) * 0.0032;
   const sway = (y / tree.height) ** 1.6 * tree.height * (uLean + uWind * gusts);

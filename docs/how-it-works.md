@@ -122,6 +122,17 @@ There are 25 animals to meet, and they all get about without burning any fuel. N
 
 The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke.
 
+### Shaking the tree
+
+Tap your tree, or grab it and wag it, and something falls out. A twig, usually. There are 146 things up there and no explanation for most of them.
+
+- **It works with a seedling as well.** That a piano fits in there is between you and the seedling.
+- **Some things wait for the right moment**: night, rain, autumn, or trees that are a good deal older than yours are now. Sliding ahead counts.
+- **What falls first depends on the tree.** An oak drops acorns and a gum tree drops gumnuts.
+- **Lost property**, under the title, has everything you've found. That list stays in your browser and never goes to the server, so it's a different one on your phone.
+
+The trees don't mind, and it makes no difference to the sums. If your device asks for less motion, things just lie there.
+
 ### Looking ahead
 
 A tree takes longer to grow up than most of us have been around for, so things happen to the person with the can as well if you slide far enough. It's nicer to find out for yourself, but here's what:

@@ -844,6 +844,9 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
     assert.equal(await middle(), 'second');
     assert.equal((await peek(page)).card, undefined);
     await tapTree(1);
+    assert.equal((await peek(page)).card, undefined);
+    assert.equal(await page.evaluate(() => shaking.things.length), 1, 'the one in the middle gets shaken');
+    await page.click('#tag');
     assert.equal((await peek(page)).card, 'One tree');
     await page.done();
   });
