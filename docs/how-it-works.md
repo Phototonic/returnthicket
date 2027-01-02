@@ -4,8 +4,8 @@ The long version, for whoever wants to check the sums or is simply that curious.
 
 - [From a doodle to a year](#from-a-doodle-to-a-year)
 - [Planting real ones](#planting-real-ones)
-- [Your thicket](#your-thicket): [how far they’ve got](#how-far-theyve-got), [real hours](#real-hours), [arrivals](#arrivals) and [what it keeps](#what-it-keeps)
-- [Day, night and the seasons](#day-night-and-the-seasons)
+- [Your thicket](#your-thicket): [how far they’ve got](#how-far-theyve-got), [real hours](#real-hours), [arrivals](#arrivals), [on your wall](#on-your-wall) and [what it keeps](#what-it-keeps)
+- [Day, night and the seasons](#day-night-and-the-seasons): [the moon and the shooting stars](#the-moon-and-the-shooting-stars)
 - [The weather](#the-weather)
 - [Native trees](#native-trees)
 - [Links that ask a question](#links-that-ask-a-question)
@@ -122,6 +122,12 @@ There are 25 animals to meet, and they all get about without burning any fuel. N
 
 The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke.
 
+### On your wall
+
+The share button in your thicket makes a picture of it that's exactly the shape of your screen, for a wallpaper. On a phone the trees stay low, so the clock has the sky to itself. The sign is only on it if your trees have a name. Slide ahead first and you get them the way they'll be in 30 years.
+
+"Fill the whole screen" hides the words and the buttons and keeps the screen awake, for a telly or a computer you're not using. A tap or any of Escape, Enter and the back button brings them back. iPhones don't let a page have the whole screen, so there it only fills the browser.
+
 ### What it keeps
 
 You log in by typing an email. There's no password and nothing gets sent, so **anyone who knows the address can open that thicket**. That's why the server keeps as little as it can:
@@ -144,6 +150,14 @@ It gets dark at sunset and light again at sunrise, on your thicket and on the pa
 Both start out in the season you're really having. In December that's winter in New York and summer in Auckland, and in the tropics it's summer all year. Tapping the sun changes it, but only for looks.
 
 The page never asks where you are. It takes the time zone your clock is set to, and goes by the middle of where the people in it live. With the date, that gives the height of the sun. The sums themselves are good to about three minutes. The middle of a time zone is a rougher guess: for three in four people who live in one of the page's cities it's within half an hour, even on the worst day of the year. In the far west of China, which keeps Beijing's time, it's three hours.
+
+### The moon and the shooting stars
+
+- **The moon is as full as the real one.** The page works that out from the date, and it's never more than half a percent out. In the north a growing moon is lit on the right, in the south on the left, and near the equator it lies on its back. It does stay in the same spot all night, because that's also the button for the seasons. The real one may not be up at all.
+- **Shooting stars fall when the real ones do.** There are nine showers a year that you can rely on, such as the Perseids in August and the Geminids in December. The page knows how busy each of them is on the night and how high they are in your sky, so the Perseids are a lot better in Norway than in New Zealand.
+- **They're as rare as the real ones, too.** At the very best there's one every half a minute. On most nights there are none. That's for a properly dark place, so you'd see fewer from a city.
+- **They don't come through clouds**, and if you've told your computer that you'd like less movement they don't come at all.
+- **In your thicket** one of the animals tells you to look up.
 
 ## The weather
 

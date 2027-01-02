@@ -849,6 +849,7 @@ function tick(dt) {
   setLight();
   state.time += dt;
   tickWeather(dt);
+  tickNight(dt);
   if (thicket.open) tickThicket(dt);
   else tickAnswer(dt);
 
@@ -885,6 +886,7 @@ function measure() {
 
 // The same, but only if the words at the top take more or less room than the last time.
 function fitWords() {
+  if (telly.isOn) return; // there aren't any
   const { bottom } = $('head').getBoundingClientRect();
   if (Math.abs(bottom - stage.getBoundingClientRect().top - view.words) > 1) measure();
 }

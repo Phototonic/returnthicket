@@ -47,6 +47,7 @@ const state = {
   // the scene
   time: 0, // seconds
   dark: null, // whether it's dark. setLight() in app.js decides
+  star: null, // a shooting star on its way down. See night.js
   // the season. It starts out as the one you're really having
   season: 1, // 0 spring, 1 summer, 2 autumn, 3 winter, 4 spring again and so on
   settled: 1, // the one it stays in when nothing is growing

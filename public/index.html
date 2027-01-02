@@ -136,7 +136,7 @@
         </svg>
         <span>How it works</span>
       </button>
-      <button id="share" class="quiet here" type="button" aria-label="Share" aria-haspopup="dialog">
+      <button id="share" class="quiet" type="button" aria-label="Share" aria-haspopup="dialog">
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <title>Share</title>
           <path d="M10 12V2.5M6.3 6 10 2.3 13.7 6M6.8 8.7H4.2v8.6h11.6V8.7h-2.6"/>
@@ -213,6 +213,9 @@
     <button type="button"></button>
   </div>
 
+  <!-- with everything else hidden there's only this, all over the scene. See telly.js -->
+  <button id="telly-off" type="button" aria-label="Back to your thicket" hidden><span>Tap anywhere to go back</span></button>
+
   <!-- answers for screen readers -->
   <p id="live" class="unseen" aria-live="polite"></p>
 </main>
@@ -252,8 +255,10 @@
     <img id="shot" alt="">
     <button id="send" class="main" type="button">Share the picture</button>
     <button id="keep" type="button">Save the picture</button>
-    <p id="pass-on"><a id="link" target="_blank" rel="noopener"></a> <button id="copy" type="button" aria-live="polite">Copy</button></p>
-    <p class="tiny">The link asks your friends the same thing. They’ll have to draw their own tree.</p>
+    <p class="there tiny">It’s exactly the shape of your screen, so it works as a wallpaper.</p>
+    <p class="there plain"><button id="fill" type="button">Fill the whole screen instead</button></p>
+    <p id="pass-on" class="here"><a id="link" target="_blank" rel="noopener"></a> <button id="copy" type="button" aria-live="polite">Copy</button></p>
+    <p class="here tiny">The link asks your friends the same thing. They’ll have to draw their own tree.</p>
   </div>
 </dialog>
 
@@ -512,6 +517,7 @@
     <section>
       <h3>The sky</h3>
       <p>It gets dark at sunset and light again at sunrise. The page doesn’t ask where you are, so for that it goes by the middle of your time zone. That can be half an hour out, or more if yours is a wide one. The season is the one you’re really having. Tap the sun to change it, which is only for looks.</p>
+      <p>At night it’s the real moon, as full as it is tonight and lit from the side you’d see it from. It’s up all night here, though, and the real one isn’t. The shooting stars are on time as well. They fall when <a href="https://github.com/Stellarium/stellarium/blob/master/plugins/MeteorShowers/resources/MeteorShowers.json">the showers that come back every year</a> do, about as often as you’d see them somewhere properly dark.</p>
       <p>The weather is the real thing too, more or less. Every site you visit can tell roughly where your connection comes out. This one rounds that to the nearest 50 km or so and asks <a href="https://open-meteo.com/">Open-Meteo</a> what it’s like there. They get to know the spot but not who’s asking, and none of it is kept here. On a VPN you may be looking at somebody else’s rain. If nobody knows, the page makes something up.</p>
     </section>
 
@@ -549,6 +555,8 @@
 <script src="js/scene.js"></script>
 <script src="js/store.js"></script>
 <script src="js/weather.js"></script>
+<script src="js/telly.js"></script>
+<script src="js/night.js"></script>
 <script src="js/checkout.js"></script>
 <script src="js/land.js"></script>
 <script src="js/thicket.js"></script>

@@ -39,6 +39,8 @@ Once your tree has grown, there’s a tag on it. It offers to plant real ones, a
 
 Then you get a thicket of your own, where your trees grow as fast as real ones do. That’s not very fast, so there’s a slider to look ahead. Your flights go on a tab, and a little flag marks the year they’re paid off. Until then there’s a map that shows how far along the flight your trees have got. Expect to spend the first few weeks on the runway.
 
+The share button turns it into a wallpaper for your phone, or puts it on the whole screen with everything else hidden. It looks good on a telly.
+
 ![Maples in autumn colours on a hill, with a sign that says “Barkley, 7 of 15 trees”. Below it: “710 kg of 3.7 tonnes soaked up. Back over Canada. Paid off in 2057, give or take 10 years.”](docs/thicket.jpg)
 
 ## Meet the arrivals
@@ -51,7 +53,7 @@ You can put out food for them, water your trees and give them names. Or don’t.
 
 ## It’s your weather, and your kind of tree
 
-When it rains where you are, it rains on the page. It gets dark at your sunset, and the season is the one you’re having. Your doodle grows into a tree that’s native to your part of the world, too.
+When it rains where you are, it rains on the page. It gets dark at your sunset, the moon is as full as the real one, and the season is the one you’re having. Your doodle grows into a tree that’s native to your part of the world, too.
 
 ![Eight trees, each in its own weather: an English oak in the rain, a mountain cherry in the wind, a sugar maple in autumn, a Norway spruce in the snow, a coconut palm in a thunderstorm, a river red gum in the heat, a baobab at night and a cedar of Lebanon in the mist](docs/places.jpg)
 

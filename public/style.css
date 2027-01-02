@@ -1551,6 +1551,47 @@ dialog li button {
   text-wrap: balance;
 }
 
+/* ---------- nothing but the thicket ---------- */
+
+.telly :is(#head, #panel, #along, #water, #thought, #outside) {
+  display: none;
+}
+
+/* the sign and the animals are still there, but this is on top of them */
+#telly-off {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  width: 100%;
+  padding: 0 0 max(12px, 2vh);
+  border-radius: 0;
+  color: var(--paper);
+  cursor: none;
+}
+
+#telly-off.hint {
+  cursor: pointer;
+}
+
+#telly-off:focus-visible {
+  outline: none; /* it's all over the page, and the words say so instead */
+}
+
+#telly-off span {
+  padding: 8px 18px;
+  border-radius: 20px;
+  background: #0c1a18b3;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+
+#telly-off.hint span {
+  opacity: 1;
+}
+
 /* ---------- your tab, and your account ---------- */
 
 #tab,
@@ -2069,6 +2110,13 @@ ol b {
 
   #cities > div {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* there are four of them in your thicket, next to two big ones */
+@media (max-width: 430px) {
+  .thicket #left button {
+    width: clamp(27px, 8.5vw, 36px);
   }
 }
 

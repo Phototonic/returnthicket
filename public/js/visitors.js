@@ -757,6 +757,14 @@ function onTheWeather(guest) {
 // When it has just started, one of them brings it up.
 function airTheWeather() {
   const sky = smallTalk();
+  const { shower } = night;
+  if (shower && state.dark && weather.now.cloud < 0.5 && !yard.aired.has(shower.name)) {
+    const one = yard.here.find(({ trip, leaving, isNew }) => trip >= 1 && !leaving && !isNew);
+    if (!one) return;
+    yard.aired.add(shower.name);
+    think(one, { text: `It’s the ${shower.name}.\nLook up.` });
+    return;
+  }
   if (!sky || yard.aired.has(sky)) return;
   for (const guest of shuffled(yard.here, `${sky} ${yard.slot}`)) {
     const words = guest.trip >= 1 && !guest.leaving && !guest.isNew && onTheWeather(guest);

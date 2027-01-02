@@ -66,6 +66,8 @@ That takes about ten minutes. GitHub runs the same tests on every pull request, 
 | `visitors.test.js` | Meets every animal, on all sorts of screens, watches how it moves, and checks that nobody turns up too soon or minds being ignored |
 | `natives.test.js` | Checks that every country has a tree, and draws all of them in every season |
 | `weather.test.js` | Tries every kind of weather, real and made up. It never asks the real Open-Meteo |
+| `night.test.js` | Checks the moon against the real one, and that the shooting stars fall when they should |
+| `share.test.js` | Makes wallpapers for all sorts of screens, and fills one |
 | `server.test.js` | Sends the server everything it should and shouldn't get |
 | `docs.test.js` | Checks that the links between these pages work, and that every file is in the table below |
 
@@ -103,13 +105,15 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/js/scene.js` | Colours, and putting the scene together |
 | `public/js/store.js` | Where your thicket is kept: on the server, or in the browser if there isn't one |
 | `public/js/weather.js` | What the weather's like, or a made-up one, and what that does to the scene |
+| `public/js/telly.js` | Your thicket on the whole screen, with everything else hidden |
+| `public/js/night.js` | The moon, and the shooting stars |
 | `public/js/checkout.js` | The charity's checkout: opening it, and listening to what it says |
 | `public/js/land.js` | The coastlines of the world. `tools/land.js` makes this one, so don't edit it by hand |
 | `public/js/thicket.js` | Your thicket |
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
 | `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
 | `public/js/picker.js` | The card where you pick a city |
-| `public/js/share.js` | The picture to save or send, and links with a question filled in |
+| `public/js/share.js` | The picture to save or send, the wallpaper, and links with a question filled in |
 | `public/js/route.js` | How far along your flight the trees have got, and the map of it |
 | `public/js/opening.js` | How the page comes in, and how one view fades into the other |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |

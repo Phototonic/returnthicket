@@ -18,6 +18,8 @@
 | What cities are called, and which are the biggest | [OpenTravelData](https://github.com/opentraveldata/opentraveldata) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), tidied up by hand | [`cities.js`](../public/js/cities.js) |
 | Coastlines, for the map in your thicket | [Natural Earth](https://github.com/nvkelso/natural-earth-vector) (public domain) | [`land.js`](../public/js/land.js) |
 | When the sun goes down | [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) | [`light.js`](../public/js/light.js) |
+| How full the moon is | Jean Meeus, *Astronomical Algorithms*, chapter 48 | [`night.js`](../public/js/night.js) |
+| When shooting stars fall, and how many | [Stellarium's list of showers](https://github.com/Stellarium/stellarium/blob/master/plugins/MeteorShowers/resources/MeteorShowers.json), from the International Meteor Organization and Jenniskens (1994) | [`night.js`](../public/js/night.js) |
 | What the weather's like, at the moment you look | [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) | [`worker.mjs`](../server/worker.mjs) |
 | Which trees grow wild where | [World Checklist of Vascular Plants](https://doi.org/10.1038/s41597-021-00997-6) from Kew Gardens, version 16 | [`natives.js`](../public/js/natives.js) |
 | Where each time zone is | [The tz database](https://www.iana.org/time-zones) (public domain), and OpenTravelData for where the people in it live | [`zones.js`](../public/js/zones.js) |

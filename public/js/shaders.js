@@ -106,8 +106,9 @@ const SHADERS = (() => {
       in vec2 p;
       out vec4 o;
       uniform float uDpr, uTime, uWind, uNight, uAmount, uCloud, uHeat, uFlash;
-      uniform vec4 uTitle;
-      uniform vec3 uSun, uTop, uLow, uSunColour, uFar;
+      uniform vec4 uTitle, uStar;
+      uniform vec3 uSun, uTop, uLow, uSunColour, uFar, uMoon;
+      uniform float uStarGone;
       void main() {
         float amount = 1.;
         if (uAmount < 2.) {
@@ -119,14 +120,21 @@ const SHADERS = (() => {
         float down = p.y / uGround;
         vec3 c = mix(uTop, uLow, smoothstep(0., .86, down));
 
+        // At night it's the moon, and uMoon says which part of that is lit. See moonlight() in night.js
+        vec2 m = (p - uSun.xy) / uSun.z;
+        float edge = uMoon.z * sqrt(max(0., 1. - pow(m.x * uMoon.y - m.y * uMoon.x, 2.)));
+        float lit = mix(1., smoothstep(-.03, .03, dot(m, uMoon.xy) - edge), uNight);
+        float shine = mix(1., .25 + .75 * (.5 - .5 * uMoon.z), uNight);
+
         // the glow of the sun, which goes behind clouds, and in the heat it gets bigger, with rings around it
         float d = length(p - uSun.xy), hot = uHeat * (1. - uNight), moves = min(uWind, 1.);
-        c = mix(c, uSunColour, (.42 - .3 * uCloud + .2 * hot) * exp(-d * d / (uSun.z * uSun.z * (14. + 16. * hot))));
+        c = mix(c, uSunColour, shine * (.42 - .3 * uCloud + .2 * hot) * exp(-d * d / (uSun.z * uSun.z * (14. + 16. * hot))));
         for (float i = 1.; i < 4. && uHeat > 0.; i++) {
           float ring = uSun.z * (1. + i * (.55 + .06 * sin(uTime * .8 - i) * moves));
           c = mix(c, uSunColour, clamp(.5 - (d - ring) * uDpr, 0., 1.) * mix(.2, .07, uNight) * uHeat);
         }
-        c = mix(c, uSunColour, clamp(.5 - (d - uSun.z * (1. + .1 * uHeat)) * uDpr, 0., 1.) * mix(.92, 1., uNight));
+        float disc = clamp(.5 - (d - uSun.z * (1. + .1 * hot)) * uDpr, 0., 1.);
+        c = mix(c, uSunColour, disc * mix(.92, 1., uNight) * mix(.075, 1., lit));
 
         if (uNight > .01) {
           // one possible star in every 34 pixel square, but none behind the words
@@ -136,7 +144,16 @@ const SHADERS = (() => {
           float star = (1. - smoothstep(.3 / 34., 1.3 / 34., length(f - at * .8))) * step(.72, r) * (1. - smoothstep(.35, .8, down));
           vec2 z = (p - uTitle.xy) / uTitle.zw;
           star *= smoothstep(.72, 1.05, max(abs(z.x), abs(z.y)));
-          c += star * .55 * uNight * (.6 + .4 * r) * (1. - uCloud);
+          c += star * .55 * uNight * (.6 + .4 * r) * (1. - uCloud) * (1. - disc);
+
+          // and a shooting star, which is brightest at the front
+          vec2 whole = uStar.zw - uStar.xy;
+          float share = dot(p - uStar.xy, whole) / max(dot(whole, whole), 1.);
+          float front = uStarGone * 1.25, tail = front - .55;
+          float beside = length(p - uStar.xy - whole * clamp(share, 0., 1.));
+          float streak = smoothstep(tail, front, share) * step(share, min(front, 1.)) * (1. - smoothstep(.3, 1.5, beside));
+          streak *= smoothstep(0., .15, uStarGone) * (1. - smoothstep(.7, 1., uStarGone)) * (1. - disc);
+          c = mix(c, vec3(.96, .98, 1.), streak * (1. - uCloud) * smoothstep(.72, 1.05, max(abs(z.x), abs(z.y))));
         }
         c = mix(c, vec3(.88, .93, 1.), uFlash * mix(.5, .3, uNight) * (1. - .5 * down));
 

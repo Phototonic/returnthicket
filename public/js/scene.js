@@ -430,11 +430,13 @@ const FILLERS = 600;
 const shown = (count) =>
   Math.min(count, MOST + FILLERS * (Math.log(Math.max(count, MOST) / MOST) / Math.log(2000)));
 
-function layout() {
-  const width = stage.clientWidth;
-  const height = stage.clientHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (width * height * dpr ** 2 > 3.6e6) dpr = Math.sqrt(3.6e6 / (width * height)); // go easy on big screens
+// A frame is for when there are no words around the scene: how big that is, in pixels, how much room to leave
+// at the top, and how high the soil is at the bottom. See telly.js and the wallpaper in share.js.
+function layout(frame = telly.frame()) {
+  const { width, height } = frame ?? { width: stage.clientWidth, height: stage.clientHeight };
+  let dpr = frame?.dpr ?? Math.min(window.devicePixelRatio || 1, 2);
+  const most = frame?.dpr ? 1.6e7 : 3.6e6; // go easy on big screens, unless it's only for one picture
+  if (width * height * dpr ** 2 > most) dpr = Math.sqrt(most / (width * height));
   Object.assign(view, { width, height, dpr });
   for (const c of [canvas, ink]) {
     c.width = Math.round(width * dpr);
@@ -442,12 +444,12 @@ function layout() {
   }
 
   const sentence = $('head').getBoundingClientRect();
-  const words = sentence.bottom - stage.getBoundingClientRect().top;
+  const words = frame?.top ?? sentence.bottom - stage.getBoundingClientRect().top;
   const dip = clamp(width * 0.022, 8, 30);
-  const ground = Math.max(120, height - panel.offsetHeight - dip - 4);
+  const ground = Math.max(120, height - (frame?.soil ?? panel.offsetHeight) - dip - 4);
   // there's room for about 22 m, or for a 16 m tree under the words if that's tighter
   const scale = Math.min(ground / 22, Math.max(ground * 0.5, ground - words - 12) / 16.3);
-  const title = [width / 2, 0, Math.min(width, sentence.width + 60) / 2, words + 10];
+  const title = [width / 2, 0, ...(frame ? [1, 1] : [Math.min(width, sentence.width + 60) / 2, words + 10])];
   Object.assign(view, { words, dip, ground, scale, title });
 
   const narrow = width < 700;
@@ -688,6 +690,9 @@ function moment() {
   const sky = {
     ...shared,
     uNight: state.dark ? 1 : 0,
+    uMoon: moonlight(Date.now()),
+    uStar: state.star?.line ?? [0, 0, 0, 0],
+    uStarGone: state.star?.gone ?? 0,
     uSun: sun,
     uTop: colours.top,
     uLow: colours.low,

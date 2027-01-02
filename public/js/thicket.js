@@ -222,6 +222,7 @@ function setAddress(hash) {
 
 function leaveThicket() {
   if (!thicket.open) return;
+  telly.off();
   Object.assign(thicket, { open: false, waiting: false, held: null });
   closeCards();
   document.body.classList.remove('thicket', 'waiting');

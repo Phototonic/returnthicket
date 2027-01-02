@@ -869,9 +869,9 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
       await page.keyboard.press('Tab');
       reached.add(await page.evaluate(() => document.activeElement.id));
     }
-    for (const id of ['sun', 'why', 'me', 'back', 'years', 'fly', 'more', 'water', 'tag'])
+    for (const id of ['sun', 'why', 'share', 'me', 'back', 'years', 'fly', 'more', 'water', 'tag'])
       assert.ok(reached.has(id), `the Tab key never gets to #${id}`);
-    for (const id of ['undo', 'go', 'share', 'mine', 'many', 'what', 'older', 'newer'])
+    for (const id of ['undo', 'go', 'mine', 'many', 'what', 'older', 'newer'])
       assert.ok(!reached.has(id), `#${id} shouldn’t be there`);
 
     await page.focus('#years');
