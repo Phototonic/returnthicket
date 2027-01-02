@@ -227,6 +227,7 @@ function leaveThicket() {
   closeCards();
   document.body.classList.remove('thicket', 'waiting');
   $('you').classList.remove('pour', 'pace');
+  growOld(0);
   ink.style.cursor = '';
   closeYard();
   goToSeason(thicket.season, true);
@@ -604,13 +605,20 @@ function tickThicket(dt) {
 function placeThicket(dt, arrived) {
   const grove = chosenGrove();
   const scale = zoom();
+  const size = peopleScale();
   const middle = view.width / 2;
   const half = between(thicket.at, 'half');
+  tickFamily();
 
-  const x = Math.min(middle + clamp(half * 0.84, 0.86, 4.6) * scale, view.width - 0.32 * scale - 4);
-  stand(x, scale);
-  $('you').classList.toggle('pace', !still && !arrived && !thicket.rewind);
-  $('you').classList.toggle('pour', thicket.pour > 0.3);
+  // when there are two of them the other one needs some room as well
+  const gap = Math.max(clamp(half * 0.84, 0.86, 4.6) * scale, family.comes * (BESIDE + 0.6) * size);
+  const x = Math.min(middle + gap, view.width - 0.32 * size - 4);
+  stand(x, size);
+  growOld(family.years);
+  placeHeir(x, size);
+  placeSwing(dt, arrived);
+  for (const id of ['you', 'heir']) $(id).classList.toggle('pace', !still && !arrived && !thicket.rewind);
+  $('you').classList.toggle('pour', thicket.pour > 0.3 && family.given < 0.5);
 
   // one thought at a time, or nobody can read any of them
   const thirsty =
@@ -622,7 +630,7 @@ function placeThicket(dt, arrived) {
   const margin = lastGrove() && view.width >= 700 ? 74 : 10; // there's an arrow at the side of a wide page
   const over = clamp(x - 34, 10, view.width - across - margin);
   thought.style.setProperty('--head', `${Math.min(x - over, across - 24)}px`);
-  thought.style.transform = `translate(${over}px,${groundY(x) - 1.72 * scale - yard.hat - thought.offsetHeight - 16}px)`;
+  thought.style.transform = `translate(${over}px,${groundY(x) - 1.72 * size - yard.hat - thought.offsetHeight - 16}px)`;
 
   if (!grove) return;
   const tag = $('tag');
@@ -683,6 +691,9 @@ const drift = () => clamp(1.5 * pace(rightNow(), thicket.months), -0.6, 1);
 const PETALS = hex('ff6a45 fdf3e4 f7c04a f093b2');
 const HEART = hex('c4541f');
 
+// The trees turn a little, so you can see they're not flat.
+const treeTurn = () => (still ? 0 : 0.1 * Math.sin(state.time * 0.23) + state.turn);
+
 function renderThicket() {
   const { groves, sheet, copies, shown } = thicket;
   const { width, height, dpr, ground } = view;
@@ -716,7 +727,7 @@ function renderThicket() {
   drawCopies(copies.near, extras, colours.near, now);
 
   // the one in the middle goes last, so nothing's in front of it
-  const turn = still ? 0 : 0.1 * Math.sin(state.time * 0.23) + state.turn;
+  const turn = treeTurn();
   const middle = chosenGrove();
   showing.sort((a, b) => (a.id == middle.id) - (b.id == middle.id));
   for (const { tree, growth, foot } of showing)

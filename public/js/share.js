@@ -178,6 +178,7 @@ async function wallpaper() {
     placeThicket(0, true);
     tickVisitors(0);
     [sheet, pen] = newSheet();
+    stickers.push(...familyStickers());
     if (named) stickers.push(signSticker());
     stickers.push(person());
     if (yard.shown >= 1) {

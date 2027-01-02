@@ -55,31 +55,73 @@
   <canvas id="ink" aria-hidden="true"></canvas>
   <i id="dot" class="off"></i>
 
+  <!-- the swing and the next one to do the watering only turn up in your thicket, years from now. See family.js.
+       The swing is drawn in centimetres, from the branch down -->
+  <svg id="swing" viewBox="0 0 100 100" aria-hidden="true">
+    <g id="swinging">
+      <path id="ropes" fill="none"/>
+      <g id="plank">
+        <g id="rider" transform="scale(.68)">
+          <g id="rider-back">
+            <path d="M-4-8h16v14H-4z" fill="var(--ground)"/>
+            <path d="M2-88c-10 0-14 7-14 18l-3 72h34l-1-72c0-12-6-18-16-18z" fill="#2f7c8c"/>
+            <path d="M8-87c7 2 10 8 10 17l1 72H8z" fill="#235f6c"/>
+            <circle cx="1" cy="-104" r="16.5" fill="var(--ground)"/>
+            <path d="M6-74-15-50l3 7L10-58z" fill="#235f6c"/>
+          </g>
+          <path d="M8-8-34-10l-1 11L8 6z" fill="var(--ground)"/>
+          <g transform="translate(-33 -5)"><path id="rider-legs" d="M-5-4h10l-1 44h-9z" fill="var(--ground)"/></g>
+        </g>
+        <path d="M-17 0h34" stroke="#7d4b35" stroke-width="6" stroke-linecap="round"/>
+      </g>
+    </g>
+  </svg>
+  <svg id="heir" viewBox="0 0 70 172" aria-hidden="true">
+    <g id="heir-body">
+      <path d="M25 104 23 172h9l3-56 3 56h9l-2-68z" fill="var(--ground)"/>
+      <path d="M35 36c-12 0-16 8-17 21l-5 57h44l-5-57c-1-13-5-21-17-21z" fill="#2f7c8c"/>
+      <path d="M40 36c8 2 11 9 12 21l5 57H46z" fill="#235f6c"/>
+      <g id="heir-can" fill="#f2b33d">
+        <path d="M3 106c0-13 17-13 17 0" fill="none" stroke="#c98a1f" stroke-width="3"/>
+        <path d="M-1 105h23l2 19H-3zM-1 116l-18-17-4 4 21 20z"/>
+        <path d="M14 105h8l2 19H13z" fill="#d99a28"/>
+        <path d="M-28 101l9-9 3 5-7 7z" fill="#c98a1f"/>
+      </g>
+      <path d="M20 52 8 90l7 4 11-30z" fill="#2f7c8c"/>
+      <path id="heir-side" d="M50 52l12 38-7 4-11-30z" fill="#235f6c"/>
+      <circle id="heir-head" cx="35" cy="21" r="13.5" fill="var(--ground)"/>
+    </g>
+  </svg>
+
   <!-- the person is 172 units tall and 1.72 m in the scene -->
   <svg id="you" viewBox="0 0 70 172" aria-hidden="true">
     <g>
+      <path id="stick" d="M58 92c-1-6 9-7 9 0L70 171" fill="none" stroke="#7d4b35" stroke-width="3.6" stroke-linecap="round" opacity="0"/>
       <path d="M25 104 23 172h9l3-56 3 56h9l-2-68z" fill="var(--ground)"/>
-      <path d="M35 36c-12 0-16 8-17 21l-5 57h44l-5-57c-1-13-5-21-17-21z" fill="#ff6a45"/>
-      <path d="M40 36c8 2 11 9 12 21l5 57H46z" fill="#e04a2a"/>
-      <g id="arm">
-        <g id="can" fill="#f2b33d">
-          <path d="M3 106c0-13 17-13 17 0" fill="none" stroke="#c98a1f" stroke-width="3"/>
-          <path d="M-1 105h23l2 19H-3zM-1 116l-18-17-4 4 21 20z"/>
-          <path d="M14 105h8l2 19H13z" fill="#d99a28"/>
-          <path d="M-28 101l9-9 3 5-7 7z" fill="#c98a1f"/>
+      <g id="bend">
+        <path d="M35 36c-12 0-16 8-17 21l-5 57h44l-5-57c-1-13-5-21-17-21z" fill="#ff6a45"/>
+        <path d="M40 36c8 2 11 9 12 21l5 57H46z" fill="#e04a2a"/>
+        <g id="reach"><g id="arm">
+          <g id="can" fill="#f2b33d"><g id="level">
+            <path d="M3 106c0-13 17-13 17 0" fill="none" stroke="#c98a1f" stroke-width="3"/>
+            <path d="M-1 105h23l2 19H-3zM-1 116l-18-17-4 4 21 20z"/>
+            <path d="M14 105h8l2 19H13z" fill="#d99a28"/>
+            <path d="M-28 101l9-9 3 5-7 7z" fill="#c98a1f"/>
+          </g></g>
+          <path d="M20 52 8 90l7 4 11-30z" fill="#ff6a45"/>
+        </g></g>
+        <g id="elbow"><path id="side" d="M50 52l12 38-7 4-11-30z" fill="#e04a2a"/></g>
+        <circle cx="35" cy="21" r="13.5" fill="var(--ground)"/>
+        <path id="hair" d="M21.3 24c-3-11 4-18.5 13.7-18.5S51.7 13 48.7 24c-1.5 3-3.2 4.5-4.7 5.5.8-5-.3-9.5-4-12-5 1.5-10.5 1.5-15 .2-2 1.8-3 4-3.7 6.3z" opacity="0"/>
+        <g id="brolly">
+          <path d="M46-42 57 66" fill="none" stroke="#7d4b35" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M-8 4C-9-25 13-43 41-46s53 9 59 38c-6-7-20-5-25 2-6-6-20-5-25 3-7-7-20-5-26 2-6-5-20-4-26 3z" fill="#f2b33d"/>
+          <path d="M41-46c28-3 53 9 59 38-6-7-20-5-25 2-4-19-14-36-34-40z" fill="#d99a28"/>
+          <path d="M49 52l13 14-6 6-13-10z" fill="#e04a2a"/>
         </g>
-        <path d="M20 52 8 90l7 4 11-30z" fill="#ff6a45"/>
-      </g>
-      <path id="side" d="M50 52l12 38-7 4-11-30z" fill="#e04a2a"/>
-      <circle cx="35" cy="21" r="13.5" fill="var(--ground)"/>
-      <g id="brolly">
-        <path d="M46-42 57 66" fill="none" stroke="#7d4b35" stroke-width="3.5" stroke-linecap="round"/>
-        <path d="M-8 4C-9-25 13-43 41-46s53 9 59 38c-6-7-20-5-25 2-6-6-20-5-25 3-7-7-20-5-26 2-6-5-20-4-26 3z" fill="#f2b33d"/>
-        <path d="M41-46c28-3 53 9 59 38-6-7-20-5-25 2-4-19-14-36-34-40z" fill="#d99a28"/>
-        <path d="M49 52l13 14-6 6-13-10z" fill="#e04a2a"/>
-      </g>
-      <g id="drops" fill="#8fd0dc">
-        <circle r="2.2"/><circle r="1.7"/><circle r="2"/><circle r="1.6"/><circle r="2.2"/><circle r="1.8"/>
+        <g id="drops" fill="#8fd0dc">
+          <circle r="2.2"/><circle r="1.7"/><circle r="2"/><circle r="1.6"/><circle r="2.2"/><circle r="1.8"/>
+        </g>
       </g>
     </g>
   </svg>
@@ -560,6 +602,7 @@
 <script src="js/checkout.js"></script>
 <script src="js/land.js"></script>
 <script src="js/thicket.js"></script>
+<script src="js/family.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/visitors.js"></script>
 <script src="js/picker.js"></script>

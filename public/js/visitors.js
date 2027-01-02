@@ -134,6 +134,7 @@ const roomFor = (trees) =>
 function lookAround() {
   const { width, words } = view;
   const scale = zoom();
+  const size = peopleScale(); // the same for the person
   const narrow = width < 700;
   const { sign } = thicket;
   const { personX: x } = state;
@@ -145,7 +146,7 @@ function lookAround() {
     scale, // for every metre
     unit: Math.max(0.62, (scale / 100) * (narrow ? 0.85 : 1)), // for every centimetre of animal
     trunk: trunkOf(chosenGrove()),
-    person: { x, top: groundY(x) + 3 - 1.635 * scale },
+    person: { x, size, top: groundY(x) + 3 - 1.635 * size },
   };
   // the bowl goes at the foot of the sign if there's no room next to it
   const next = sign.left - 45 * geo.unit;
@@ -165,7 +166,7 @@ const atBowl = onGround(({ bowl, unit }, wide) => bowl - 26 * unit - wide / 2, {
 const pastBowl = onGround(({ bowl, unit }) => bowl - 175 * unit, { flip: true });
 const nextToYou = onGround(({ person, unit }) => person.x + 95 * unit);
 const furtherOn = onGround(({ person, unit }) => person.x + 190 * unit);
-const underCan = onGround(({ person, scale }, wide) => person.x - 0.16 * scale - wide / 2, { low: true });
+const underCan = onGround(({ person }, wide) => person.x - 0.16 * person.size - wide / 2, { low: true });
 const rightEdge = onGround(({ width }, wide) => width - 4 - wide / 2);
 const leftEdge = onGround((geo, wide) => 4 + wide / 2, { flip: true });
 const GROUND = [atBowl, nextToYou, pastBowl, furtherOn, underCan, rightEdge, leftEdge];
@@ -176,7 +177,9 @@ const onSign = (share) => ({
 });
 const SIGN = [onSign(0.3), onSign(0.72)];
 
-const HEAD = [{ flip: true, at: ({ person, scale }) => ({ x: person.x + 0.04 * scale, y: person.top + 3 }) }];
+const HEAD = [
+  { flip: true, at: ({ person: { x, size, top } }) => ({ x: x + (0.04 - family.lean) * size, y: top + 3 }) },
+];
 
 // These are always on the move. "side" is which side of the page or the tree they keep to.
 const FLOATING = ['sky', 'flowers', 'moon'];
@@ -193,13 +196,13 @@ function reach(who, spot, geo) {
 // Where one of them could go: where it is already if that's still fine, or else the best place that's
 // free. "taken" has the spots that are gone, and what's gone of the ground and the top of the sign.
 function findSpot(who, geo, taken, now) {
-  const { narrow, width, scale, unit } = geo;
+  const { narrow, width, person, unit } = geo;
   const [, , w, h] = who.box.split(' ').map(Number);
   const tall = (who.wide * unit * h) / w;
   const isFree = (spot) => {
     if (taken[who.sits]?.includes(spot)) return false;
     if (spot.side || HEAD.includes(spot)) return true;
-    if (spot.low && tall > 0.46 * scale) return false;
+    if (spot.low && tall > 0.46 * person.size) return false;
     const [left, right] = reach(who, spot, geo);
     const isGround = GROUND.includes(spot);
     if (isGround && (left < 2 || right > width - 2)) return false;
@@ -207,7 +210,7 @@ function findSpot(who, geo, taken, now) {
   };
   const ground = narrow ? NARROW_GROUND : GROUND;
   const choices = {
-    head: [...(scale > 75 ? HEAD : []), ...SIGN, ...ground], // a tiny person has no room up there
+    head: [...(person.size > 75 ? HEAD : []), ...SIGN, ...ground], // a tiny person has no room up there
     sign: [...SIGN, ...ground],
     ground,
     sky: SIDES,
@@ -219,15 +222,16 @@ function findSpot(who, geo, taken, now) {
 
 // Gives as many of them a place as there's room for. Whoever is in "keep" stays put if possible.
 function seat(list, geo, most, keep = new Map()) {
-  const { person, scale, sign, trunk, narrow, bowl, unit } = geo;
+  const { person, sign, trunk, narrow, bowl, unit } = geo;
   const half = (BOWL.wide / 2) * unit;
   const grass = [
     [sign.left + (narrow ? 18 : 0), sign.left + sign.wide],
     [trunk - 5, trunk + 5],
     // there's no room next to the person on a phone, so there they can stand in front of one leg
-    [person.x - 0.14 * scale, person.x + (narrow ? -0.14 : 0.2) * scale],
+    [person.x - 0.14 * person.size, person.x + (narrow ? -0.14 : 0.2) * person.size],
     [bowl - half, bowl + half],
   ];
+  if (family.comes) grass.push([person.x - 1.5 * person.size, person.x]);
   const taken = { grass, board: [], head: [], sky: [], flowers: [], moon: [] };
   const seated = new Map();
   const ordered = [...list].sort((a, b) => keep.has(b.kind) - keep.has(a.kind));
@@ -818,10 +822,10 @@ function hush() {
 // How far from the left it goes: over the middle of whoever it is, or if they're on the ground, a bit to
 // the side when that keeps the sign and your head in view.
 function besideThem(middle, wide, onGround) {
-  const { sign, person, scale } = lookAround();
+  const { sign, person } = lookAround();
   const inTheWay = [
     [sign.left - 6, sign.left + sign.wide + 6],
-    [person.x - 0.25 * scale, person.x + 0.25 * scale],
+    [person.x - 0.25 * person.size, person.x + 0.25 * person.size],
   ];
   const [least, most] = [10, view.width - wide - 10];
   const centred = middle - wide / 2;

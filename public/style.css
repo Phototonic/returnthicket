@@ -186,7 +186,9 @@ body:not(.thicket) .there,
   }
 }
 
-#you {
+#you,
+#heir,
+#swing {
   position: absolute;
   top: 0;
   left: 0;
@@ -197,7 +199,17 @@ body:not(.thicket) .there,
   pointer-events: none;
 }
 
-#you > g {
+#swing {
+  width: 100px;
+  height: 100px;
+}
+
+body:not(.thicket) :is(#heir, #swing),
+.waiting :is(#heir, #swing) {
+  visibility: hidden;
+}
+
+:is(#you, #heir) > g {
   transform-origin: 35px 172px;
 }
 
@@ -209,7 +221,7 @@ body:not(.thicket) .there,
   animation: walk 0.25s linear 4;
 }
 
-#you.pace > g {
+:is(#you, #heir).pace > g {
   animation: walk 0.25s linear infinite;
 }
 

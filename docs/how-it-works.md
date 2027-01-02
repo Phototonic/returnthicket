@@ -4,7 +4,7 @@ The long version, for whoever wants to check the sums or is simply that curious.
 
 - [From a doodle to a year](#from-a-doodle-to-a-year)
 - [Planting real ones](#planting-real-ones)
-- [Your thicket](#your-thicket): [how far they’ve got](#how-far-theyve-got), [real hours](#real-hours), [arrivals](#arrivals), [on your wall](#on-your-wall) and [what it keeps](#what-it-keeps)
+- [Your thicket](#your-thicket): [how far they’ve got](#how-far-theyve-got), [real hours](#real-hours), [arrivals](#arrivals), [looking ahead](#looking-ahead), [on your wall](#on-your-wall) and [what it keeps](#what-it-keeps)
 - [Day, night and the seasons](#day-night-and-the-seasons): [the moon and the shooting stars](#the-moon-and-the-shooting-stars)
 - [The weather](#the-weather)
 - [Native trees](#native-trees)
@@ -121,6 +121,18 @@ There are 25 animals to meet, and they all get about without burning any fuel. N
 - **Ignoring them costs nothing.** There are no points or streaks, nobody leaves the list, and three of them only dare to come when you've been away for five days.
 
 The visits are made up. How the animals get about isn't, and every story links to where it's from. The cat is a joke.
+
+### Looking ahead
+
+A tree takes longer to grow up than most of us have been around for, so things happen to the person with the can as well if you slide far enough. It's nicer to find out for yourself, but here's what:
+
+- **They get older.** The hair goes grey from about 12 years after the first tree went in, and there's a walking stick by 30.
+- **A swing turns up** when a tree is about 16, if it has a branch on the right that's low and thick enough. Plenty of drawings don't, and palms never do.
+- **Somebody takes over.** The child on the swing ends up next to them, and has the can at around 40.
+
+It goes by real years, so if this page is still here in 2057 you won't need the slider. None of it touches the sums.
+
+**The people are too big.** The taller a tree gets, the further back you stand, and at the right size you'd hardly see them. So they stop shrinking at some point. On a big screen they never get that far, but on a phone held sideways a full-grown tree looks about a third as tall next to them as it is. The sums only go by what you drew.
 
 ### On your wall
 
