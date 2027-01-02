@@ -934,6 +934,6 @@ function nativeOf(place) {
 }
 
 // To see the one from Canada wherever you are, add ?tree=CA to the address.
-const NATIVE = nativeOf(new URLSearchParams(location.search).get('tree') ?? HERE[2]);
+const NATIVE = nativeOf((!STREAM && new URLSearchParams(location.search).get('tree')) || HERE[2]);
 
 const withA = (name) => `${/^ʻ?[aeiou]/i.test(name.normalize('NFD')) ? 'an' : 'a'} ${name}`;

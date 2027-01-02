@@ -241,6 +241,7 @@ function leaveThicket() {
 }
 
 addEventListener('hashchange', () => {
+  if (STREAM) return;
   const wanted = location.hash == '#thicket';
   if (wanted && !thicket.open) visitThicket();
   if (!wanted && thicket.open) fade(leaveThicket);

@@ -134,9 +134,21 @@ describe('everything around it', () => {
     assert.deepEqual(links('how-many-trees.html'), [home]);
   });
 
+  it('never gives two things the same name', () => {
+    const twice = (names) => names.filter((name, i) => names.indexOf(name) != i);
+    for (const name of ['index', 'how-many-trees', 'live', '404'])
+      assert.deepEqual(twice([...site(`${name}.html`).matchAll(/ id="([^"]+)"/g)].map(([, id]) => id)), []);
+    const scripts = [...site('index.html').matchAll(/<script src="js\/(.+?)">/g)].map(([, name]) => name);
+    const names = scripts.flatMap((name) =>
+      [...site('js', name).matchAll(/^(?:const|let|(?:async )?function\*?) (\w+)/gm)].map(([, one]) => one),
+    );
+    assert.ok(names.length > 500);
+    assert.deepEqual(twice(names), []);
+  });
+
   it('gives search engines the right addresses', () => {
     const addresses = [...site('sitemap.xml').matchAll(/<loc>(.+?)<\/loc>/g)].map(([, address]) => address);
-    assert.equal(addresses.length, 2);
+    assert.equal(addresses.length, 3);
     for (const address of addresses) {
       const name = new URL(address).pathname.slice(1) || 'index';
       assert.ok(site(`${name}.html`).includes(`<link rel="canonical" href="${address}">`), address);

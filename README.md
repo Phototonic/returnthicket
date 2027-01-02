@@ -39,6 +39,14 @@ The share button has one ready for your tree. Departs: now. Arrives: 2066. Pleas
 
 <img src="docs/pass.jpg" width="420" alt="A boarding pass for an English oak, with a picture of it in autumn. Departs: now, London to New York and back. Arrives: 2066, give or take 13 years. Seat: 1A, outdoors. Baggage: 770 kg of CO₂. Please remain seated.">
 
+While you draw, there's a slider to guess the year. You'll be too early. Everybody is.
+
+## The slowest live stream in the world
+
+One oak is paying off one flight to New York. [It's on right now](https://returnthicket.com/live), and it should be done in 2065. Everybody sees the same tree, in the same weather. You can't skip ahead.
+
+<a href="https://returnthicket.com/live"><img src="public/live.jpg" width="640" alt="A tiny oak seedling without any leaves on a snowy hill, and a person with a watering can standing next to it. It says: Live until 2065."></a>
+
 ## Plant some for real
 
 Once your tree has grown, there’s a tag on it. It offers to plant real ones, at a dollar each, through a charity called [One Tree Planted](https://onetreeplanted.org/). The money goes straight to them. This site never touches it and isn’t connected to the charity.

@@ -59,6 +59,8 @@ That takes about ten minutes. GitHub runs the same tests on every pull request, 
 | `sums.test.js` | Checks the sums, sunsets included, and grows a lot of odd drawings |
 | `page.test.js` | Opens the page in Chromium and tries every control. Other browsers aren't covered |
 | `opening.test.js` | Watches the page come in, and one view fade into the other |
+| `guess.test.js` | Guesses the year, well and badly, and checks that nobody has to |
+| `stream.test.js` | Watches the live stream from several places, and skips ahead to the end. Nobody else can |
 | `plain.test.js` | Works out every number on the page with the table again, and checks what search engines get |
 | `thicket.test.js` | Goes through whole visits to a thicket, once with it kept in the browser and once on the server |
 | `route.test.js` | Follows the trees along a flight, in words, on the map and in the sky |
@@ -83,6 +85,7 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/index.html` | The page and the "How it works" text |
 | `public/style.css` | How the page looks around the scene |
 | `public/how-many-trees.html` | The answer in a table, with no drawing needed |
+| `public/live.html`, `public/live.jpg` | The address of the live stream, and the picture that shows up when somebody shares it. It sends you on to the page itself |
 | `public/404.html` | What you get at a wrong address |
 | `public/plain.css` | How those two look |
 | `public/robots.txt`, `public/sitemap.xml` | What search engines want to know |
@@ -122,6 +125,8 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/js/share.js` | The picture to save or send, the wallpaper, and links with a question filled in |
 | `public/js/pass.js` | The boarding pass for your tree |
 | `public/js/route.js` | How far along your flight the trees have got, and the map of it |
+| `public/js/guess.js` | Guessing the year before you get to see it |
+| `public/js/stream.js` | The slowest live stream in the world |
 | `public/js/opening.js` | How the page comes in, and how one view fades into the other |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |
 | `server/worker.mjs` | The server, which looks after thickets and finds out what the weather's like |
@@ -133,5 +138,5 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `tools/hours.js` | Works out the typical days in `public/js/hours.js`. How to run it is at the top of the file |
 | `tools/zones.js` | Makes `public/js/zones.js`. How to run it is at the top of the file |
 | `tools/land.js` | Makes `public/js/land.js`. How to run it is at the top of the file |
-| `tools/link.js` | Takes the picture for shared links |
+| `tools/link.js` | Takes the pictures for shared links |
 | `tools/icons.js` | Makes `public/favicon.ico` out of `public/icon.svg`, and `public/icon.png` out of `tools/home-screen.svg` |

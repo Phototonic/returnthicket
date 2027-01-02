@@ -9,7 +9,9 @@ const TROPIC = 23.4; // no winter any closer to the equator than this
 // Where you are, as latitude, longitude and country, going by the time zone your clock is set to. That's close
 // enough for a sunset, so the page never has to ask. A zone that isn't a place, such as UTC, counts as somewhere
 // on the equator, where every day lasts from six to six and it's always summer.
-const HERE = ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? [
+// The live stream is the same for everybody, so there it's always Greenwich. See stream.js.
+const STREAM = new URLSearchParams(location.search).has('stream');
+const HERE = ZONES[STREAM ? 'Europe/London' : Intl.DateTimeFormat().resolvedOptions().timeZone] ?? [
   0,
   -new Date().getTimezoneOffset() / 4,
 ];
@@ -69,7 +71,7 @@ colourPage(isNight());
 {
   const { classList, style } = document.documentElement;
   classList.add('opening', ['spring', 'summer', 'autumn', 'winter'][seasonAt(Date.now())]);
-  classList.toggle('visiting', location.hash == '#thicket');
+  classList.toggle('visiting', location.hash == '#thicket' || STREAM);
   try {
     // the sprout goes where your tree is. app.js remembers how many pixels that is from the middle
     const { trunk } = JSON.parse(localStorage.getItem('return-thicket-1'));

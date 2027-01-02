@@ -14,9 +14,10 @@ const files = ['zones', 'data', 'tree', 'natives'].map(read).join('\n');
 const page = new Function(
   'HERE',
   'location',
+  'STREAM',
   `${files}
   return { DOODLES, LEAF, LOOKS, NATIVE, NATIVES, SILHOUETTES, ZONES, growShape, nativeOf, withA };`,
-)([0, 0], { search: '' });
+)([0, 0], { search: '' }, false);
 
 const flat = () => 0;
 const whole = (name) => {

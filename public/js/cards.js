@@ -741,7 +741,7 @@ door.addEventListener('close', () => {
 function fillAccount() {
   const { removed, groves, tab, email } = thicket;
   write('whose', email);
-  $('lost').hidden = !removed.length;
+  $('taken-out').hidden = !removed.length;
   $('all-gone').hidden = !groves.length && !tab.length;
   write('burn', 'Delete everything');
   delete $('burn').dataset.sure;

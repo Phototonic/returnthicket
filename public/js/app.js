@@ -125,6 +125,7 @@ function verdict() {
   const owed = debt();
   const count = howMany();
   const share = (count * tree.kg) / owed.kg; // how much of it they'd cover, fully grown
+  const guessed = (years) => (+$('many').value ? '' : guessLine(years)); // that was about one tree
 
   if (what == 'jets' && share < 1) {
     const years = payday();
@@ -133,7 +134,7 @@ function verdict() {
       count == 1
         ? `One tree after another, ${times} in a row.`
         : `${digits(count)} trees at a time, ${times} times over.`;
-    return [`Paid off in ${calendar(today() + years)}`, `${how}\n${longAgo(years)}`.trim()];
+    return [`Paid off in ${calendar(today() + years)}`, `${how}\n${guessed(years) || longAgo(years)}`.trim()];
   }
 
   if (share >= 1) {
@@ -148,7 +149,7 @@ function verdict() {
     let prize = 'one person’s year';
     if (what == 'fly') prize = `${plural(Math.round(owed.hours), 'hour')} ${TREATS[state.seat]}`;
     if (what == 'drive') prize = '10,000 km in a car';
-    return [big, `One tree. ${about}\n${byTrain() || `All for ${prize}.`}`];
+    return [big, `One tree. ${about}\n${guessed(years) || byTrain() || `All for ${prize}.`}`];
   }
 
   const percent = share * 100;
@@ -162,6 +163,8 @@ function verdict() {
     enough <= MANY.at(-1)
       ? `${capital(inWords(enough))} of them would do it.`
       : `It would take ${digits(enough)} of them.`;
+  const never = guessed(Infinity);
+  if (never) return [big, `${never}\n${more}`];
   if (percent < 2) {
     let use = `It gets you ${far} down the road.`;
     if (what == 'fly') {
@@ -207,7 +210,9 @@ function tell() {
     const jets = state.what == 'jets';
     if (mode == 'grow' && share < 1) {
       const percent = jets ? (share * 100).toFixed(2) : Math.floor(share * 100);
-      words = [`${Math.floor(today() + state.growth * tree.years)}`, `${percent}% soaked up`];
+      const year = Math.floor(today() + state.growth * tree.years);
+      const isPast = hunch.year && year > hunch.year;
+      words = [`${year}`, `${percent}% soaked up${isPast ? `. There goes ${hunch.year}.` : ''}`];
     } else {
       words = verdict();
       if (jets) words[0] = `Paid off in ${calendar(today() + state.years)}`; // it races ahead to the answer
@@ -234,6 +239,7 @@ function setMode(mode) {
   $('undo').hidden = !(mode == 'draw' || (mode == 'empty' && state.before));
   $('mine').classList.toggle('short', !$('undo').hidden); // on a phone there isn't room for both
   $('dial').classList.toggle('off', mode != 'grown');
+  $('hunch').classList.toggle('off', mode != 'draw');
   $('share').classList.toggle('off', mode != 'grown');
   $('tag').classList.toggle('off', mode != 'grown');
   if (mode == 'grown') fillTag();
@@ -296,6 +302,7 @@ function clearSky() {
     if (state.risen < 1) Object.assign(state, { risen: 1, growth: 1 });
   }
   if (state.strokes.length) state.before = state.strokes;
+  forgetGuess();
   Object.assign(state, { strokes: [], extra: 0, head: 0, paid: 0, flow: 0, hand: null, ink: 1 });
   paint();
   place(true);
@@ -524,6 +531,10 @@ const overSun = (e) => {
 };
 
 ink.addEventListener('pointerdown', (e) => {
+  if (STREAM) {
+    if (!e.button) poke();
+    return;
+  }
   if (thicket.open) {
     pull.down(e);
     return;
@@ -534,6 +545,7 @@ ink.addEventListener('pointerdown', (e) => {
 });
 
 ink.addEventListener('pointermove', (e) => {
+  if (STREAM) return;
   if (!current) state.turnTo = e.pointerType == 'mouse' ? (e.clientX / view.width - 0.5) * -0.22 : 0;
   if (thicket.open) {
     pull.move(e);
@@ -609,15 +621,20 @@ $('go').onclick = () => {
   }
 };
 $('undo').onclick = undo;
-$('sun').onclick = nextSeason;
+$('sun').onclick = STREAM ? poke : nextSeason;
 
 // Opened straight from a folder, the link to the other page needs the whole file name.
-if (!SERVER) $('table').href += '.html';
+if (!SERVER) {
+  $('table').href += '.html';
+  $('tune-in').href = '?stream';
+  $('own').href = location.pathname;
+}
 
 $('why').onclick = () => {
   $('sums').showModal();
   // the thicket has a part of its own
-  if (thicket.open) $('about-thicket').scrollIntoView();
+  if (STREAM) $('about-stream').scrollIntoView();
+  else if (thicket.open) $('about-thicket').scrollIntoView();
   else $('about-thicket').parentElement.scrollTop = 0;
 };
 for (const box of document.querySelectorAll('dialog')) {
@@ -628,6 +645,7 @@ for (const box of document.querySelectorAll('dialog')) {
 }
 
 addEventListener('keydown', (e) => {
+  if (STREAM) return;
   const { tagName } = e.target;
   if (document.querySelector('dialog[open]') || tagName == 'SELECT' || tagName == 'INPUT') return;
   if (thicket.open) {
@@ -713,6 +731,7 @@ function fillSentence() {
 
 function ask() {
   const before = state.what;
+  if (state.mode != 'draw') forgetGuess();
   fillSentence();
   if ((before == 'jets') != (state.what == 'jets')) $('many').value = 0; // the slider means something else now
   fillDial();
@@ -854,7 +873,8 @@ function tick(dt) {
   state.time += dt;
   tickWeather(dt);
   tickNight(dt);
-  if (thicket.open) tickThicket(dt);
+  if (STREAM) tickStream(dt);
+  else if (thicket.open) tickThicket(dt);
   else tickAnswer(dt);
 
   // two quick years go by while the tree grows, and end in the season they began
@@ -984,6 +1004,11 @@ function start() {
 
   setLight();
   goToSeason(seasonAt(Date.now()), true);
+  if (STREAM) {
+    tuneIn();
+    openUp();
+    return;
+  }
   ask();
 
   if ((memory.mine || memory.drawing) && isDrawing(memory.strokes)) {
@@ -1008,7 +1033,10 @@ function start() {
   thicket.email = recallText(LOGIN);
   if (location.hash == '#thicket') visitThicket().then(askAgain);
   else askAgain();
+  openUp();
+}
 
+function openUp() {
   takeOver();
   new ResizeObserver(measure).observe(stage);
   document.fonts.ready.then(measure);

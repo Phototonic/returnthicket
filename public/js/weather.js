@@ -145,7 +145,9 @@ function tickWeather(dt) {
 
 {
   const kind = new URLSearchParams(location.search).get('weather') ?? '';
-  if (Object.hasOwn(KINDS, kind)) {
+  if (STREAM)
+    weather.from = 'address'; // stream.js makes up its own
+  else if (Object.hasOwn(KINDS, kind)) {
     weather.from = 'address';
     setWeather(KINDS[kind]);
   } else if (SERVER) weather.due = 0;

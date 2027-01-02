@@ -898,7 +898,7 @@ describe('the page', { concurrency: AT_ONCE }, () => {
       });
     const wide = await read();
     assert.ok(wide.width > 900);
-    assert.equal(wide.parts.length, 9);
+    assert.equal(wide.parts.length, 10);
     assert.ok(wide.parts.every(({ beside }) => beside));
     assert.deepEqual([...new Set(wide.parts.slice(0, -1).map(({ stays }) => stays))], [34]); // the last one can't
     assert.ok(wide.letters.length > 9 && Math.max(...wide.letters) < 80, `${wide.letters}`);

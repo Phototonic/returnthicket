@@ -217,6 +217,11 @@
         <span id="count" aria-hidden="true">1 tree</span>
         <input type="range" id="many" aria-label="How many trees" min="0" max="16" step="1" value="0">
       </div>
+      <div id="hunch" class="dial here off">
+        <span id="guessed" aria-hidden="true"></span>
+        <input type="range" id="guess" aria-label="Guess the year it’s paid off" min="0" max="80" step="1" value="0">
+      </div>
+      <div class="dial live"><button id="seek" type="button" aria-label="Skip ahead"><i></i><b>Live</b></button></div>
       <div id="ahead" class="dial there">
         <span id="later" aria-hidden="true">Look ahead</span>
         <div>
@@ -226,6 +231,7 @@
       </div>
     </div>
     <div id="right">
+      <a id="own" class="main live" href="./">Draw your own</a>
       <button id="undo" class="quiet here" type="button" hidden>Undo</button>
       <button id="go" class="main here" type="button">Draw your own</button>
       <button id="fly" class="quiet there" type="button" aria-haspopup="dialog">Add a flight</button>
@@ -512,7 +518,7 @@
     <p>You’re logged in as <b id="whose"></b>. There’s no password, so anyone who types that email can see your thicket, and change it too.</p>
     <p class="plain"><button id="log-out" type="button">Log out</button></p>
     <p class="oops" role="alert"></p>
-    <div id="lost">
+    <div id="taken-out">
       <h3>Taken out</h3>
       <ul id="gone"></ul>
       <p class="tiny">Each of them gets deleted after 30 days.</p>
@@ -575,6 +581,12 @@
       <h3>Planting real ones</h3>
       <p>The tag on your tree goes straight to the checkout at <a href="https://onetreeplanted.org/">One Tree Planted</a>, a US charity that plants a tree for every dollar. It <a href="https://onetreeplanted.org/pages/faq">keeps an eye on each site for three years</a> but doesn’t publish how many trees survive. Plenty won’t. Across <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948">176 planted sites in tropical Asia</a>, 18% of the young trees were dead after a year and 44% after five. So plant some because more trees are a good thing, not because it makes the flight go away.</p>
       <p>The checkout tells this page what’s in your basket and when it’s paid for. It could say who you are as well, but the page doesn’t look. The charity gets to know that the order came from this site. Some browsers don’t allow any of that. Then the page just asks, and takes your word for it.</p>
+    </section>
+
+    <section id="about-stream">
+      <h3>The slowest live stream in the world</h3>
+      <p>One oak, planted on 2 January 2027, is paying off one flight from London to New York and back. It should be done in 2065. <a id="tune-in" href="live">You can watch</a>. Everybody sees the same tree, in the same made-up weather and the real daylight of Greenwich. It’s a drawing that keeps the hours of a real tree, so the number barely moves in winter and slips back a little at night. Unlike real ones it can’t die, which helps.</p>
+      <p>Somebody else means it: <a href="https://sunjoolee.cargo.site/Tree-001-detail">Tree-001</a> is an art project that wants to stream a living oak for as long as it lives, which could be 600 years.</p>
     </section>
 
     <section id="about-thicket">
@@ -643,6 +655,8 @@
 <script src="js/share.js"></script>
 <script src="js/pass.js"></script>
 <script src="js/route.js"></script>
+<script src="js/stream.js"></script>
+<script src="js/guess.js"></script>
 <script src="js/opening.js"></script>
 <script src="js/app.js"></script>
 </body>

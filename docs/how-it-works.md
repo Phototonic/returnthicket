@@ -55,6 +55,21 @@ Every one of those comes with a give or take of a third, because no two trees gr
 
 So the page works the year out again with trees that take a third longer and trees that take a third less, and halves the difference.
 
+### Guess first
+
+There's a slider for it while you draw. Leave it alone and you won't hear about it again. If you do guess, the page says how far out you were. Anything within the give or take counts as right, because the page could be that far out itself.
+
+## The slowest live stream
+
+[returnthicket.com/live](https://returnthicket.com/live) is one oak, planted on 2 January 2027 at noon, paying off one flight from London to New York and back. That's 770 kg of CO₂, and it should be done in 2065.
+
+- **It's the same for everybody.** Nothing is stored anywhere and no server keeps it going. Every browser works out the same tree from the same date.
+- **It stands in Greenwich.** So it gets dark when it does there, and the seasons are the English ones. The weather is made up, a new kind every three hours, but everybody gets the same.
+- **It keeps real hours.** That works the way it does [in your thicket](#real-hours). It does next to nothing in winter, which is when it was planted. The timing could have been better.
+- **It can't die.** In your thicket a tree only counts for 56% of one, because many real ones don't make it. This one is a drawing with a job to do, so it counts in full.
+
+Somebody else is doing this with a real tree. [Tree-001](https://sunjoolee.cargo.site/Tree-001-detail) is an art project by Sunjoo Lee, Timm Donke and Seokyung Kim, who want to stream a living oak for as long as it lives. That could be 600 years.
+
 ## Planting real ones
 
 The tag opens [One Tree Planted](https://onetreeplanted.org/)'s own checkout with that many trees in it, at a dollar each. The link ends in `ref=returnthicket`, so the charity can tell which site an order came from. This page never touches the money and isn't connected to the charity.

@@ -1,7 +1,7 @@
 'use strict';
 
-// Makes public/link.jpg, the picture that shows up when somebody shares a link to the page. It's the page
-// itself, posing.
+// Makes public/link.jpg and public/live.jpg, the pictures that show up when somebody shares a link to the page or
+// to the live stream. It's the page itself, posing.
 // Needs Playwright, like the tests do: node tools/link.js
 
 const fs = require('node:fs');
@@ -29,15 +29,42 @@ const style = `
   p.words { bottom: 22px; font-size: 28px }
 `;
 
-(async () => {
-  const browser = await chromium.launch({
-    args: [
-      '--use-gl=angle',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist',
-    ],
-  });
+// A tree on a summer's evening, with its drawing around it.
+const poseTree = (top) => {
+  hurry(); // past the opening
+  isNight = () => false; // whatever the time is
+  goToSeason(1, true);
+  stage.insertAdjacentHTML(
+    'beforeend',
+    `<h2 class="words">Draw\na tree</h2><h2 class="words">to soak\nup your\nflight.</h2>
+    <p class="words">Return Thicket</p>`,
+  );
+  measure();
+  for (let t = 0; t < 10; t += 1 / 20) tick(1 / 20);
+  // the sun behind the tree, a plane on its way there, and the drawing back on top
+  view.sun = [790, 330, 84];
+  view.trails = [{ x: [-60, 575], y: [top + 128, top + 62, 30, 22], wait: 0 }];
+  Object.assign(state, { ink: 1, head: 0.8, paid: 0 });
+};
+
+// The live stream, a few weeks in.
+const poseStream = (top) => {
+  hurry();
+  isNight = () => false;
+  stage.insertAdjacentHTML(
+    'beforeend',
+    `<h2 class="words">Live</h2><h2 class="words">until\n2065.</h2>
+    <p class="words">Return Thicket</p>`,
+  );
+  measure();
+  setWeather({});
+  stream.spell = Math.floor(Date.now() / (3 * HOUR));
+  for (let t = 0; t < 10; t += 1 / 20) tick(1 / 20);
+  view.sun = [740, 330, 84];
+  view.flight = { x: [-60, 1260], y: [top + 200, top + 40, 30, 20], wait: 0 };
+};
+
+async function take(browser, name, query, pose) {
   const tab = await browser.newPage({
     viewport: page,
     deviceScaleFactor: 2,
@@ -45,24 +72,9 @@ const style = `
     timezoneId: 'Europe/London',
   });
   await tab.addInitScript(() => (window.requestAnimationFrame = () => 0)); // it holds still
-  await tab.goto(`${pathToFileURL(path.join(site, 'index.html')).href}?weather=clear&tree=none`);
+  await tab.goto(pathToFileURL(path.join(site, 'index.html')).href + query);
   await tab.addStyleTag({ content: style });
-  await tab.evaluate((top) => {
-    hurry(); // past the opening
-    isNight = () => false; // whatever the time is
-    goToSeason(1, true);
-    stage.insertAdjacentHTML(
-      'beforeend',
-      `<h2 class="words">Draw\na tree</h2><h2 class="words">to soak\nup your\nflight.</h2>
-      <p class="words">Return Thicket</p>`,
-    );
-    measure();
-    for (let t = 0; t < 10; t += 1 / 20) tick(1 / 20);
-    // the sun behind the tree, a plane on its way there, and the drawing back on top
-    view.sun = [790, 330, 84];
-    view.trails = [{ x: [-60, 575], y: [top + 128, top + 62, 30, 22], wait: 0 }];
-    Object.assign(state, { ink: 1, head: 0.8, paid: 0 });
-  }, top);
+  await tab.evaluate(pose, top);
   await tab.evaluate(() => document.fonts.ready);
   const words = await tab.$$eval('.words', (all) =>
     all.map((one) => [one.textContent, one.getBoundingClientRect().toJSON()]),
@@ -89,6 +101,20 @@ const style = `
     },
     [width, height],
   );
-  fs.writeFileSync(path.join(site, 'link.jpg'), Buffer.from(small, 'base64'));
+  fs.writeFileSync(path.join(site, name), Buffer.from(small, 'base64'));
+  await tab.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+    ],
+  });
+  await take(browser, 'link.jpg', '?weather=clear&tree=none', poseTree);
+  await take(browser, 'live.jpg', '?stream', poseStream);
   await browser.close();
 })();
