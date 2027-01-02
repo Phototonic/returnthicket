@@ -210,7 +210,13 @@ describe('under the ground', { concurrency: AT_ONCE }, () => {
       };
       await check('at');
       await page.setViewportSize({ width: height, height: width });
-      await page.waitForTimeout(1200);
+      // until it has noticed and everything has slid into place, however long that takes here
+      const isThere = (width) => {
+        const isMoving = ({ playState, effect }) =>
+          playState == 'running' && effect.getComputedTiming().endTime < Infinity;
+        return view.width == width && !document.getAnimations().some(isMoving);
+      };
+      await page.waitForFunction(isThere, height, { polling: 50 });
       await step(page, 0.2);
       if (width > 320 && width < 1000) await check('turned from');
       await page.done();
