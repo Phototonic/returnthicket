@@ -890,8 +890,8 @@ describe('the page', { concurrency: AT_ONCE }, () => {
               stays: Math.round(part.firstElementChild.getBoundingClientRect().top - top),
             };
           }),
-          // how many letters there are to a line in the long ones
-          letters: [...text.querySelectorAll('p')]
+          // how many letters there are to a line in the long ones. The small print at the end can have more
+          letters: [...text.querySelectorAll('p:not(.tiny)')]
             .filter((p) => p.textContent.length > 300)
             .map((p) => p.textContent.length / (p.offsetHeight / parseFloat(getComputedStyle(p).lineHeight))),
         };
