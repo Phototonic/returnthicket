@@ -647,7 +647,9 @@ $('more').onclick = openMore;
 /* ---------- logging in ---------- */
 
 function logIn(email) {
-  if (email != thicket.email) yard.unsaved = []; // those were somebody else's
+  // those were somebody else's
+  if (email != thicket.email) yard.unsaved = [];
+  if (thicket.email && email != thicket.email) dropFinds();
   thicket.email = email;
   keepText(LOGIN, email);
 }
@@ -776,7 +778,8 @@ $('burn').onclick = () => {
   attempt(button, async () => {
     const answer = await store.forget(thicket.email);
     Object.assign(yard, { slot: '', unsaved: [] }); // whoever was on their way as well
-    forgetFinds();
+    dropFinds();
+    clearPile();
     fillThicket(answer);
     fillAccount();
   });

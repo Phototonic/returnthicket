@@ -48,10 +48,11 @@ function fillThicket({ now, groves, tab, removed, book }) {
     const fresh = { tree: treeFrom(kept.drawing), risen: 0, blooms: 0, growth: 0, half: 0, tall: 0, x: 0 };
     return Object.assign(before.get(kept.id) ?? fresh, kept);
   });
-  Object.assign(thicket, { tab, removed, book: book ?? newBook() });
+  Object.assign(thicket, { tab, removed, book: { ...newBook(), ...book } });
   const waiting = [basket.id, keptBasket()?.id];
   if ([...groves, ...removed].some(({ id }) => waiting.includes(id))) dropBasket(); // they got here
   for (const kind of yard.unsaved) thicket.book.guests[kind] ??= now;
+  addUnsentFinds();
   keepOnlyRoutes(tab, removed);
   const same = thicket.groves.findIndex(({ id }) => id == inTheMiddle);
   thicket.chosen = same < 0 ? clamp(thicket.chosen, 0, lastGrove()) : same;

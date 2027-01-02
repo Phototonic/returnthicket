@@ -6,8 +6,9 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { step } = require('./browser.js');
-const { visit } = require('./visit.js');
+const { open, step } = require('./browser.js');
+const { serve } = require('./local.js');
+const { arrive, visit } = require('./visit.js');
 
 const NOON = Date.parse('2027-06-20T12:00Z');
 const three = (years) => [{ years, trees: 3, name: 'Wilbur' }];
@@ -230,7 +231,7 @@ describe('shaking', () => {
 });
 
 describe('lost property', () => {
-  it('keeps everything in this browser, until you delete your thicket', async () => {
+  it('has everything you’ve found', async () => {
     const page = await stand();
     await page.evaluate(() => ['twig', 'crop', 'toast'].forEach((kind) => keepFound(kind)));
     await page.evaluate(() => fillCompany());
@@ -244,16 +245,97 @@ describe('lost property', () => {
     await page.click('#shake-it');
     assert.equal(await page.isVisible('#lost'), false);
     assert.equal(new Set(await fallen(page)).size, 1); // some come in a crowd
-    assert.deepEqual(await page.evaluate(() => Object.keys(readFound()).sort()), ['crop', 'toast', 'twig']);
-    await page.evaluate(() => forgetFinds());
-    assert.deepEqual(await page.evaluate(() => readFound()), {});
     await page.done();
+  });
+
+  it('is the same on every device', async () => {
+    const server = await serve();
+    const device = async (path = '') => {
+      const page = await open({
+        where: `${server.address}${path}#thicket`,
+        prepare: () => {
+          if (recorded()) return;
+          localStorage.setItem('return-thicket-email', 'finder@example.com');
+          // what this browser had found before the server kept that
+          if (location.search)
+            localStorage.setItem('return-thicket-junk', '{"twig":1798800000000,"unicorn":5}');
+          function recorded() {
+            return localStorage.getItem('return-thicket-email');
+          }
+        },
+      });
+      await arrive(page);
+      return page;
+    };
+    const names = (page) => page.evaluate(() => Object.keys(thicket.book.finds).sort());
+    const isSaved = (page) =>
+      page.waitForFunction(() => !isSending && !recallText(FOUND) && countFinds(), null, { polling: 50 });
+    const plant = (page) =>
+      page.evaluate(async () => {
+        const drawing = { strokes: DOODLES[0], floor: 0 };
+        fillThicket(await store.plant(thicket.email, newId(), drawing, 3));
+      });
+
+    const laptop = await device('?old');
+    assert.deepEqual(await names(laptop), [], 'nothing falls out of no tree');
+    await plant(laptop);
+    await isSaved(laptop);
+    await laptop.evaluate(() => ['crop', 'toast', 'twig'].forEach((kind) => keepFound(kind)));
+    await isSaved(laptop);
+    assert.deepEqual(await names(laptop), ['crop', 'toast', 'twig']);
+
+    const phone = await device();
+    assert.deepEqual(await names(phone), ['crop', 'toast', 'twig']);
+    assert.equal(await phone.textContent('#finds'), '3 finds');
+    assert.equal(await phone.evaluate(() => thicket.book.finds.twig), 1798800000000);
+    await phone.click('#finds');
+    assert.equal((await phone.$$('#shelf button')).length, 3);
+    assert.match(await phone.textContent('#lost'), /the same on all your devices/);
+
+    // what doesn't get through goes along later
+    const findOffline = (page, kind) =>
+      page.evaluate((kind) => {
+        const { find } = store;
+        store.find = () => Promise.reject(new Trouble('That didn’t get through.'));
+        keepFound(kind);
+        store.find = find;
+      }, kind);
+    await findOffline(phone, 'piano');
+    await phone.waitForFunction(() => !isSending, null, { polling: 50 });
+    assert.deepEqual(await phone.evaluate(() => Object.keys(readUnsent())), ['piano']);
+    await phone.reload();
+    await arrive(phone);
+    await isSaved(phone);
+    await phone.done();
+    await laptop.reload();
+    await arrive(laptop);
+    assert.deepEqual(await names(laptop), ['crop', 'piano', 'toast', 'twig']);
+
+    // the next one to log in here starts with nothing, and so does whoever deletes everything
+    await findOffline(laptop, await laptop.evaluate(() => JUNK.at(-1).kind));
+    await laptop.evaluate(() => logOut());
+    assert.deepEqual(await names(laptop), []);
+    await laptop.evaluate(() => logIn('partner@example.com'));
+    await plant(laptop);
+    assert.deepEqual(await names(laptop), []);
+    await laptop.evaluate(async () => {
+      logIn('finder@example.com');
+      fillThicket(await store.open(thicket.email));
+      openDoor('account');
+    });
+    assert.equal(await laptop.evaluate(() => countFinds()), 4);
+    await laptop.click('#burn');
+    await laptop.click('#burn');
+    await laptop.waitForFunction(() => !thicket.groves.length, null, { polling: 50 });
+    assert.deepEqual(await names(laptop), []);
+    await laptop.done();
+    server.close();
   });
 
   it('copes with rubbish in there', async () => {
     const page = await stand();
     for (const text of ['nonsense', 'null', '[1,2]', '{"toast":"soon","unicorn":5}']) {
-      const left = await page.evaluate((text) => (keepText(FOUND, text), readFound()), text);
+      const left = await page.evaluate((text) => (keepText(FOUND, text), readUnsent()), text);
       assert.deepEqual(left, {});
     }
     await page.done();

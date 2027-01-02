@@ -15,8 +15,8 @@ const MOST_ON_TAB = 200;
 const DAYS_KEPT = 30; // after something has been taken out
 
 // The guest book: what's on the menu for the animals, the last day you looked in, and when each kind of
-// visitor first came.
-const newBook = () => ({ menu: 'seeds', seen: '', guests: {} });
+// visitor first came. Also when each kind of thing first fell out of your tree.
+const newBook = () => ({ menu: 'seeds', seen: '', guests: {}, finds: {} });
 
 // The same email has to open the same thicket, however it was typed.
 const tidy = (email) => email.normalize('NFKC').trim().toLowerCase();
@@ -88,7 +88,7 @@ function askBrowser(what, { email, id, paid, ...details }) {
   // these are copies, so nothing sticks if there turns out to be no room
   const groves = structuredClone(shed[email]?.groves ?? []).filter(kept);
   const tab = structuredClone(shed[email]?.tab ?? []).filter(kept);
-  let book = structuredClone(shed[email]?.book ?? newBook());
+  let book = { ...newBook(), ...structuredClone(shed[email]?.book) };
   const all = [...groves, ...tab];
   const one = all.find((thing) => thing.id == id);
   const there = (list) => list.filter((thing) => !thing.removed);
@@ -113,6 +113,7 @@ function askBrowser(what, { email, id, paid, ...details }) {
     if (seen > book.seen) book.seen = seen;
     for (const kind of came) book.guests[kind] ??= now;
   }
+  if (what == 'find' && groves.length) book.finds = { ...details.finds, ...book.finds };
   if (what == 'forget') {
     for (const thing of all) thing.removed ??= now;
     book = newBook();
@@ -132,7 +133,7 @@ function askBrowser(what, { email, id, paid, ...details }) {
   return { now, groves: there(groves), tab: there(tab), removed, book };
 }
 
-/* ---------- the seven things you can ask for ---------- */
+/* ---------- the eight things you can ask for ---------- */
 
 // Somebody who scribbles for minutes loses every other point of it, until what's left can be kept.
 function shorten({ strokes, floor }) {
@@ -163,6 +164,8 @@ const store = {
   care: (email, id, change) => send('care', { email, id, ...change }),
   // seen: today's date. came: the kinds of visitors who are new today. menu: only if it's changing
   welcome: (email, { seen, came, menu }) => send('welcome', { email, seen, came, menu }),
+  // finds: when each kind of thing first fell out of the tree, for the ones that are new
+  find: (email, finds) => send('find', { email, finds }),
   forget: (email) => send('forget', { email }),
 };
 

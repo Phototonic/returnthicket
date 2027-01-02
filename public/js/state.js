@@ -96,7 +96,7 @@ const thicket = {
   groves: [],
   tab: [], // what they have to pay off: id, kind, kg, added
   removed: [], // everything taken out in the last 30 days, trees or flights
-  book: { menu: 'seeds', seen: '', guests: {} }, // which animals have been. See newBook() in store.js
+  book: { menu: 'seeds', seen: '', guests: {}, finds: {} }, // who and what has turned up. See newBook() in store.js
   payday: Infinity, // when the tab is paid off, like workNow() in thicket.js, or Infinity if it never is
   leeway: 0, // how many years sooner or later that could be
   trip: { from: null, to: null, oneWay: null, seat: null }, // the next flight for the tab

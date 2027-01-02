@@ -15,6 +15,8 @@ export const LIMITS = {
 const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_ROUTE, LONGEST_DRAWING, DAYS_KEPT } =
   LIMITS;
 
+const MOST_FINDS = 250; // in one go. There are about 150 things up there
+
 // So do these. Anything else doesn't get into the guest book.
 export const MENU = ['seeds', 'fruit', 'water', 'nothing'];
 export const GUESTS =
@@ -43,6 +45,8 @@ const isId = (id) => isText(id) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 // tree could crash the page of whoever opens it.
 const isNear = (x) => Number.isFinite(x) && Math.abs(x) < 200;
 const isRoute = (x) => isText(x) && x.length <= LONGEST_ROUTE && !/\p{Cc}/u.test(x);
+// What something that falls out of a tree is called in junk.js.
+const isFind = (kind) => /^[a-z]{1,20}$/i.test(kind);
 const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(isNear);
 const isLine = (line) => Array.isArray(line) && line.every(isPoint);
 
@@ -127,10 +131,10 @@ async function everything(db, owner) {
     await db.batch([
       list(`id, ${drawing}, trees, planted, name, waterings, watered`, 'groves', 'planted'),
       list('id, kind, kg, route, added', 'tab', 'added'),
-      db.prepare('SELECT menu, seen, guests FROM book WHERE owner = ?1').bind(owner),
+      db.prepare('SELECT menu, seen, guests, finds FROM book WHERE owner = ?1').bind(owner),
     ])
   ).map(({ results }) => results);
-  if (book) book.guests = JSON.parse(book.guests);
+  if (book) Object.assign(book, { guests: JSON.parse(book.guests), finds: JSON.parse(book.finds) });
   const there = (things) => things.filter(({ removed }) => !removed);
   const removed = [...groves, ...tab].filter(({ removed }) => removed);
   return { now, groves: there(groves), tab: there(tab), removed, book };
@@ -140,7 +144,7 @@ async function everything(db, owner) {
 const room = (table, most) =>
   `(SELECT count(*) FROM ${table} WHERE owner = ?2 AND removed IS NULL AND id != ?1) < ${most}`;
 
-// The seven things the page can ask for. Each gets the database, the owner and what the page sent, and
+// The eight things the page can ask for. Each gets the database, the owner and what the page sent, and
 // whatever it did, the page gets the whole thicket back.
 const actions = {
   async open() {},
@@ -236,6 +240,26 @@ const actions = {
         SET menu = coalesce(?2, menu), seen = max(seen, ?3), guests = json_patch(?4, guests)`,
       )
       .bind(owner, menu, seen, guests)
+      .run();
+  },
+
+  // Things fell out of their tree, and when each kind first did. That's the only date that's kept, and it can't
+  // be in the future. The page can know more kinds than this server does, so there's only a limit to how long
+  // the list gets.
+  async find(db, owner, { finds }) {
+    check(finds && typeof finds == 'object' && !Array.isArray(finds));
+    const list = Object.entries(finds);
+    check(list.length && list.length <= MOST_FINDS);
+    check(list.every(([kind, time]) => isFind(kind) && isWhole(time, Number.MAX_SAFE_INTEGER)));
+    const now = Date.now();
+    const first = JSON.stringify(Object.fromEntries(list.map(([kind, time]) => [kind, Math.min(time, now)])));
+    await db
+      .prepare(
+        `INSERT INTO book (owner, menu, seen, guests, finds) SELECT ?1, 'seeds', '', '{}', ?2
+        WHERE EXISTS (SELECT 1 FROM groves WHERE owner = ?1) ON CONFLICT DO UPDATE
+        SET finds = json_patch(?2, finds) WHERE length(finds) < 15000`,
+      )
+      .bind(owner, first)
       .run();
   },
 

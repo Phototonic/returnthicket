@@ -248,7 +248,7 @@ test('remembers which animals have been', async (t) => {
 
   const first = Date.now();
   let { book } = await welcome({ came: ['pigeon'] });
-  assert.deepEqual(book, { menu: 'seeds', seen: '2027-01-01', guests: { pigeon: first } });
+  assert.deepEqual(book, { menu: 'seeds', seen: '2027-01-01', guests: { pigeon: first }, finds: {} });
   t.mock.timers.tick(DAY);
   ({ book } = await welcome({ came: ['jay', 'pigeon'], menu: 'water' }));
   assert.deepEqual(book.guests, { pigeon: first, jay: first + DAY }, 'it keeps the first time');
@@ -265,6 +265,56 @@ test('remembers which animals have been', async (t) => {
   assert.deepEqual((await ask('open')).book, book, 'everybody has their own');
   assert.equal(rows('book').length, 2);
   assert.ok(!/someone|stranger|example/.test(JSON.stringify(rows('book'))));
+});
+
+test('remembers what fell out of the tree', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 2, 12) });
+  const { ask, plant, rows } = start();
+  const find = (finds, who) => ask('find', { finds, ...who });
+  const now = Date.now();
+  assert.equal((await find({ twig: now })).book, undefined, 'nothing falls out of no tree');
+  await plant();
+  let { book } = await find({ twig: now - DAY, toast: now + DAY });
+  const finds = { twig: now - DAY, toast: now };
+  assert.deepEqual(book, { menu: 'seeds', seen: '', guests: {}, finds });
+  await ask('welcome', { seen: '2027-01-02', came: ['pigeon'], menu: 'water' });
+  ({ book } = await find({ twig: now, crop: now - 5 }));
+  assert.deepEqual(book.finds, { ...finds, crop: now - 5 }, 'it keeps the first time');
+  assert.deepEqual([book.menu, book.seen, book.guests], ['water', '2027-01-02', { pigeon: now }]);
+
+  const stranger = { email: 'stranger@example.com' };
+  await plant(stranger);
+  await find({ piano: now }, stranger);
+  assert.deepEqual((await ask('open')).book, book, 'everybody has their own');
+  for (const wrong of [
+    undefined,
+    null,
+    [],
+    {},
+    'twig',
+    { twig: 0 },
+    { twig: 'soon' },
+    { 'a b': 5 },
+    { '': 5 },
+  ])
+    assert.equal((await find(wrong)).status, 400, JSON.stringify(wrong));
+
+  // everything that's up there fits, and there's an end to it
+  const kinds = [...read('junk.js').matchAll(/^ +kind: '([^']+)'/gm)].map(([, kind]) => kind);
+  assert.ok(kinds.length > 100);
+  const all = Object.fromEntries(kinds.map((kind) => [kind, now]));
+  const there = (await find(all)).book.finds;
+  assert.deepEqual(
+    kinds.filter((kind) => !there[kind]),
+    [],
+  );
+  const made = (i) => 'x'.repeat(15) + [...`${i}`].map((n) => 'abcdefghij'[n]).join('');
+  for (let lot = 0; lot < 9; lot++)
+    await find(Object.fromEntries(Array.from({ length: 250 }, (_, i) => [made(250 * lot + i), now])));
+  assert.ok(Math.max(...rows('book').map(({ finds }) => finds.length)) < 30000);
+
+  await ask('forget');
+  assert.equal((await ask('open')).book, undefined);
 });
 
 test('throws the guest book away together with the last of the trees', async (t) => {

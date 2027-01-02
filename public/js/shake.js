@@ -1,7 +1,7 @@
 'use strict';
 
 // Shaking the tree in the middle of your thicket, and everything that falls out of it. junk.js has what there
-// is. It does nothing for the trees, and what you've found only stays in this browser.
+// is. It does nothing for the trees.
 
 const pile = $('pile');
 const docket = $('find');
@@ -22,9 +22,11 @@ const shaking = {
 
 /* ---------- what has been found ---------- */
 
+// It's in the guest book, so it's the same on all your devices. What the server hasn't got yet is kept here in
+// the meantime. Until January 2027 that was all of it.
 const FOUND = 'return-thicket-junk';
 // By kind, when it first fell out. Another tab may have found some in the meantime.
-function readFound() {
+function readUnsent() {
   try {
     const kept = JSON.parse(recallText(FOUND));
     const isKnown = ([kind, time]) => JUNK.some((one) => one.kind == kind) && time > 0;
@@ -33,22 +35,51 @@ function readFound() {
     return {}; // there's nothing there, or it isn't ours
   }
 }
-let found = readFound(); // for browsers that don't allow saving
+let unsent = readUnsent(); // for browsers that don't allow saving
+let isSending = false;
+
+function keepUnsent(finds) {
+  unsent = finds;
+  keepText(FOUND, Object.keys(finds).length ? JSON.stringify(finds) : '');
+}
 
 function keepFound(kind) {
-  found = { ...found, ...readFound() };
-  found[kind] ??= Date.now();
-  keepText(FOUND, JSON.stringify(found));
+  const { finds } = thicket.book;
+  if (finds[kind]) return;
+  finds[kind] = Math.round(rightNow());
+  keepUnsent({ ...unsent, ...readUnsent(), [kind]: finds[kind] });
+  sendFinds().catch(quietly);
 }
 
-// When somebody deletes everything they have here.
-function forgetFinds() {
-  found = {};
-  keepText(FOUND, '');
-  clearPile();
+// If that doesn't work, they go along with the next one, or the next time you look in.
+async function sendFinds() {
+  const { email, groves } = thicket;
+  const sent = unsent;
+  if (isSending || !email || !groves.length || !Object.keys(sent).length) return;
+  isSending = true;
+  try {
+    await store.find(email, sent);
+  } finally {
+    isSending = false;
+  }
+  if (thicket.email != email) return;
+  const left = Object.entries({ ...unsent, ...readUnsent() }).filter(([kind]) => !sent[kind]);
+  keepUnsent(Object.fromEntries(left));
+  await sendFinds(); // more can have come down since
 }
 
-const countFinds = () => Object.keys(found).length;
+// Whenever there's an answer from the server.
+function addUnsentFinds() {
+  const { book } = thicket;
+  unsent = { ...unsent, ...readUnsent() };
+  if (thicket.groves.length) book.finds = { ...unsent, ...book.finds };
+  sendFinds().catch(quietly);
+}
+
+// When somebody else logs in, or deletes everything they have here.
+const dropFinds = () => keepUnsent({});
+
+const countFinds = () => JUNK.filter(({ kind }) => thicket.book.finds[kind]).length;
 
 /* ---------- drawing it ---------- */
 
@@ -90,13 +121,14 @@ const OPENERS = ['twig', 'crop'];
 
 // What you haven't had yet comes out more easily, and nothing comes twice in quick succession.
 function pick() {
-  const next = OPENERS.find((kind) => !found[kind]);
+  const { finds } = thicket.book;
+  const next = OPENERS.find((kind) => !finds[kind]);
   if (next) return JUNK.find(({ kind }) => kind == next);
   const count = countFinds();
   const all = JUNK.filter(
     ({ kind, when, after = 0 }) => !shaking.recent.includes(kind) && count >= after && (!when || when()),
   );
-  const odds = all.map(({ kind, rare = 1 }) => (found[kind] ? 1 : 3) / rare);
+  const odds = all.map(({ kind, rare = 1 }) => (finds[kind] ? 1 : 3) / rare);
   let draw = Math.random() * odds.reduce((a, b) => a + b);
   return all.find((_, i) => (draw -= odds[i]) < 0) ?? all[0];
 }
@@ -805,7 +837,8 @@ function pickUp(e) {
 /* ---------- lost property ---------- */
 
 function fillLost() {
-  const all = JUNK.filter(({ kind }) => found[kind]).sort((a, b) => found[b.kind] - found[a.kind]);
+  const { finds } = thicket.book;
+  const all = JUNK.filter(({ kind }) => finds[kind]).sort((a, b) => finds[b.kind] - finds[a.kind]);
   const count = all.length;
   let line = `${count} of ${JUNK.length} so far, and nobody has come for any of it.`;
   if (count == JUNK.length) line = `All ${count}. There’s nothing left up there but the tree.`;

@@ -162,7 +162,7 @@ Tap your tree, or grab it and wag it, and something falls out. A twig, usually. 
 - **It works with a seedling as well.** That a piano fits in there is between you and the seedling.
 - **Some things wait for the right moment**: night, rain, autumn, or trees that are a good deal older than yours are now. Sliding ahead counts.
 - **What falls first depends on the tree.** An oak drops acorns and a gum tree drops gumnuts.
-- **Lost property**, under the title, has everything you've found. That list stays in your browser and never goes to the server, so it's a different one on your phone.
+- **Lost property**, under the title, has everything you've found. It's the same list on all your devices.
 
 The trees don't mind, and it makes no difference to the sums. If your device asks for less motion, things just lie there.
 
@@ -191,9 +191,10 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 - A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
 - Your drawings, how many trees there are, how many of those the charity's checkout says are paid for, what they're called, and when they were planted and watered.
 - Which animals have dropped in and when they first came, what's on the menu for them, and the last day you looked in.
+- What has fallen out of your tree, and when each thing first did.
 - What's on your tab: which flight, one way or return, which seat and how heavy, or that it was driving or a year of living. Not when you flew. The page doesn't ask. Flights you added before January 2027 only have how heavy they are, unless you press "Show it everywhere".
 
-Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
+Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals and the lost property straight away.
 
 All of it is stored in the EU, and the server runs there too. Cloudflare is an American company though, so that doesn't put it entirely out of reach of American law. The better protection is how little there is.
 
