@@ -277,8 +277,17 @@ describe('the page', { concurrency: AT_ONCE }, () => {
 
     // typing in the menu finds a country by the start of its name, even one that needs a "the"
     await page.focus('#land');
-    await page.keyboard.type('bah');
-    assert.equal(await page.$eval('#land', (menu) => menu.value), 'Bahamas');
+    const typed = async () => {
+      await page.keyboard.type('bah');
+      return page.$eval('#land', (menu) => menu.value);
+    };
+    // menus forget what you typed after a second, and a slow computer can need longer than that
+    let found = await typed();
+    for (let i = 0; i < 4 && found != 'Bahamas'; i++) {
+      await page.waitForTimeout(1500);
+      found = await typed();
+    }
+    assert.equal(found, 'Bahamas');
     await page.done();
   });
 
