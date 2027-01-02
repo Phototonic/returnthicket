@@ -8,10 +8,10 @@ const GREY = [12, 30];
 const WHITE = [32, 48];
 const BENT = [28, 46];
 const STICK = [29, 32]; // the kind you walk with
-const RIDES = [18, 20]; // there's a child on the swing
-const JUMPS_OFF = [28, 29.5];
-const STANDS = [29, 31]; // and then next to you
-const GROWS_UP = [28, 41];
+const RIDES = [18, 20]; // there's a child on the swing, or next to you if there's no swing
+const JUMPS_OFF = [28.5, 30];
+const STANDS = [28.5, 30]; // and then next to you anyway
+const GROWS_UP = [18, 44];
 const HANDS_OVER = [38, 41];
 const SWING = [15, 17]; // this one goes by the age of the tree it's in
 
@@ -41,14 +41,17 @@ const family = {
   near: 0, // the same, but only for whether its tree is the one in the middle
   phase: 0, // how far through its to and fro it is
   far: 0, // how far it goes, in radians
-  long: 0, // and how long the ropes are, in centimetres for the person
+  long: 0, // how long the ropes are, in centimetres for the person
+  out: 0, // and how many pixels they hang to the right of the middle when nothing moves
 };
 
 // When the page runs back from a full-grown tree to today nobody gets any younger, or it would give it away.
 function tickFamily() {
   const oldest = Math.max(0, ...thicket.groves.map(({ age }) => age));
   const years = oldest + (thicket.rewind ? 0 : thicket.look);
-  Object.assign(family, { years, comes: soFar(STANDS, years), given: soFar(HANDS_OVER, years) });
+  // a child with nothing to swing on comes to stand with the person right away
+  const comes = Math.max(soFar(STANDS, years), soFar(RIDES, years) * (1 - family.shows));
+  Object.assign(family, { years, comes, given: soFar(HANDS_OVER, years) });
 }
 
 const turned = (id, ...turn) => $(id).setAttribute('transform', `rotate(${turn.join(' ')})`);
@@ -84,7 +87,7 @@ function placeHeir(x, scale) {
   heir.style.display = comes > 0 ? 'block' : 'none';
   if (!comes) return;
   const grown = soFar(GROWS_UP, years);
-  const size = (1.72 * scale * lerp(0.72, 1.03, grown)) / 172;
+  const size = (1.72 * scale * lerp(0.56, 1.03, grown)) / 172;
   const at = x - lerp(1.5, BESIDE, comes) * scale;
   heir.style.transform = `translate(${at - 35 * size}px,${groundY(at) - 171 * size + 3}px) scale(${size})`;
   fadeTo('heir-body', comes);
@@ -99,8 +102,8 @@ function placeHeir(x, scale) {
 
 /* ---------- the swing ---------- */
 
-// A branch to hang it from: not too high, far enough from the trunk, thick enough, and there in time. Only on
-// the right, because the sign is on the left. Plenty of drawings don't have one, and nor do palms.
+// A branch to hang it from: far enough from the trunk, thick enough, there in time, and the lower the better.
+// Only on the right, because the sign is on the left. Some drawings don't have one, and nor do palms.
 function findBranch(tree) {
   if (clothes.palm) return null;
   const { branches } = tree;
@@ -110,7 +113,7 @@ function findBranch(tree) {
   for (let i = 0; i < branches.length; i += 11) {
     if (branches[i + 9] > grown) continue;
     const [x, y, z, , thick] = branches.subarray(i + 3, i + 8).map((v) => v * size);
-    if (x < 1.1 || x > 2.6 || y < 2.5 || y > 6.5 || thick < 0.02) continue;
+    if (x < 1.1 || x > 3.6 || y < 2.5 || y > 9 || thick < 0.02) continue;
     const score = Math.min(thick, 0.1) * 8 - Math.abs(x - 1.7) - 0.5 * Math.abs(y - 3.4) - 0.3 * Math.abs(z);
     if (!best || score > best.score) best = { score, i };
   }
@@ -148,9 +151,10 @@ function placeSwing(dt, arrived) {
   const long = (groundY(x) - y) / size - 42;
   const { years } = family;
   const rides = soFar(RIDES, years) * (1 - soFar(JUMPS_OFF, years));
-  // as far as it can go without hitting the trunk, and every to and fro takes as long as on a real one
+  // as far as it can go without hitting the trunk or the person, and every to and fro takes as long as on a real one
   const metres = (long * size) / zoom();
-  const room = ((out - 0.4) * zoom()) / size - 45; // the legs stick out
+  family.out = trunkOf(grove) + out * zoom() - view.width / 2;
+  const room = Math.min(((out - 0.4) * zoom()) / size - 45, (state.personX - x) / size - 60); // the legs stick out
   const far = rides > 0.5 ? clamp(room / long, 0.06, 0.34) : 0.035;
   family.far = still ? 0 : towards(family.far, far, 0.8, dt);
   family.phase += dt * Math.sqrt(9.8 / Math.max(metres, 1));

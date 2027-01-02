@@ -610,8 +610,13 @@ function placeThicket(dt, arrived) {
   const half = between(thicket.at, 'half');
   tickFamily();
 
-  // when there are two of them the other one needs some room as well
-  const gap = Math.max(clamp(half * 0.84, 0.86, 4.6) * scale, family.comes * (BESIDE + 0.6) * size);
+  // the other one needs some room as well when there are two of them, and so does the swing
+  const swing = family.shows * (family.out + 1.1 * size);
+  const gap = Math.max(
+    clamp(half * 0.84, 0.86, 4.6) * scale,
+    swing + family.comes * BESIDE * size,
+    family.comes * (BESIDE + 0.6) * size,
+  );
   const x = Math.min(middle + gap, view.width - 0.32 * size - 4);
   stand(x, size);
   growOld(family.years);

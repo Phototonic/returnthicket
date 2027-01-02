@@ -127,8 +127,8 @@ The visits are made up. How the animals get about isn't, and every story links t
 A tree takes longer to grow up than most of us have been around for, so things happen to the person with the can as well if you slide far enough. It's nicer to find out for yourself, but here's what:
 
 - **They get older.** The hair goes grey from about 12 years after the first tree went in, and there's a walking stick by 30.
-- **A swing turns up** when a tree is about 16, if it has a branch on the right that's low and thick enough. Plenty of drawings don't, and palms never do.
-- **Somebody takes over.** The child on the swing ends up next to them, and has the can at around 40.
+- **A swing turns up** when a tree is about 16, with a child on it a little later. It needs a branch on the right that's thick enough, because the sign is on the left. Not every drawing has one, and palms never do. Then the child just stands next to them.
+- **Somebody takes over.** That child grows up, and has the can at around 40.
 
 It goes by real years, so if this page is still here in 2057 you won't need the slider. None of it touches the sums.
 

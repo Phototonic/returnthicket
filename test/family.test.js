@@ -198,7 +198,71 @@ describe('looking far ahead', { concurrency: AT_ONCE }, () => {
   });
 });
 
+// A tree with its low branch on the side of the sign, and one with no branches worth the name.
+const HIGH = [
+  [[0, 0], [0, 12]],
+  [[0, 3.5], [-4, 4.5], [-7, 6]],
+  [[0, 7], [3, 8], [6, 10]],
+]; // prettier-ignore
+// This one is so narrow that you'd be standing under its branch
+const NARROW = [[[0, 0], [0, 12]], [[0, 7], [3.6, 7.8]]]; // prettier-ignore
+const POLE = [[[0, 0], [0, 5]]]; // prettier-ignore
+
 describe('the swing', { concurrency: AT_ONCE }, () => {
+  it('hangs from a high branch if there’s no lower one, and nobody gets hit', async () => {
+    for (const [strokes, size] of [
+      [HIGH, COMPUTER],
+      [HIGH, PHONE],
+      [NARROW, COMPUTER],
+    ]) {
+      // prettier-ignore
+      const drawing = { strokes, floor: 0 };
+      const page = await visit({ groves: [{ years: 0.1, drawing }], now: NOON, ...size });
+      await ahead(page, 24);
+      const { swing, rider, heir } = await look(page);
+      assert.deepEqual([swing, rider, heir], [1, 1, false]);
+      const closest = await page.evaluate(() => {
+        let closest = Infinity;
+        for (let t = 0; t < 12; t += 1 / 20) {
+          tick(1 / 20);
+          const [child, you] = [$('rider'), $('you')].map((one) => one.getBoundingClientRect());
+          const trunk = trunkOf(chosenGrove());
+          closest = Math.min(closest, you.left - child.right, child.left - trunk);
+        }
+        return closest;
+      });
+      assert.ok(closest > 0, `${closest} pixels`);
+      await ahead(page, 36);
+      const { plank, next } = await look(page);
+      assert.ok(next.left > plank.right - 4, 'there’s room for it next to the two of them');
+      await page.done();
+    }
+  });
+
+  it('isn’t needed for somebody to take over', async () => {
+    const drawing = { strokes: POLE, floor: 0 };
+    const page = await visit({ groves: [{ years: 0.1, drawing }], now: NOON, ...COMPUTER });
+    const high = [];
+    for (const by of [10, 21, 30, 46]) {
+      await ahead(page, by);
+      const { heir, swing, next, you } = await look(page);
+      assert.deepEqual([heir, swing], [by > 20 ? 1 : false, false], `${by} years on`);
+      high.push((next.bottom - next.top) / (you.bottom - you.top));
+    }
+    assert.ok(high[1] < 0.7 && high[1] < high[2] && high[2] < high[3], `a child first: ${high}`);
+    await page.done();
+  });
+
+  it('doesn’t lose the child on the way from there to you', async () => {
+    const page = await visit({ groves: young, now: NOON, ...COMPUTER });
+    for (let by = 20; by < 34; by += 0.5) {
+      await ahead(page, by);
+      const { rider, heir } = await look(page);
+      assert.ok(Number(rider) + Number(heir) > 0.9, `${by} years on: ${rider} and ${heir}`);
+    }
+    await page.done();
+  });
+
   it('hangs from a branch, off the ground and clear of the trunk', async () => {
     const page = await visit({
       groves: [0, 1, 2, 3, 4, 5].map((doodle) => ({ years: 1, doodle })),
@@ -237,27 +301,19 @@ describe('the swing', { concurrency: AT_ONCE }, () => {
 
   it('isn’t for palms, or trees without a branch for it', async () => {
     const page = await visit({ groves: young, now: NOON, ...COMPUTER });
-    const found = await page.evaluate(() => {
+    const found = await page.evaluate((POLE) => {
       const { tree } = chosenGrove();
       const before = clothes.palm;
       clothes.palm = { fronds: 20 };
       const palm = findBranch(tree);
       clothes.palm = before;
-      const pole = growShape(
-        [
-          [
-            [0, 0],
-            [0, 5],
-          ],
-        ],
-        () => 0,
-      );
+      const pole = growShape(POLE, () => 0);
       // one that only grows when the tree is nearly done is no good either
       const best = findBranch(tree);
       const late = { ...tree, branches: tree.branches.slice() };
       late.branches[best + 9] = 1;
       return [best != null, palm, findBranch(pole), findBranch(late) == best];
-    });
+    }, POLE);
     assert.deepEqual(found, [true, null, null, false]);
     await page.done();
   });
