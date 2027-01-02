@@ -937,6 +937,8 @@ describe('the page', { concurrency: AT_ONCE }, () => {
     await step(page, 9);
     await page.click('#share');
     await say(page, 'Show it off');
+    await page.click('#swap'); // no boarding pass, just the tree
+    await say(page, 'Make it a boarding pass');
     assert.match(await page.getAttribute('#shot', 'alt'), /^The picture\. Paid off in 20\d\d\./);
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('#keep')]);
     assert.equal(download.suggestedFilename(), 'my-tree.png');
@@ -1012,7 +1014,7 @@ describe('the page', { concurrency: AT_ONCE }, () => {
     };
     await share();
     await page.click('#send');
-    assert.deepEqual(await page.evaluate(() => sent), [[['files'], 'my-tree.png', 'image/png', true]]);
+    assert.deepEqual(await page.evaluate(() => sent), [[['files'], 'boarding-pass.png', 'image/png', true]]);
 
     // it only saves it instead when that went wrong, and not because you changed your mind
     let downloads = 0;

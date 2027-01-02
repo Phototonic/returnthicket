@@ -69,6 +69,7 @@ That takes about ten minutes. GitHub runs the same tests on every pull request, 
 | `night.test.js` | Checks the moon against the real one, and that the shooting stars fall when they should |
 | `family.test.js` | Looks so far ahead that somebody else does the watering, and tries out the swing |
 | `shake.test.js` | Shakes the tree until all of it has come down, out of a seedling and out of a big one |
+| `pass.test.js` | Hands out boarding passes for all sorts of trips, and checks that they say the same as the page |
 | `share.test.js` | Makes wallpapers for all sorts of screens, and fills one |
 | `server.test.js` | Sends the server everything it should and shouldn't get |
 | `docs.test.js` | Checks that the links between these pages work, and that every file is in the table below |
@@ -119,6 +120,7 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/js/shake.js` | Shaking the tree, how things fall, and the card with what you've found |
 | `public/js/picker.js` | The card where you pick a city |
 | `public/js/share.js` | The picture to save or send, the wallpaper, and links with a question filled in |
+| `public/js/pass.js` | The boarding pass for your tree |
 | `public/js/route.js` | How far along your flight the trees have got, and the map of it |
 | `public/js/opening.js` | How the page comes in, and how one view fades into the other |
 | `public/js/app.js` | The pencil, the buttons, the tag and the words |

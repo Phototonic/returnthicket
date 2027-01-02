@@ -113,6 +113,12 @@ function byTrain() {
   return `${train.isFull ? 'Full train' : 'By train'}: ${takes}, done by ${done}.`;
 }
 
+// How much of it they'd cover. Never nothing, and never quite everything.
+function percentCovered(share) {
+  const percent = share * 100;
+  return percent < 1 ? Math.max(0.1, Math.round(percent * 10) / 10) : Math.min(99, Math.round(percent));
+}
+
 // The answer, as a headline and what goes under it.
 function verdict() {
   const { tree, what } = state;
@@ -146,9 +152,7 @@ function verdict() {
   }
 
   const percent = share * 100;
-  const shown =
-    percent < 1 ? Math.max(0.1, Math.round(percent * 10) / 10) : Math.min(99, Math.round(percent));
-  const big = `Covers ${shown}%`;
+  const big = `Covers ${percentCovered(share)}%`;
   const done = Math.floor(today() + tree.years);
   const enough = Math.ceil(owed.kg / tree.kg);
   if (count > 1) return [big, `${count} trees, fully grown by ${done}.\nIt takes ${digits(enough)} of them.`];

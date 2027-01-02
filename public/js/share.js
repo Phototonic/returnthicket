@@ -1,7 +1,7 @@
 'use strict';
 
-// Showing your tree to somebody else: a picture of it, and a link that asks them the same question. In your
-// thicket it's a picture of that, in the shape of your screen.
+// Showing your tree to somebody else: its boarding pass from pass.js or just a picture of it, and a link that
+// asks them the same question. In your thicket it's a picture of that, in the shape of your screen.
 
 const SITE = 'returnthicket.com';
 
@@ -234,18 +234,37 @@ let shot = null; // the picture, as a file
 
 // The picture is ready before the card opens. iPhones only share what's there the moment you tap.
 let making = false;
-$('share').onclick = async () => {
-  if (making) return;
+async function takeShot(draw, name, alt) {
+  if (making) return false;
   making = true;
   try {
-    const [draw, name] = thicket.open ? [wallpaper, 'my-thicket.png'] : [picture, 'my-tree.png'];
     shot = new File([await draw()], name, { type: 'image/png' });
+    URL.revokeObjectURL($('shot').src);
     $('shot').src = URL.createObjectURL(shot);
-    $('shot').alt = thicket.open ? 'The picture: your thicket' : `The picture. ${verdict().join('. ')}`;
+    $('shot').alt = alt;
     await $('shot').decode();
   } finally {
     making = false;
   }
+  return true;
+}
+const takePass = () => takeShot(boardingPass, 'boarding-pass.png', passAloud());
+const takePicture = () => takeShot(picture, 'my-tree.png', `The picture. ${verdict().join('. ')}`);
+const takeWallpaper = () => takeShot(wallpaper, 'my-thicket.png', 'The picture: your thicket');
+
+// The boarding pass, or the same tree without one.
+let isPass = true;
+const nameSwap = () => write('swap', isPass ? 'Just the tree, please' : 'Make it a boarding pass');
+$('swap').onclick = async () => {
+  if (!(await (isPass ? takePicture : takePass)())) return;
+  isPass = !isPass;
+  nameSwap();
+};
+
+$('share').onclick = async () => {
+  if (!(await (thicket.open ? takeWallpaper : takePass)())) return;
+  isPass = true;
+  nameSwap();
   const canSend = !!navigator.canShare?.({ files: [shot] });
   $('send').hidden = !canSend;
   $('keep').classList.toggle('main', !canSend);

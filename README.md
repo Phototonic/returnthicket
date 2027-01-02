@@ -33,6 +33,12 @@ Anywhere. There are about 4,200 cities to fly between, there and back or just on
 - [A hill in a thunderstorm](https://returnthicket.com/?weather=storm)
 - [A coconut palm, as if you were in Samoa](https://returnthicket.com/?tree=WS)
 
+## Take your boarding pass
+
+The share button has one ready for your tree. Departs: now. Arrives: 2066. Please remain seated.
+
+<img src="docs/pass.jpg" width="420" alt="A boarding pass for an English oak, with a picture of it in autumn. Departs: now, London to New York and back. Arrives: 2066, give or take 13 years. Seat: 1A, outdoors. Baggage: 770 kg of CO₂. Please remain seated.">
+
 ## Plant some for real
 
 Once your tree has grown, there’s a tag on it. It offers to plant real ones, at a dollar each, through a charity called [One Tree Planted](https://onetreeplanted.org/). The money goes straight to them. This site never touches it and isn’t connected to the charity.

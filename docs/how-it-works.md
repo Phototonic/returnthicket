@@ -211,7 +211,11 @@ To see the tree from somewhere else, put its two-letter code at the end of the a
 
 ## Links that ask a question
 
-The share button takes a picture of your tree, with the answer and the address on it, to save or send. Under it is a link that asks the next person the same question:
+The share button gives your tree a boarding pass, to save or send. It departs now and arrives in the year it's all paid off. If it can't get that far, it says where it comes down. The scene on it is yours as it looks at that moment, with the season, the weather and the time of day. The barcode is made of tree trunks, and it doesn't scan.
+
+![A boarding pass for an English oak, with a picture of it in autumn. Departs: now, London to New York and back. Arrives: 2066, give or take 13 years. Seat: 1A, outdoors. Baggage: 770 kg of CO₂. Please remain seated.](pass.jpg)
+
+If you'd rather have only the tree, there's a button for that. Under it is a link that asks the next person the same question:
 
 | Link ends in | Question |
 | --- | --- |
