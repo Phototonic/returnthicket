@@ -254,7 +254,7 @@ for (const [kept, where] of [
       assert.equal(now.groves.length, 1);
       assert.equal(await tabOf(page), 770, 'the tab is there too');
       await page.click('#fly');
-      assert.deepEqual(await flights(page), ['A flight'], 'but not where you went');
+      assert.deepEqual(await flights(page), ['London to New York'], 'and so is where you went');
       await page.done();
     });
 

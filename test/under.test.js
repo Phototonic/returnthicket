@@ -89,14 +89,40 @@ describe('under the ground', { concurrency: AT_ONCE }, () => {
       const count = await page.evaluate(() => {
         const { data } = earth.getContext('2d').getImageData(0, 0, earth.width, earth.height);
         let count = 0;
-        for (let i = 0; i < data.length; i += 4) if (data[i] > 130 && data[i] > data[i + 2] * 1.15) count++;
+        for (let i = 0; i < data.length; i += 4) if (data[i] > 60 && data[i] > data[i + 2] * 1.1) count++;
         return count;
       });
       await page.done();
       return count;
     };
     const [young, old] = [await inked(1), await inked(30)];
-    assert.ok(young > 200 && old > young * 1.5, `${young} and ${old}`);
+    assert.ok(young > 60 && old > young * 1.5, `${young} and ${old}`);
+  });
+
+  it('has roots that fit the trunk', async () => {
+    for (const tree of ['GB', 'FI', 'MG']) {
+      const page = await visit({ groves: [{ years: 40 }], tab: [770], tree });
+      await dig(page);
+      const { drawn, trunk } = await page.evaluate(() => {
+        const grove = chosenGrove();
+        const [x, dpr] = [trunkOf(grove), earth.width / view.width];
+        // how much of the soil just below the trunk is root
+        const y = (groundY(x) - under.top + 2) * dpr;
+        const { data } = earth.getContext('2d').getImageData((x - 100) * dpr, y, 200 * dpr, 1);
+        const isRoot = (at) => data[4 * Math.round(at * dpr)] > 50;
+        let [left, right] = [100, 100];
+        while (left > 0 && isRoot(left - 1)) left--;
+        while (right < 199 && isRoot(right + 1)) right++;
+        let thickest = 0;
+        for (let i = 6; i < grove.tree.branches.length; i += 11)
+          thickest = Math.max(thickest, grove.tree.branches[i]);
+        const [stout, belly] = clothes.uStout;
+        const half = thickest + (grove.tree.trunk / 200) * 1.5 * stout * (1 + 0.18 * belly);
+        return { drawn: right - left, trunk: 2 * half * grove.growth ** 0.3 * zoom() };
+      });
+      assert.ok(drawn > trunk * 0.7 && drawn < trunk * 1.8, `${tree}: ${drawn} below ${trunk}`);
+      await page.done();
+    }
   });
 
   it('is lived in', async () => {

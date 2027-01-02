@@ -510,22 +510,23 @@ body:not(.thicket) .wet #side {
   left: 0;
   display: grid;
   align-content: end;
-  width: 124px;
-  height: 86px;
-  padding: 0 0 12px;
+  --hole: 11px;
+  width: 101px;
+  height: 70px;
+  padding: 0 0 9px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 124 86'%3E%3Cpath fill='%23fdf3e4' fill-rule='evenodd' d='M31 0h62c3 0 5 1 7 3l21 19c2 2 3 4 3 7v49c0 5-3 8-8 8H8c-5 0-8-3-8-8V29c0-3 1-5 3-7L24 3c2-2 4-3 7-3zM62 9a5 5 0 1 0 .01 0z'/%3E%3Ccircle cx='62' cy='14' r='7' fill='none' stroke='%23ff6a45' stroke-width='4'/%3E%3C/svg%3E");
   color: #17302b;
-  font: 14px/1.3 var(--sans);
+  font: 13px/1.25 var(--sans);
   text-align: center;
   white-space: nowrap;
-  transform-origin: 50% calc(14px - var(--string, 0px));
+  transform-origin: 50% calc(var(--hole) - var(--string, 0px));
   filter: drop-shadow(0 3px 5px #0c1a1840);
 }
 
 #tag::before {
   content: '';
   position: absolute;
-  bottom: calc(100% - 9px);
+  bottom: calc(100% - var(--hole) + 4px);
   left: calc(50% - 0.75px);
   width: 1.5px;
   height: calc(var(--string, 0px) - 5px);
@@ -545,13 +546,29 @@ body:not(.thicket) .wet #side {
 
 #tag b {
   justify-self: center;
-  font: 400 calc(25px * var(--fit, 1)) / 29px var(--serif);
+  font: 400 calc(20px * var(--fit, 1)) / 23px var(--serif);
   letter-spacing: -0.015em;
 }
 
 #tag span {
   justify-self: center;
   font-size: calc(1em * var(--fit, 1));
+}
+
+/* on a phone it's in front of a good part of the picture */
+@media (max-width: 699px), (max-height: 520px) {
+  #tag {
+    --hole: 9.5px;
+    width: 84px;
+    height: 58px;
+    padding-bottom: 7px;
+    font-size: 12px;
+  }
+
+  #tag b {
+    font-size: calc(17px * var(--fit, 1));
+    line-height: 19px;
+  }
 }
 
 #tag:hover b {
@@ -1777,7 +1794,8 @@ ul li button {
   font: inherit;
 }
 
-#speed-up {
+#speed-up,
+#recall {
   min-height: 0;
   padding: 0;
   text-decoration: underline var(--pop);
@@ -1791,6 +1809,11 @@ ul li button {
 #on-board .tiny {
   margin-top: 14px;
   color: #fdf3e499;
+}
+
+#only-here {
+  margin-top: 14px;
+  font-size: 15px;
 }
 
 #no-flights {
@@ -2817,19 +2840,6 @@ ol b {
 
   #right {
     grid-area: 3 / 3;
-  }
-
-  #tag {
-    width: 107px;
-    height: 74px;
-    padding-bottom: 9px;
-    font-size: 13px;
-    transform-origin: 50% calc(12px - var(--string, 0px));
-  }
-
-  #tag b {
-    font-size: calc(21px * var(--fit, 1));
-    line-height: 24px;
   }
 
   #order {

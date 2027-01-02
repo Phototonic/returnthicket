@@ -108,7 +108,7 @@ Say your flight put out 770 kg of CO₂, and the trees have soaked up 77 kg. The
 - **Ground speed** is the average over a year, or it would be parked every night. **Altitude** is the top of the tree in the middle.
 - **What it's called down there** is the nearest big city, or else the country or the sea. Near a border it can be the wrong side of it.
 - **If you don't have enough trees**, it says where they give up.
-- **The trail in the sky** is the part that isn't paid for yet. You can see that one from any device. The map only works in the browser where you put the flight on the tab, because [nobody else knows where you went](#what-it-keeps).
+- **The trail in the sky** is the part that isn't paid for yet.
 
 The line is the shortest way from one airport to the other. Real flights go around storms, mountains and wars.
 
@@ -119,16 +119,16 @@ The line is the shortest way from one airport to the other. Real flights go arou
 Everything on your tab, in the order it gets paid back, with the year that happens. It's also where you add flights and take them off. What you take off waits under Account for 30 days, in case you did go.
 
 - **"Delayed"** means that it's waiting for the ones before it. Nobody has announced why.
-- **"Somewhere"** is a flight you added in another browser. This one doesn't know where you went.
+- **"Somewhere"** is a flight from before January 2027, when where you went stayed in the browser you added it in. Open the board there and press "Show it everywhere".
 - **A row of dashes** means that you don't have enough trees for that one.
 
 ### Underground
 
-![The same trees with their roots. Around them are a worm, a mole with glasses, a cicada, a phone, a bone and a suitcase. “213 kg of it is down here”](under.jpg)
+![The same trees with their roots. Around them are a worm, a mole with glasses, a cicada, a phone, a bone and a suitcase. “617 kg of it is down here”](under.jpg)
 
 Tap the worm in the soil, or pull the soil up. About a fifth of what a tree soaks up goes into its roots. That's in the sums already, so nothing gets added down there.
 
-The roots get bigger along with the tree, but how they run is made up. Most real ones do stay near the surface. So is the web of fungi between them, although real roots have one too. What that passes on from tree to tree is [still being argued about](https://doi.org/10.1038/s41559-023-01986-1), so here it's only little lights.
+The roots grow by the same rules as the branches, and they're as thick where they start as the trunk they hold up. Exactly where they run is made up. Most real ones do stay near the surface. So is the web of fungi between them, although real roots have one too. What that passes on from tree to tree is [still being argued about](https://doi.org/10.1038/s41559-023-01986-1), so here it's only little lights.
 
 ### Real hours
 
@@ -191,7 +191,7 @@ You log in by typing an email. There's no password and nothing gets sent, so **a
 - A scrambled version of the email. It can't be turned back into the address, and without the server's secret key nobody can even check a guess.
 - Your drawings, how many trees there are, how many of those the charity's checkout says are paid for, what they're called, and when they were planted and watered.
 - Which animals have dropped in and when they first came, what's on the menu for them, and the last day you looked in.
-- How heavy each thing on the tab is, and whether it was a flight, driving or a year of living. Not which flight. That stays in your browser, so on another device it only says "A flight", and there's no map.
+- What's on your tab: which flight, one way or return, which seat and how heavy, or that it was driving or a year of living. Not when you flew. The page doesn't ask. Flights you added before January 2027 only have how heavy they are, unless you press "Show it everywhere".
 
 Anything you take out can be put back for 30 days. After that it's deleted. One button takes out the lot, and forgets the animals straight away.
 

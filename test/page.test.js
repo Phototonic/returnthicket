@@ -612,6 +612,27 @@ describe('the page', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
+  it('keeps the tag small, with everything on it', async () => {
+    for (const [width, height, most] of [
+      [320, 568, 90],
+      [390, 844, 90],
+      [1280, 800, 105],
+    ]) {
+      const page = await open({ width, height });
+      await step(page, 10);
+      for (const position of [0, 6, 100]) {
+        await setSlider(page, position);
+        const { tag, words } = await page.evaluate(() => ({
+          tag: $('tag').offsetWidth,
+          words: [...$('tag').children].map((one) => one.offsetWidth),
+        }));
+        assert.ok(tag <= most, `${tag} px on a page of ${width}`);
+        assert.ok(Math.max(...words) <= tag - 6, `${words} on ${tag}, at ${position}`);
+      }
+      await page.done();
+    }
+  });
+
   it('hangs the tag clear of the grass and the person, whatever the tree', async () => {
     const shapes = `[...DOODLES, [[[0, 0], [0.05, 0.6], [0, 1.1]]], [[[-5, 0], [-5.2, 6]], [[-7, 6], [-5, 9], [-3, 6]]]]`;
     for (const [width, height] of [

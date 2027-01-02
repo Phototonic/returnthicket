@@ -133,4 +133,7 @@ function fillBoard() {
   board.replaceChildren(...rows);
   if (isNew) last.scrollIntoView({ block: 'nearest' }); // it may be below the edge on a phone
   $('no-flights').hidden = !!list.length;
+  const few = Object.keys(onlyHere()).length;
+  $('only-here').hidden = !few;
+  write('few', few == 1 ? 'one' : digits(few));
 }

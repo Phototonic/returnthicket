@@ -436,7 +436,7 @@ async function plantBasket(email, isForTab) {
   const { id, tripId, drawing, trip, count, confirmed } = basket;
   let answer = await store.plant(email, id, drawing, count, confirmed);
   if (isForTab) {
-    answer = await store.owe(email, tripId, trip.kind, trip.kg);
+    answer = await store.owe(email, tripId, trip.kind, trip.kg, trip.name);
     keepRoute(tripId, trip.name);
   }
   logIn(email);
@@ -615,13 +615,19 @@ $('put-on').onclick = () =>
   attempt($('put-on'), async () => {
     const name = routeName(thicket.trip);
     const kg = Math.round(flightDebt(thicket.trip).kg);
-    const answer = await store.owe(thicket.email, flight, 'fly', kg);
+    const answer = await store.owe(thicket.email, flight, 'fly', kg, name);
     keepRoute(flight, name);
     fillThicket(answer);
     flight = newId();
     thicket.flown = 0; // it flies past once the card is closed
     gossip('flown');
     fillTab();
+  });
+$('recall').onclick = () =>
+  attempt($('recall'), async () => {
+    fillThicket(await store.recall(thicket.email, onlyHere()));
+    fillTab();
+    $('put-on').focus();
   });
 $('speed-up').onclick = () => {
   tabCard.close();

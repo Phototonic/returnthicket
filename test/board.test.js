@@ -2,10 +2,11 @@
 
 // The departures board: everything on your tab, and when it's paid back. In a real browser, see browser.js.
 
-const { describe, it } = require('node:test');
+const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { AT_ONCE, step } = require('./browser.js');
-const { visit } = require('./visit.js');
+const { AT_ONCE, open, step } = require('./browser.js');
+const { serve } = require('./local.js');
+const { arrive, visit } = require('./visit.js');
 
 const TAB = [320, 770, 2470, 900];
 const ROUTES = [
@@ -30,6 +31,10 @@ const read = async (page) => {
     }),
   );
 };
+
+let server;
+before(async () => (server = await serve()));
+after(() => server?.close());
 
 describe('the departures board', { concurrency: AT_ONCE }, () => {
   it('has every flight, oldest first, with the year it’s paid back', async () => {
@@ -74,7 +79,7 @@ describe('the departures board', { concurrency: AT_ONCE }, () => {
     await page.done();
   });
 
-  it('copes with flights from another browser, other things on the tab, and no trees or flights', async () => {
+  it('copes with flights it doesn’t know, other things on the tab, and no trees or flights', async () => {
     const page = await visit({ groves: [{ years: 0 }], tab: [300, 9e5, 400, 500] });
     await page.evaluate(() => {
       Object.assign(thicket.tab[2], { kind: 'drive', added: thicket.tab[2].added + 1 });
@@ -96,6 +101,52 @@ describe('the departures board', { concurrency: AT_ONCE }, () => {
     assert.equal(await page.isVisible('#total'), false);
     assert.equal(await page.textContent('#fly'), 'Add a flight');
     await page.done();
+  });
+
+  it('has the same flights on every device', async () => {
+    // somebody with a thicket, in a browser of their own
+    const device = async (prepare) => {
+      const page = await open({
+        where: `${server.address}#thicket`,
+        prepare: () => localStorage.setItem('return-thicket-email', 'flights@example.com'),
+      });
+      await arrive(page);
+      if (prepare) await page.evaluate(prepare);
+      await page.click('#fly');
+      return page;
+    };
+    const laptop = await device(async () => {
+      const email = thicket.email;
+      await store.plant(email, newId(), { strokes: DOODLES[0], floor: 0 }, 3);
+      // one from before the server kept where it went, which only this browser knows
+      const old = newId();
+      const answer = await store.owe(email, old, 'fly', 320, '');
+      keepRoute(old, 'London to Lisbon');
+      fillThicket(answer);
+    });
+    await laptop.click('#put-on');
+    await laptop.waitForFunction(() => $('board').children.length == 2, null, { polling: 50 });
+    assert.match(await laptop.textContent('#only-here'), /where one of these went/);
+
+    const phone = await device();
+    assert.equal(await phone.evaluate(() => thicket.email), 'flights@example.com');
+    const places = async (page) => (await read(page)).map(({ place }) => place);
+    assert.deepEqual(await places(phone), ['SOMEWHERE', 'NEW YORK'], 'nothing old is sent along unasked');
+    assert.equal(await phone.isVisible('#only-here'), false, 'there’s nothing this one can add');
+    await phone.done();
+
+    await laptop.click('#recall');
+    await laptop.waitForFunction(() => $('only-here').hidden, null, { polling: 50 });
+    assert.deepEqual(await places(laptop), ['LISBON', 'NEW YORK']);
+    await laptop.done();
+
+    const tablet = await device();
+    assert.deepEqual(await places(tablet), ['LISBON', 'NEW YORK']);
+    assert.ok(
+      await tablet.evaluate(() => thicket.tab.every((thing) => tripOf(thing))),
+      'so there’s a map as well',
+    );
+    await tablet.done();
   });
 
   it('only turns its letters for people who don’t mind', async () => {

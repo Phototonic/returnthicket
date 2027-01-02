@@ -377,7 +377,8 @@ function fillTag() {
     note.textContent = 'to offset this';
   } else {
     name.textContent = count == 1 ? 'Plant it' : `Plant ${count}`;
-    note.textContent = `for real, ${dollars(count * TREE_PRICE)}`;
+    // there's no room for both with a bigger number
+    note.textContent = `${count < 100 ? 'for real, ' : ''}${dollars(count * TREE_PRICE)}`;
   }
   name.style.setProperty('--fit', Math.min(1, 9 / name.textContent.length));
   note.style.setProperty('--fit', 1);
@@ -412,7 +413,7 @@ function tieTag() {
     best = { stuck: [x, groundY(x) - 28 - tall] };
   }
   $('tag').classList.toggle('stuck', !!best.stuck);
-  state.tag = { ...best, half, out: state.tag?.out ?? 1, angle: 0, speed: 0 };
+  state.tag = { ...best, half, hole: (tall * 14) / 86, out: state.tag?.out ?? 1, angle: 0, speed: 0 };
 }
 
 // Where a point on the tree is on the page right now. toPage() in shaders.js does the same.
@@ -451,7 +452,7 @@ function swingTag(dt) {
   const [x, y] = toPage(tag.point);
   const string = tag.string * ease(tag.out);
   style.setProperty('--string', `${string.toFixed(1)}px`);
-  style.transform = `translate(${x - tag.half}px,${y + string - 14}px) rotate(${tag.angle}rad)`;
+  style.transform = `translate(${x - tag.half}px,${y + string - tag.hole}px) rotate(${tag.angle}rad)`;
 }
 
 /* ---------- the pencil ---------- */

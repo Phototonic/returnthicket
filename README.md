@@ -83,7 +83,7 @@ It doesn’t undo the flight, though. The plane lets go of its CO₂ in a day, a
 
 As little as possible. There are no ads and no trackers, and the page doesn’t load anything from other sites. Your drawing stays in your browser until you put it in your thicket. To get the weather right, the server takes a rough guess at where you are, and forgets it again.
 
-To open your thicket you type your email, and that’s all. It’s stored scrambled, so nobody can read it there. But whoever knows your address can open your thicket, so [there’s not much in it](docs/how-it-works.md#what-it-keeps).
+To open your thicket you type your email, and that’s all. It’s stored scrambled, so nobody can read it there. But whoever knows your address can open your thicket and see your flights. [That’s about all there is](docs/how-it-works.md#what-it-keeps).
 
 ## Take it apart
 

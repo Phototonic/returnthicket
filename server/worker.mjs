@@ -8,10 +8,12 @@ export const LIMITS = {
   MOST_TREES: 500,
   MOST_ON_TAB: 200,
   LONGEST_NAME: 18,
+  LONGEST_ROUTE: 120,
   LONGEST_DRAWING: 20000, // as text
   DAYS_KEPT: 30,
 };
-const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_DRAWING, DAYS_KEPT } = LIMITS;
+const { MOST_GROVES, MOST_TREES, MOST_ON_TAB, LONGEST_NAME, LONGEST_ROUTE, LONGEST_DRAWING, DAYS_KEPT } =
+  LIMITS;
 
 // So do these. Anything else doesn't get into the guest book.
 export const MENU = ['seeds', 'fruit', 'water', 'nothing'];
@@ -40,6 +42,7 @@ const isId = (id) => isText(id) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 // In metres. The page shows about 16 of them above the ground, so nobody gets this far, and a much bigger
 // tree could crash the page of whoever opens it.
 const isNear = (x) => Number.isFinite(x) && Math.abs(x) < 200;
+const isRoute = (x) => isText(x) && x.length <= LONGEST_ROUTE && !/\p{Cc}/u.test(x);
 const isPoint = (p) => Array.isArray(p) && p.length == 2 && p.every(isNear);
 const isLine = (line) => Array.isArray(line) && line.every(isPoint);
 
@@ -123,7 +126,7 @@ async function everything(db, owner) {
   const [groves, tab, [book]] = (
     await db.batch([
       list(`id, ${drawing}, trees, planted, name, waterings, watered`, 'groves', 'planted'),
-      list('id, kind, kg, added', 'tab', 'added'),
+      list('id, kind, kg, route, added', 'tab', 'added'),
       db.prepare('SELECT menu, seen, guests FROM book WHERE owner = ?1').bind(owner),
     ])
   ).map(({ results }) => results);
@@ -137,7 +140,7 @@ async function everything(db, owner) {
 const room = (table, most) =>
   `(SELECT count(*) FROM ${table} WHERE owner = ?2 AND removed IS NULL AND id != ?1) < ${most}`;
 
-// The six things the page can ask for. Each gets the database, the owner and what the page sent, and
+// The seven things the page can ask for. Each gets the database, the owner and what the page sent, and
 // whatever it did, the page gets the whole thicket back.
 const actions = {
   async open() {},
@@ -161,15 +164,32 @@ const actions = {
       .run();
   },
 
-  async owe(db, owner, { id, kind, kg }) {
-    check(isId(id) && ['fly', 'drive', 'live'].includes(kind) && isWhole(kg, 1000000));
+  // "route" is which flight it was. Pages from before that was kept don't say.
+  async owe(db, owner, { id, kind, kg, route = '' }) {
+    check(isId(id) && ['fly', 'drive', 'live'].includes(kind) && isWhole(kg, 1000000) && isRoute(route));
     await db
       .prepare(
-        `INSERT INTO tab (id, owner, kind, kg, added) SELECT ?1, ?2, ?3, ?4, ?5
+        `INSERT INTO tab (id, owner, kind, kg, added, route) SELECT ?1, ?2, ?3, ?4, ?5, ?6
         WHERE ${room('tab', MOST_ON_TAB)} ON CONFLICT DO UPDATE
-        SET kind = ?3, kg = ?4, removed = NULL WHERE owner = ?2`,
+        SET kind = ?3, kg = ?4, route = coalesce(nullif(?6, ''), route), removed = NULL WHERE owner = ?2`,
       )
-      .bind(id, owner, kind, kg, Date.now())
+      .bind(id, owner, kind, kg, Date.now(), route)
+      .run();
+  },
+
+  // Which flights those were that are on the tab without it, by their ids.
+  async recall(db, owner, { routes }) {
+    check(routes && typeof routes == 'object' && !Array.isArray(routes));
+    const list = Object.entries(routes);
+    check(
+      list.length && list.length <= MOST_ON_TAB && list.every(([id, route]) => isId(id) && isRoute(route)),
+    );
+    await db
+      .prepare(
+        `UPDATE tab SET route = named.value FROM json_each(?2) AS named
+        WHERE tab.id = named.key AND tab.owner = ?1 AND tab.route = ''`,
+      )
+      .bind(owner, JSON.stringify(routes))
       .run();
   },
 

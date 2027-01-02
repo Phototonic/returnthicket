@@ -14,9 +14,9 @@ function atTurn(paid) {
   return { thing: queue[turn], before, turn: turn + 1, of: queue.length };
 }
 
-// The browser only keeps what it's called, such as "London to New York, one way". If there's more than one
-// London, it's the one that weighs the same, or else the biggest. It's null if it isn't a flight, or if it was put on the tab in
-// some other browser.
+// All that's kept is what it's called, such as "London to New York, one way". If there's more than one
+// London, it's the one that weighs the same, or else the biggest. It's null if it isn't a flight, or if it's from
+// before the server kept them and was put on the tab in some other browser.
 const trips = new Map();
 function tripOf({ id, kind, kg }) {
   const name = kind == 'fly' && [routes[id]].flat()[0];

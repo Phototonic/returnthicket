@@ -8,6 +8,7 @@ const SERVER = location.protocol == 'file:' ? '' : '/api/';
 
 // server/worker.mjs has the same limits.
 const LONGEST_NAME = 18; // so it still fits on the tag
+const LONGEST_ROUTE = 120;
 const LONGEST_DRAWING = 20000; // as text
 const MOST_TREES = 500; // in one go
 const MOST_ON_TAB = 200;
@@ -105,6 +106,7 @@ function askBrowser(what, { email, id, paid, ...details }) {
     if (remove != undefined) one.removed = remove ? now : null;
   }
   if (what == 'care' && !one) throw new Trouble('Too late. That was deleted for good.');
+  if (what == 'recall') for (const thing of tab) thing.route ||= details.routes[thing.id] ?? '';
   if (what == 'welcome' && groves.length) {
     const { seen, menu, came } = details;
     book.menu = menu ?? book.menu;
@@ -130,7 +132,7 @@ function askBrowser(what, { email, id, paid, ...details }) {
   return { now, groves: there(groves), tab: there(tab), removed, book };
 }
 
-/* ---------- the six things you can ask for ---------- */
+/* ---------- the seven things you can ask for ---------- */
 
 // Somebody who scribbles for minutes loses every other point of it, until what's left can be kept.
 function shorten({ strokes, floor }) {
@@ -152,8 +154,11 @@ const store = {
   // drawing: { strokes, floor }, where floor is how high the ground was under the tree
   // paid: how many trees the charity's checkout says are paid for
   plant: (email, id, drawing, trees, paid = 0) => send('plant', { email, id, drawing, trees, paid }),
-  // kind: fly, drive or live. Not which flight it was, only what it weighed
-  owe: (email, id, kind, kg) => send('owe', { email, id, kind, kg }),
+  // kind: fly, drive or live. route: which flight it was, such as "London to New York, one way"
+  owe: (email, id, kind, kg, route) =>
+    send('owe', { email, id, kind, kg, route: route.slice(0, LONGEST_ROUTE) }),
+  // routes: the same for the ones that are on the tab without it, by their ids
+  recall: (email, routes) => send('recall', { email, routes }),
   // change: { name }, { water: '2027-01-31' }, or { remove: true or false }, which works for the tab too
   care: (email, id, change) => send('care', { email, id, ...change }),
   // seen: today's date. came: the kinds of visitors who are new today. menu: only if it's changing
@@ -161,10 +166,10 @@ const store = {
   forget: (email) => send('forget', { email }),
 };
 
-/* ---------- what never leaves this browser ---------- */
+/* ---------- what this browser remembers ---------- */
 
 const LOGIN = 'return-thicket-email';
-const ROUTES = 'return-thicket-routes'; // what each thing on the tab was, by its id
+const ROUTES = 'return-thicket-routes'; // which flight each thing on the tab was, by its id
 const BASKET = 'return-thicket-basket'; // the trees somebody has gone off to pay for. See cards.js
 
 const recallText = (key) => {
@@ -183,6 +188,7 @@ const keepText = (key, text) => {
   }
 };
 
+// The server keeps these too, but not for flights from before it did. Those only go there if you say so.
 // Names of what has been taken off the tab are in brackets. They're needed as long as it can be put back.
 const routes = {};
 // Another tab may have added some in the meantime.
@@ -201,6 +207,7 @@ function keepRoute(id, name) {
 }
 function keepOnlyRoutes(tab, removed) {
   readRoutes();
+  for (const { id, route } of [...tab, ...removed]) if (route) routes[id] = route;
   const isIn = (list, id) => list.some((thing) => thing.id == id);
   for (const [id, kept] of Object.entries(routes)) {
     const [name] = [kept].flat();
@@ -211,6 +218,14 @@ function keepOnlyRoutes(tab, removed) {
   keepText(ROUTES, Object.keys(routes).length ? JSON.stringify(routes) : '');
 }
 const isOnTab = (name) => Object.values(routes).includes(name);
-const nameOnTab = ({ id, kind }) =>
-  [routes[id]].flat()[0] ??
-  { fly: 'A flight', drive: '10,000 km of driving', live: 'A year of living' }[kind];
+const nameOnTab = (thing) => {
+  const trip = tripOf(thing);
+  if (trip) return routeName(trip);
+  return { fly: 'A flight', drive: '10,000 km of driving', live: 'A year of living' }[thing.kind];
+};
+// Flights that only this browser knows about, and the server doesn't.
+function onlyHere() {
+  if (!SERVER) return {};
+  const list = thicket.tab.filter((thing) => !thing.route && tripOf(thing));
+  return Object.fromEntries(list.map((thing) => [thing.id, routes[thing.id]]));
+}

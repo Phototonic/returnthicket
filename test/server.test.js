@@ -33,6 +33,38 @@ function start(extra) {
   return { env, send, ask, plant, owe, nightly, rows };
 }
 
+test('keeps which flight it was', async () => {
+  const { ask, owe, rows } = start();
+  const [flight, old] = [randomUUID(), randomUUID()];
+  const routeOf = ({ tab }, id) => tab.find((thing) => thing.id == id).route;
+  const name = 'Tromsø to San Francisco, one way, business';
+  assert.equal(routeOf(await owe({ id: flight, route: name }), flight), name);
+  assert.equal(routeOf(await ask('open'), flight), name, 'it’s there for any other device');
+  assert.equal(routeOf(await owe({ id: flight }), flight), name, 'an older page doesn’t wipe it');
+
+  await ask('care', { id: flight, remove: true });
+  const { removed } = await ask('open');
+  assert.equal(removed[0].route, name);
+  assert.equal(routeOf(await ask('care', { id: flight, remove: false }), flight), name);
+
+  // one from before it was kept
+  assert.equal(routeOf(await owe({ id: old }), old), '');
+  const stranger = { email: 'stranger@example.com' };
+  const mine = { [old]: 'London to Lisbon', [flight]: 'Something else', [randomUUID()]: 'Nowhere' };
+  await ask('recall', { ...stranger, routes: mine });
+  assert.equal(routeOf(await ask('open'), old), '', 'nobody else can say which');
+  const answer = await ask('recall', { routes: mine });
+  assert.equal(routeOf(answer, old), 'London to Lisbon');
+  assert.equal(routeOf(answer, flight), name, 'what’s known stays as it is');
+  assert.equal(answer.tab.length, 2);
+
+  for (const route of [7, null, {}, 'x'.repeat(121), 'London\nto Lisbon', '\u0000'])
+    assert.equal((await owe({ route })).status, 400, JSON.stringify(route));
+  for (const routes of [undefined, null, 'London', [], {}, { 1: 'London' }, { [old]: 7 }])
+    assert.equal((await ask('recall', { routes })).status, 400, JSON.stringify(routes));
+  assert.equal(rows('tab').length, 2);
+});
+
 test('plants trees, and finds them again however the email is typed', async () => {
   const { ask, plant } = start();
   assert.deepEqual(await ask('open').then(({ now, ...rest }) => rest), {
