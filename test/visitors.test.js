@@ -275,6 +275,8 @@ describe('the visitors', { concurrency: AT_ONCE }, () => {
       guests: { pigeon: 0, cat: 1 },
       now: MORNING,
     });
+    // both of them have to be there to be asked, so nobody goes off for a bit
+    await page.evaluate(() => (yard.stir = Infinity));
     const water = () => page.textContent('#water');
     const turn = async (kind) => {
       await page.evaluate((kind) => setWeather({ ...KINDS[kind] }), kind);
