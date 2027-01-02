@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Weight and trunk width | [Jucker et al. 2017](https://doi.org/10.1111/gcb.13388) | [`tree.js`](../public/js/tree.js) |
 | Roots | [Jiang and Wang 2017](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5528249/) | [`tree.js`](../public/js/tree.js) |
+| The fungi between the roots | [Karst et al. 2023](https://doi.org/10.1038/s41559-023-01986-1) | [`under.js`](../public/js/under.js) |
 | How many planted trees survive | [176 sites in tropical Asia](https://pmc.ncbi.nlm.nih.gov/articles/PMC9661948) | [`tree.js`](../public/js/tree.js) |
 | How fast trunks grow | [Royal Forestry Society](https://rfs.org.uk/learning/tremendous-trees/tree-age/) | [`tree.js`](../public/js/tree.js) |
 | Give or take a third | [Urban Tree Database](https://doi.org/10.2737/RDS-2016-0005) of the US Forest Service (from a public copy of it), and [forests growing back](https://doi.org/10.5281/zenodo.3983644), from [Cook-Patton et al. 2020](https://doi.org/10.1038/s41586-020-2686-x) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) | [`tree.js`](../public/js/tree.js) |

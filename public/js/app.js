@@ -874,8 +874,10 @@ function tick(dt) {
   tickWeather(dt);
   tickNight(dt);
   if (STREAM) tickStream(dt);
-  else if (thicket.open) tickThicket(dt);
-  else tickAnswer(dt);
+  else if (thicket.open) {
+    tickThicket(dt);
+    tickUnder(dt);
+  } else tickAnswer(dt);
 
   // two quick years go by while the tree grows, and end in the season they began
   if (state.settled !== state.heading && state.mode != 'grow')
@@ -904,6 +906,7 @@ function measure() {
   layout();
   state.small = '';
   if (thicket.open) arrangeThicket();
+  if (under.open) measureUnder();
   paint();
   place();
 }

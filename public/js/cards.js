@@ -592,8 +592,8 @@ function fillTab() {
   write('put-on', `Put ${weight(flightDebt(trip).kg)} on the tab`);
 
   const all = owed();
-  $('so-far').hidden = !tab.length;
-  write('owed', `${weight(all)} in all`);
+  $('total').hidden = !tab.length;
+  write('owed', `${weight(all)} in all.`);
   let line = 'And no trees to pay for it.';
   if (groves.length) line = tabLine(soakedUp(groves, 0));
   write('owed-line', line);
@@ -601,24 +601,7 @@ function fillTab() {
   $('speed-up').textContent =
     wait == Infinity ? 'Plant more' : wait < 0.003 ? 'Plant more anyway' : 'Speed it up';
 
-  $('flights').replaceChildren(
-    ...[...tab].reverse().map((thing) => {
-      const name = nameOnTab(thing);
-      const row = document.createElement('li');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = 'Take off';
-      button.setAttribute('aria-label', `Take off ${name}`);
-      button.onclick = () =>
-        attempt(button, async () => {
-          fillThicket(await store.care(thicket.email, thing.id, { remove: true }));
-          fillTab();
-          $('put-on').focus();
-        });
-      row.append(cell('span', name), cell('b', weight(thing.kg)), button);
-      return row;
-    }),
-  );
+  fillBoard();
 }
 
 $('fly').onclick = openTab;

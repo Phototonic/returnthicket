@@ -249,6 +249,11 @@
     </button>
   </div>
 
+  <!-- a worm with a view. It takes you under the ground, see under.js -->
+  <button id="dig" class="there off" type="button" aria-label="Look underneath" title="Look underneath">
+    <svg viewBox="0 0 52 30" aria-hidden="true"><path d="M8 21c5-9 10-9 15-2s10 6 14-3" fill="none" stroke="#e79a8b" stroke-width="6.5" stroke-linecap="round"/><circle cx="36.6" cy="14.6" r="1.3" fill="#17302b"/></svg>
+  </button>
+
   <!-- what the person with the watering can is thinking, once a day -->
   <button id="water" class="there" type="button">Water them?</button>
 
@@ -277,6 +282,30 @@
   <!-- answers for screen readers -->
   <p id="live" class="unseen" aria-live="polite"></p>
 </main>
+
+<section id="under" aria-label="Under your thicket" hidden>
+  <canvas id="earth" aria-hidden="true"></canvas>
+  <canvas id="lights" aria-hidden="true"></canvas>
+  <svg class="mushroom" viewBox="0 0 30 34" width="26" aria-hidden="true"><path d="M12 14h6l2 19h-10z" fill="#f3e4cf"/><path d="M1 16C2 5 9 1 15 1s13 4 14 15c-8 3-20 3-28 0z" fill="#ff6a45"/><g fill="#fdf3e4"><circle cx="10" cy="8" r="2.2"/><circle cx="18.5" cy="6.5" r="1.7"/><circle cx="22" cy="12" r="2"/><circle cx="14" cy="13" r="1.4"/></g></svg>
+  <svg class="mushroom" viewBox="0 0 30 34" width="16" aria-hidden="true"><path d="M12 14h6l2 19h-10z" fill="#f3e4cf"/><path d="M1 16C2 5 9 1 15 1s13 4 14 15c-8 3-20 3-28 0z" fill="#ff6a45"/><g fill="#fdf3e4"><circle cx="11" cy="8" r="2.4"/><circle cx="20" cy="10" r="2"/></g></svg>
+  <svg class="mushroom" viewBox="0 0 30 34" width="20" aria-hidden="true"><path d="M12 14h6l1 19h-8z" fill="#f3e4cf"/><path d="M3 17C6 9 10 3 15 2s9 7 12 15c-8 2-16 2-24 0z" fill="#c98a5f"/></svg>
+  <button id="worm" type="button" aria-label="A worm"><svg viewBox="-34 -2 104 28" aria-hidden="true"><path fill="none" stroke="#e79a8b" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="#c9776b" stroke-width="9.5" stroke-dasharray="1.2 7" stroke-linejoin="round" opacity=".55"/><g id="worm-head"><circle r="5" fill="#f0a99b"/><circle cx="1.6" cy="-1.4" r="1.2" fill="#17302b"/></g></svg></button>
+  <button id="mole" type="button" aria-label="A mole"><svg viewBox="0 0 120 84" width="112" aria-hidden="true"><path d="M6 58C2 26 28 6 62 6s56 20 52 50c-3 20-26 24-56 24S9 78 6 58z" fill="#060e0d"/><path d="M26 70c-4-26 10-46 34-46s38 18 36 46z" fill="#5b5660"/><path d="M40 70c0-16 8-26 21-26s22 10 22 26z" fill="#77717c"/><path d="M53 47c0-5 4-8 8-8s8 3 8 8c0 4-4 6-8 6s-8-2-8-6z" fill="#f0a99b"/><g fill="none" stroke="#fdf3e4" stroke-width="1.8"><circle cx="48" cy="36" r="6.5"/><circle cx="74" cy="36" r="6.5"/><path d="M54.5 35c3-2 10-2 13 0"/></g><path d="M45.5 36.5h5M71.5 36.5h5" stroke="#17141b" stroke-width="2" stroke-linecap="round"/><path d="M24 70c-1-8 4-13 10-12s8 7 7 12zM98 70c1-8-4-13-10-12s-8 7-7 12z" fill="#f0a99b"/><path d="M28 62v8M33 60v10M94 62v8M89 60v10" stroke="#c9776b" stroke-width="1.5"/></svg></button>
+  <button id="cicada" type="button" aria-label="A cicada that isn’t done yet"><svg viewBox="0 0 64 48" width="58" aria-hidden="true"><ellipse cx="32" cy="26" rx="31" ry="20" fill="#060e0d"/><path d="M14 28c0-9 8-14 19-14s18 6 18 13-8 12-19 12-18-4-18-11z" fill="#c98a4f"/><path d="M29 15c-2 8-2 16 0 23M37 14c-1 8-1 16 0 24" stroke="#8f5c34" stroke-width="1.6" fill="none"/><path d="M14 28c0-6 4-10 9-12-2 8-2 15 0 21-5-1-9-5-9-9z" fill="#a66c3e"/><circle cx="17.5" cy="25" r="2.6" fill="#ff6a45"/><path d="M21 36l-5 6M28 38l-2 6M38 38l2 6" stroke="#8f5c34" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button id="suitcase" type="button" aria-label="A suitcase"><svg viewBox="0 0 70 54" width="62" aria-hidden="true"><g transform="rotate(-11 35 27)"><path d="M26 12V6h18v6" fill="none" stroke="#7d4b35" stroke-width="4"/><rect x="6" y="11" width="58" height="36" rx="5" fill="#2f7c8c"/><path d="M6 24h58M18 11v36M52 11v36" stroke="#235f6c" stroke-width="3"/><path d="M40 24l10 4-3 12-10-4z" fill="#fdf3e4"/><path d="M41 29l5 2M40 33l5 2" stroke="#17302b" stroke-width="1.3"/></g></svg></button>
+  <button id="phone" type="button" aria-label="An old phone"><svg viewBox="0 0 30 54" width="24" aria-hidden="true"><g transform="rotate(14 15 27)"><path d="M20 3h4v8h-4z" fill="#33405a"/><rect x="5" y="7" width="20" height="42" rx="6" fill="#43547a"/><rect x="8" y="12" width="14" height="11" rx="1.5" fill="#a9c98a"/><path d="M10 20v-2M12.5 20v-4M15 20v-6" stroke="#3d5230" stroke-width="1.5"/><g fill="#dfe6f2"><rect x="8.5" y="28" width="3.4" height="2.4" rx="1"/><rect x="13.3" y="28" width="3.4" height="2.4" rx="1"/><rect x="18.1" y="28" width="3.4" height="2.4" rx="1"/><rect x="8.5" y="33" width="3.4" height="2.4" rx="1"/><rect x="13.3" y="33" width="3.4" height="2.4" rx="1"/><rect x="18.1" y="33" width="3.4" height="2.4" rx="1"/><rect x="8.5" y="38" width="3.4" height="2.4" rx="1"/><rect x="13.3" y="38" width="3.4" height="2.4" rx="1"/><rect x="18.1" y="38" width="3.4" height="2.4" rx="1"/></g></g></svg></button>
+  <button id="bone" type="button" aria-label="A bone"><svg viewBox="0 0 64 30" width="54" aria-hidden="true"><path d="M12 8c-6-3-10 3-6 7-4 4 1 11 7 7 1-1 3-2 5-2l28-3c2 0 4 0 5 1 6 3 10-4 6-7 3-5-2-10-7-7-1 1-2 3-5 3l-28 3c-2 0-4-1-5-2z" fill="#f3e4cf"/></svg></button>
+  <p id="mutter" class="off" aria-live="polite"></p>
+  <div id="under-words">
+    <p id="under-big"></p>
+    <p>Roots are about a fifth of a tree. Nobody ever says “nice roots”.</p>
+    <div class="dial">
+      <span id="under-later" aria-hidden="true">Look ahead</span>
+      <input type="range" id="under-years" aria-label="Look ahead" min="0" max="50" step="1" value="0">
+    </div>
+    <button id="surface" class="main" type="button">Back up</button>
+  </div>
+</section>
 
 <!-- picker.js fills this in: a country, and either its cities or what a search finds -->
 <dialog id="picker" aria-labelledby="picker-title">
@@ -425,7 +454,7 @@
 <!-- the flights your trees are paying off -->
 <dialog id="tab" aria-labelledby="tab-title">
   <header>
-    <h2 id="tab-title">Your tab</h2>
+    <h2 id="tab-title">Departures</h2>
     <button class="shut" type="button" aria-label="Close">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
         <path d="M1 1l12 12M13 1 1 13" stroke="#17302b" stroke-width="1.6" stroke-linecap="round"/>
@@ -433,15 +462,18 @@
     </button>
   </header>
   <div>
-    <p id="next-flight">Add <select id="tab-way" aria-label="Kind of flight"><option value="fly">a return flight</option><option value="one-way">a one-way flight</option></select> from <button id="tab-from" type="button" aria-haspopup="dialog"></button> to <button id="tab-to" type="button" aria-haspopup="dialog"></button> <span>in <select id="tab-seat" aria-label="Seat"></select></span></p>
-    <p class="oops" role="alert"></p>
-    <button id="put-on" class="main" type="button"></button>
-    <div id="so-far">
-      <p aria-live="polite"><b id="owed"></b> <span id="owed-line"></span></p>
-      <p class="plain"><button id="speed-up" type="button"></button></p>
-      <ul id="flights"></ul>
+    <div id="on-board">
+      <p id="total" aria-live="polite"><b id="owed"></b> <span id="owed-line"></span> <button id="speed-up" type="button"></button></p>
+      <p id="columns" aria-hidden="true"><span>Flight</span><span>To</span><span>Paid back</span><span>Remarks</span></p>
+      <ul id="board"></ul>
+      <p id="no-flights">No departures. Lovely, isn’t it?</p>
+      <p class="tiny">Where you flew stays in this browser. Your thicket only keeps how much CO₂ it was, because anyone who types your email can open it. Please don’t leave your trees unattended.</p>
     </div>
-    <p class="tiny">Where you flew stays in this browser. Your thicket only keeps how much CO₂ it was, because anyone who types your email can open it.</p>
+    <div id="check-in">
+      <p id="next-flight">Add <select id="tab-way" aria-label="Kind of flight"><option value="fly">a return flight</option><option value="one-way">a one-way flight</option></select> from <button id="tab-from" type="button" aria-haspopup="dialog"></button> to <button id="tab-to" type="button" aria-haspopup="dialog"></button> <span>in <select id="tab-seat" aria-label="Seat"></select></span></p>
+      <button id="put-on" class="main" type="button"></button>
+      <p class="oops" role="alert"></p>
+    </div>
   </div>
 </dialog>
 
@@ -593,10 +625,11 @@
       <h3>Your thicket</h3>
       <p>Once you’ve planted some, you can watch them here. It’s an estimate, not a camera. The charity doesn’t say which trees are yours, so this grows the ones you drew, at the speed real ones would. They start out a year old, and each one only counts for 56% of a tree, because that’s about how many make it through their first five years.</p>
       <p>So the date in your thicket is later than the one you get on the drawing page, which pretends that nothing ever dies. The tag tells you the later one before you pay. Watering them does nothing for the CO₂. You do get flowers.</p>
-      <p>Your flights get paid off one after the other, oldest first. Every gram pays for a bit of the way, and under the number it says where that’s got them. Tap the place for a map. The vapour trail in the sky is the part they haven’t got to yet.</p>
+      <p>Your flights get paid off one after the other, oldest first. Every gram pays for a bit of the way, and under the number it says where that’s got them. Tap the place for a map. The vapour trail in the sky is the part they haven’t got to yet. All your flights are on the departures board, with the year each of them is paid back.</p>
       <p>Your trees keep the hours of real ones, going by the time and the season where you are. The number climbs by day, slips back a little at night and hardly moves in winter, even if yours keeps its leaves. That comes from <a href="https://harvardforest1.fas.harvard.edu/exist/apps/datasets/showData.html?id=hf004">a tower in an oak and maple forest in Massachusetts</a>, which has followed what the leaves take in, hour by hour, since 1991. Trees breathe <a href="https://doi.org/10.1093/treephys/tpz034">a bit over half of that</a> back out, day and night. The tower can’t tell their breath from the soil’s, so that part is worked out instead of measured. Whatever the season, a whole year adds up to a whole year.</p>
       <p>The animals are only here to keep you company while the trees are still twigs. Their visits are made up. How they get about isn’t, and the list of arrivals links to where each story is from. The first one finds you in a few minutes. The next one takes hours and the last ones days, so meeting all 25 takes a month or two. What’s on the menu decides who comes, and so do flowers, the dark and how long you’ve been away. One tree is enough to meet them all, and more trees only means more of them at once. Nobody minds if you never look.</p>
       <p>Tap your tree and something falls out. It does nothing for the climate.</p>
+      <p>The worm in the soil takes you underground. Roots are about a fifth of a tree, which is in the sums already, so nothing gets added down there. How they run is made up, but most real ones do stay near the surface, and fungi do grow from one to the next. What those pass on is <a href="https://doi.org/10.1038/s41559-023-01986-1">still being argued about</a>.</p>
       <p>To find your trees again you need the email you typed, and nothing else. The site only keeps a scrambled version of it, which it can’t turn back into your address. With that it keeps your drawings, how many trees you planted, when, and how many of them the charity says are paid for, their name, how much CO₂ is on your tab, which animals have been, what’s on the menu for them, and the last day you looked in. All of that is stored in the EU. Where you flew and what fell out of your tree stay in your browser. Anything you take out is deleted after 30 days.</p>
     </section>
 
@@ -655,6 +688,8 @@
 <script src="js/share.js"></script>
 <script src="js/pass.js"></script>
 <script src="js/route.js"></script>
+<script src="js/board.js"></script>
+<script src="js/under.js"></script>
 <script src="js/stream.js"></script>
 <script src="js/guess.js"></script>
 <script src="js/opening.js"></script>

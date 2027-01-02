@@ -91,7 +91,8 @@ const doing = /^Your thicket, (hard at work|breathing out|asleep till April)$/;
 const soFar = /^([\d.]+ (milli)?grams|Nothing yet)$/;
 const tabOf = (page) => page.evaluate(() => Math.round(owed()));
 
-const flights = (page) => page.$$eval('#flights li', (rows) => rows.map((row) => row.firstChild.textContent));
+const flights = (page) =>
+  page.$$eval('#board .remove', (all) => all.map((one) => one.ariaLabel.replace('Remove ', '')));
 
 let server;
 before(async () => (server = await serve()));
@@ -186,16 +187,16 @@ for (const [kept, where] of [
       await page.selectOption('#tab-way', 'one-way');
       assert.ok(Math.abs((await weight()) * 2 - both) < 2, 'one way is half of it');
       await page.click('#put-on');
-      await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
-      assert.deepEqual(await flights(page), ['Vancouver to Calgary, one way', 'London to New York']);
-      await page.click('#flights li:first-child button');
-      await page.waitForFunction(() => $('flights').children.length == 1, null, { polling: 50 });
+      await page.waitForFunction(() => $('board').children.length == 2, null, { polling: 50 });
+      assert.deepEqual(await flights(page), ['London to New York', 'Vancouver to Calgary, one way']);
+      await page.click('#board li:last-child .remove');
+      await page.waitForFunction(() => $('board').children.length == 1, null, { polling: 50 });
       await page.selectOption('#tab-way', 'fly');
       await page.selectOption('#tab-seat', 'business');
       assert.notEqual(await page.textContent('#put-on'), button, 'it goes up');
       await page.click('#put-on');
-      await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
-      assert.deepEqual(await flights(page), ['Vancouver to Calgary, business class', 'London to New York']);
+      await page.waitForFunction(() => $('board').children.length == 2, null, { polling: 50 });
+      assert.deepEqual(await flights(page), ['London to New York', 'Vancouver to Calgary, business class']);
       let now = await peek(page);
       assert.ok(now.payday > before, 'it takes longer now');
 
@@ -219,8 +220,8 @@ for (const [kept, where] of [
       assert.equal(`${Math.floor(now.payday)}`, promise.match(/20\d\d/)[0], 'it keeps its promise');
 
       await page.click('#fly');
-      await page.click('#flights li:first-child button');
-      await page.waitForFunction(() => $('flights').children.length == 1, null, { polling: 50 });
+      await page.click('#board li:last-child .remove');
+      await page.waitForFunction(() => $('board').children.length == 1, null, { polling: 50 });
       assert.deepEqual(await flights(page), ['London to New York']);
       await page.done();
     });
@@ -547,9 +548,9 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
     await step(page, 9);
     await page.click('#fly');
     await page.click('#put-on');
-    await page.waitForFunction(() => $('flights').children.length == 2, null, { polling: 50 });
-    await page.click('#flights li:first-child button');
-    await page.waitForFunction(() => $('flights').children.length == 1, null, { polling: 50 });
+    await page.waitForFunction(() => $('board').children.length == 2, null, { polling: 50 });
+    await page.click('#board li:last-child .remove');
+    await page.waitForFunction(() => $('board').children.length == 1, null, { polling: 50 });
     await page.keyboard.press('Escape');
     await page.click('#me');
     assert.ok(await page.isVisible('#gone button'));
@@ -903,7 +904,7 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
     assert.match(await page.textContent('#tab-to'), /^Reykjav/);
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
-    assert.equal((await peek(page)).card, 'Your tab');
+    assert.equal((await peek(page)).card, 'Departures');
     await page.keyboard.press('Escape');
     assert.equal((await peek(page)).card, undefined);
     assert.equal(await focused(), 'fly');
@@ -1059,7 +1060,7 @@ describe('the thicket', { concurrency: AT_ONCE }, () => {
       const check = async (what) => {
         const problems = await page.evaluate(() => {
           const texts = ['when', 'amount', 'big', 'sub'];
-          const others = ['later', 'years', 'why', 'me', 'back', 'fly', 'more'];
+          const others = ['later', 'years', 'why', 'me', 'back', 'fly', 'more', 'dig'];
           const sometimes = ['tag', 'water', 'older', 'newer'].filter((id) =>
             $(id).checkVisibility({ opacityProperty: true, visibilityProperty: true }),
           );

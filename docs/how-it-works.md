@@ -112,6 +112,24 @@ Say your flight put out 770 kg of CO₂, and the trees have soaked up 77 kg. The
 
 The line is the shortest way from one airport to the other. Real flights go around storms, mountains and wars.
 
+### The departures board
+
+![A departures board. Lisbon and New York are paid off, Auckland is near London and will be paid back in 2039, and San Francisco is delayed until 2042. Every flight has a button to remove it, and below it there's a place to add one](board.jpg)
+
+Everything on your tab, in the order it gets paid back, with the year that happens. It's also where you add flights and take them off. What you take off waits under Account for 30 days, in case you did go.
+
+- **"Delayed"** means that it's waiting for the ones before it. Nobody has announced why.
+- **"Somewhere"** is a flight you added in another browser. This one doesn't know where you went.
+- **A row of dashes** means that you don't have enough trees for that one.
+
+### Underground
+
+![The same trees with their roots. Around them are a worm, a mole with glasses, a cicada, a phone, a bone and a suitcase. “213 kg of it is down here”](under.jpg)
+
+Tap the worm in the soil, or pull the soil up. About a fifth of what a tree soaks up goes into its roots. That's in the sums already, so nothing gets added down there.
+
+The roots get bigger along with the tree, but how they run is made up. Most real ones do stay near the surface. So is the web of fungi between them, although real roots have one too. What that passes on from tree to tree is [still being argued about](https://doi.org/10.1038/s41559-023-01986-1), so here it's only little lights.
+
 ### Real hours
 
 Trees only work in daylight and with leaves on, so these do too. The total climbs by day, loses about a third of that again on a summer's night, and hardly moves in winter. It goes by the clock and the season where you are. In the southern half of the world everything is six months later, and in the tropics there's no winter.

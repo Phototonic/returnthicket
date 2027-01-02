@@ -223,6 +223,7 @@ function setAddress(hash) {
 function leaveThicket() {
   if (!thicket.open) return;
   telly.off();
+  digOut(true);
   Object.assign(thicket, { open: false, waiting: false, held: null });
   closeCards();
   document.body.classList.remove('thicket', 'waiting');
@@ -391,6 +392,7 @@ function fillControls() {
   if (!thicket.open) return; // the drawing page has the tag back
   const { groves, chosen } = thicket;
   const grove = chosenGrove();
+  write('fly', thicket.tab.length ? 'Flights' : 'Add a flight');
   const longest = Math.max(30, ...groves.map(({ tree, age }) => Math.ceil(tree.years - 1 - age)));
   years.max = longest;
   thicket.goal = Math.min(thicket.goal, longest);

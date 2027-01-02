@@ -228,11 +228,15 @@ describe('the page', { concurrency: AT_ONCE }, () => {
 
   it('leaves the cards light at night, scrollbars and all', async () => {
     const page = await open({ night: true });
-    const [scene, ...cards] = await page.evaluate(() =>
-      [document.body, ...document.querySelectorAll('dialog, dialog *')].map((part) => {
-        const { colorScheme, scrollbarColor } = getComputedStyle(part);
-        return `${colorScheme}, ${scrollbarColor}`;
-      }),
+    // the departures board is always dark, apart from the bit where you add a flight
+    const light = ':is(dialog, dialog *):not(#tab, #tab > *, #tab header *, #on-board, #on-board *)';
+    const [scene, ...cards] = await page.evaluate(
+      (light) =>
+        [document.body, ...document.querySelectorAll(light)].map((part) => {
+          const { colorScheme, scrollbarColor } = getComputedStyle(part);
+          return `${colorScheme}, ${scrollbarColor}`;
+        }),
+      light,
     );
     assert.equal(scene, 'dark, auto');
     assert.deepEqual([...new Set(cards)], ['light, rgba(23, 48, 43, 0.4) rgba(0, 0, 0, 0)']);

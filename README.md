@@ -51,7 +51,7 @@ One oak is paying off one flight to New York. [It's on right now](https://return
 
 Once your tree has grown, there’s a tag on it. It offers to plant real ones, at a dollar each, through a charity called [One Tree Planted](https://onetreeplanted.org/). The money goes straight to them. This site never touches it and isn’t connected to the charity.
 
-Then you get a thicket of your own, where your trees grow as fast as real ones do. That’s not very fast, so there’s a slider to look ahead. Your flights go on a tab, and a little flag marks the year they’re paid off. Until then there’s a map that shows how far along the flight your trees have got. Expect to spend the first few weeks on the runway.
+Then you get a thicket of your own, where your trees grow as fast as real ones do. That’s not very fast, so there’s a slider to look ahead. Your flights go on a tab, and a little flag marks the year they’re paid off. Until then there’s a departures board with every flight on it, and a map that shows how far along the trees have got. Tap the worm in the soil to see the roots, and who lives there. Expect to spend the first few weeks on the runway.
 
 Tap the tree and something falls out of it. There's no good reason for that.
 

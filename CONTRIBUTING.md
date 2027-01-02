@@ -72,6 +72,8 @@ That takes about ten minutes. GitHub runs the same tests on every pull request, 
 | `family.test.js` | Looks so far ahead that somebody else does the watering, and tries out the swing |
 | `shake.test.js` | Shakes the tree until all of it has come down, out of a seedling and out of a big one |
 | `pass.test.js` | Hands out boarding passes for all sorts of trips, and checks that they say the same as the page |
+| `board.test.js` | Reads the departures board, and takes flights off it |
+| `under.test.js` | Goes underground and talks to everybody |
 | `share.test.js` | Makes wallpapers for all sorts of screens, and fills one |
 | `server.test.js` | Sends the server everything it should and shouldn't get |
 | `docs.test.js` | Checks that the links between these pages work, and that every file is in the table below |
@@ -118,6 +120,8 @@ The opening, thicket, checkout, weather and server ones run the real server code
 | `public/js/thicket.js` | Your thicket |
 | `public/js/family.js` | The person getting older when you look ahead, the swing, and whoever takes over the can |
 | `public/js/cards.js` | The cards for planting, your tab and logging in |
+| `public/js/board.js` | Your tab as a departures board |
+| `public/js/under.js` | The roots, and who lives there |
 | `public/js/visitors.js` | Which animals drop in, where they sit, and the card with the arrivals |
 | `public/js/junk.js` | Everything that can fall out of a tree, with its drawing and what it says |
 | `public/js/shake.js` | Shaking the tree, how things fall, and the card with what you've found |
